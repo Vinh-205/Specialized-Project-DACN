@@ -9,4 +9,4 @@ blender --background --factory-startup --python Tools/robot-deskai/dung-robot.py
 ```
 
 Chép `robot-deskai.glb` trong thư mục tạm vào `wwwroot/models/`.
-Động tác theo lăn chuột nằm trong `wwwroot/js/auth-deskai.js`, phần `TRACKS`.
+Động tác tự diễn nằm trong `wwwroot/js/auth-deskai.js`, phần `TRACKS` (tư thế) và `BEATS` (nhịp).

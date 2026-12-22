@@ -1,9 +1,8 @@
-// Robot DeskAI ở trang đăng nhập: mô hình dựng bằng Blender (Tools/robot-deskai), diễn theo quãng lăn chuột.
+// Robot DeskAI ở trang đăng nhập: mô hình dựng bằng Blender (Tools/robot-deskai), tự diễn theo vòng lặp.
 // Chỉ để trang trí: biểu mẫu và hình thay thế bằng CSS vẫn chạy khi không nạp được 3D.
 (() => {
     const host = document.querySelector('.bot');
     const guide = document.querySelector('.guide');
-    const hint = document.querySelector('.scroll-hint');
     const sky = document.querySelector('.sky');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const quiet = () => reduced.matches || document.documentElement.classList.contains('reduce-motion');
@@ -94,8 +93,8 @@
             happy:[nodes.vuiT,nodes.vuiP],left:arm('T'),right:arm('P'),glass:nodes.kinhlup,pulse:nodes.nhip};
     }
 
-    // ── Động tác theo tiến độ lăn chuột p (0..1): chào, xoay, soi lỗi, báo xong ──
-    // Mỗi kênh là danh sách [p, giá trị], nội suy smoothstep; lăn ngược thì diễn lùi.
+    // ── Động tác theo tiến độ p (0..1): chào, xoay, soi lỗi, báo xong ──
+    // Mỗi kênh là danh sách [p, giá trị], nội suy smoothstep. p từ 1 đến 2 đưa tư thế về lại lúc chào.
     const TRACKS = {
         spin:  [[0,0],[.24,0],[.50,Math.PI*2],[1,Math.PI*2]],
         hop:   [[0,0],[.24,0],[.29,-.10],[.37,.34],[.47,0],[.80,0],[.84,-.10],[.90,.30],[.96,.06],[1,.06]],
@@ -115,27 +114,37 @@
         elR:   [[0,.62],[.20,.62],[.33,.25],[.44,.3],[.52,.3],[.60,.16],[.74,.16],[.81,.3],[.89,.62],[1,.58]],
         fwR:   [[0,0],[.50,0],[.60,-.34],[.74,-.34],[.82,0],[1,0]]
     };
+    // Nhịp của một vòng: [giây, p]. Có đoạn đứng yên lúc chào và lúc báo xong để không rối mắt.
+    const BEATS = [[0,0],[.8,0],[3.4,.24],[5.4,.5],[9.2,.8],[10.6,1],[12.8,1],[13.9,2],[15,2]];
+    const LENGTH = BEATS[BEATS.length-1][0];
     const REST = { shL:-.40, elL:-.12, shR:.40, elR:.12 };
     const lerp = (a,b,k) => a+(b-a)*k;
     function at(name,p) {
         const track = TRACKS[name];
+        if (p > 1) {
+            const end = track[track.length-1][1], u = p-1;
+            return name === 'spin' ? end : lerp(end,track[0][1],u*u*(3-2*u));
+        }
         for (let i=1; i<track.length; i++) if (p <= track[i][0]) {
             const [p0,a] = track[i-1], [p1,b] = track[i], u = (p-p0)/(p1-p0);
             return a+(b-a)*u*u*(3-2*u);
         }
         return track[track.length-1][1];
     }
+    function beat(seconds) {
+        const i = Math.max(1,BEATS.findIndex(b => seconds <= b[0])), [t0,a] = BEATS[i-1], [t1,b] = BEATS[i];
+        return a+(b-a)*(seconds-t0)/(t1-t0);
+    }
     // now: giá trị đang vẽ, to: giá trị đích. away: rời màn diễn khi đang nhập liệu; closed: nhắm mắt khi nhập mật khẩu.
-    const now = { p:0, x:0, y:0, closed:0, away:0 }, to = { ...now };
-    const RATE = { p:7, x:8, y:8, closed:9, away:7 };
-    let renderer, rig, frame = 0, last = 0, greetAt = -1e9;
+    const now = { x:0, y:0, closed:0, away:0 }, to = { ...now };
+    const RATE = { x:8, y:8, closed:9, away:7 };
+    let renderer, rig, frame = 0, last = 0, clock = 0, p = 0, won = false;
 
     function draw(ms) {
-        const t = quiet() ? 0 : ms/1000, {p,closed} = now, on = 1-now.away;
+        const t = quiet() ? 0 : ms/1000, {closed} = now, on = 1-now.away;
         const v = name => at(name,p)*on;
         const {root,head,eyes,smile,left,right} = rig;
-        const greet = quiet() ? 0 : Math.max(0,1-(ms-greetAt)/1500);
-        const wave = (p<.24 ? Math.sin(p/.24*Math.PI*6)*.5*Math.sin(p/.24*Math.PI) : 0)*on + Math.sin((ms-greetAt)/95)*.3*greet*(p<.2?on:0);
+        const wave = (p<.24 ? Math.sin(p/.24*Math.PI*6)*.5*Math.sin(p/.24*Math.PI) : 0)*on;
         root.position.y = .12+Math.sin(t*1.7)*.06+v('hop');
         root.rotation.set(.04+v('lean')*.55,.31+at('spin',p),.035+v('side'));
         head.rotation.set(.035+now.y*.17+.17*closed+v('headX'),.05+now.x*.27+v('headY'),.114+.03*Math.sin(t*1.32)-closed*.1);
@@ -161,12 +170,11 @@
         guide.style.setProperty('--done',joy);
     }
     function step(dt) {
-        let moving = false;
-        for (const key in RATE) {
-            now[key] = quiet() ? to[key] : lerp(to[key],now[key],Math.exp(-dt*RATE[key]));
-            moving ||= Math.abs(to[key]-now[key]) > .001;
-        }
-        return moving;
+        for (const key in RATE) now[key] = quiet() ? to[key] : lerp(to[key],now[key],Math.exp(-dt*RATE[key]));
+        if (quiet()) p = won ? 1 : 0;
+        else if (won) p = lerp(1,p,Math.exp(-dt*7));
+        // Khi đang nhập liệu thì dừng vòng diễn, trừ lúc đang xoay dở phải xoay cho hết.
+        else if (!to.away || (p > .24 && p < .5)) p = beat(clock = (clock+dt)%LENGTH);
     }
     function loop(ms) {
         if (document.hidden || document.documentElement.classList.contains('sc-freeze') || quiet() || !host.clientWidth) { frame = 0; return; }
@@ -189,11 +197,6 @@
         draw(performance.now());
         wake();
     }
-    function push(distance) {
-        to.p = Math.min(1,Math.max(0,to.p+distance));
-        if (to.p > .03) hint?.classList.add('off');
-        wake();
-    }
     function look() {
         const id = document.activeElement?.id, typing = id === 'username', secret = id === 'password' || id === 'pwdToggle';
         Object.assign(to,{ away:typing || secret ? 1 : 0, closed:secret ? 1 : 0, x:typing ? .84 : 0, y:typing ? .3 : 0 });
@@ -206,23 +209,10 @@
         host.append(first.domElement);
         start(first);
         host.querySelector('.fallback').hidden = true;
-        if (hint) hint.hidden = false;
-        greetAt = performance.now()+500;
         new ResizeObserver(resize).observe(host);
         reduced.addEventListener('change',resize);
         document.addEventListener('visibilitychange',resize);
         addEventListener('hdscene:close',resize);
-        // Bộ nghe thụ động: trang vẫn cuộn bình thường khi màn hình thấp.
-        addEventListener('wheel',e => {
-            if (!e.ctrlKey) push(e.deltaY*(e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1)/2100);
-        },{passive:true});
-        let touchY = 0;
-        guide.addEventListener('touchstart',e => { touchY = e.touches[0].clientY; },{passive:true});
-        guide.addEventListener('touchmove',e => {
-            const y = e.touches[0].clientY;
-            push((touchY-y)/420);
-            touchY = y;
-        },{passive:true});
         document.addEventListener('pointermove',e => {
             if (quiet() || e.pointerType !== 'mouse' || document.querySelector('.input:focus-within')) return;
             to.x = e.clientX/innerWidth*2-1;
@@ -230,8 +220,8 @@
         },{passive:true});
         document.addEventListener('focusin',look);
         document.addEventListener('focusout',() => queueMicrotask(look));
-        addEventListener('deskai:success',() => { Object.assign(to,{p:1,away:0,closed:0,x:0,y:0}); now.p = Math.max(now.p,.8); wake(); });
-        addEventListener('pageshow',e => { if (e.persisted) { now.p = to.p = 0; look(); resize(); } });
+        addEventListener('deskai:success',() => { Object.assign(to,{away:0,closed:0,x:0,y:0}); won = true; p = Math.min(1,Math.max(p,.8)); wake(); });
+        addEventListener('pageshow',e => { if (e.persisted) { won = false; clock = p = 0; look(); resize(); } });
         look();
     }).catch(error => console.warn('Không nạp được robot DeskAI:',error.message));
 })();
