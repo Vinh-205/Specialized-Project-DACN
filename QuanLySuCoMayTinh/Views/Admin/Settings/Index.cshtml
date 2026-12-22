@@ -103,43 +103,6 @@
 .db-mini-val { font-size: 22px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
 .db-mini-lbl { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
 
-/* Password form */
-.pwd-field { margin-bottom: 13px; }
-.pwd-label {
-    font-size: 11px; color: var(--text-muted); font-weight: 700;
-    display: block; margin-bottom: 5px;
-    text-transform: uppercase; letter-spacing: .5px;
-}
-.pwd-input {
-    width: 100%;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 9px 12px;
-    font-size: 13px;
-    font-family: 'Inter', system-ui, sans-serif;
-    color: var(--text);
-    outline: none; transition: border .15s, box-shadow .15s;
-    max-width: 420px;
-}
-.pwd-input:focus {
-    border-color: var(--lav-mid);
-    box-shadow: none;
-    background: var(--surface);
-}
-.pwd-input::placeholder { color: var(--text-light); }
-
-.btn-settings-save {
-    display: inline-flex; align-items: center; gap: 7px;
-    background: var(--hd-brand, #006e9b);
-    color: #fff; padding: 9px 20px; border-radius: var(--radius-sm);
-    font-size: 13px; font-weight: 600;
-    border: none; cursor: pointer; font-family: 'Inter', system-ui, sans-serif;
-    transition: all .2s;
-    box-shadow: none;
-}
-.btn-settings-save:hover { box-shadow: none; transform: translateY(-1px); }
-
 /* Dark mode toggle row */
 .dark-toggle-row {
     display: flex;
@@ -188,7 +151,7 @@
             <div>
                 <h1 style="font-size:20px;font-weight:700;color:var(--text);margin:0;line-height:1.5;" data-ui-en="System settings">Cài đặt hệ thống</h1>
                 <div style="color:var(--text-muted);font-size:12.5px;margin-top:2px;">
-                    <span data-ui-en="View system information, change passwords and check database status">Quản lý thông tin hệ thống, đổi mật khẩu và kiểm tra trạng thái Database</span>
+                    <span data-ui-en="View system information and database status">Xem thông tin hệ thống và trạng thái cơ sở dữ liệu</span>
                 </div>
             </div>
         </div>
@@ -305,24 +268,8 @@
             Đổi mật khẩu
         </div>
         <div class="settings-section-body">
-            <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:16px;">
-                Cập nhật mật khẩu đăng nhập của tài khoản <strong style="color:var(--text);">@currentUser</strong>
-            </div>
-            <div class="pwd-field">
-                <label class="pwd-label" for="pwd-current">Mật khẩu hiện tại *</label>
-                <input id="pwd-current" autocomplete="current-password" type="password" class="pwd-input" placeholder="Nhập mật khẩu hiện tại" />
-            </div>
-            <div class="pwd-field">
-                <label class="pwd-label" for="pwd-new">Mật khẩu mới * (tối thiểu 6 ký tự)</label>
-                <input id="pwd-new" autocomplete="new-password" type="password" class="pwd-input" placeholder="Nhập mật khẩu mới" />
-            </div>
-            <div class="pwd-field">
-                <label class="pwd-label" for="pwd-confirm">Xác nhận mật khẩu mới *</label>
-                <input id="pwd-confirm" autocomplete="new-password" type="password" class="pwd-input" placeholder="Nhập lại mật khẩu mới" />
-            </div>
-            <button class="btn-settings-save" onclick="changePassword()">
-                <i class="bi bi-shield-lock-fill"></i> Cập nhật mật khẩu
-            </button>
+            <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px;" data-ui-en="Every account can change its password on the Profile page.">Mọi tài khoản tự đổi mật khẩu ở trang Hồ sơ.</p>
+            <a href="@Url.Action("Profile", "Auth")#change-password" class="quick-link-btn"><i class="bi bi-shield-lock"></i> <span data-ui-en="Open Profile to change password">Mở Hồ sơ để đổi mật khẩu</span></a>
         </div>
     </div>
 
@@ -363,52 +310,6 @@ setInterval(() => {
         hour:'2-digit', minute:'2-digit', second:'2-digit'
     });
 }, 1000);
-
-// Sync dark mode checkbox khi tải trang
-document.addEventListener('DOMContentLoaded', function() {
-    const darkCb = document.getElementById('darkModeToggle');
-    if (darkCb) {
-        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-        darkCb.checked = currentTheme === 'dark';
-        darkCb.addEventListener('change', function() {
-            if (typeof toggleTheme === 'function') toggleTheme();
-        });
-    }
-});
-
-async function changePassword() {
-    const current = document.getElementById('pwd-current').value;
-    const newPwd  = document.getElementById('pwd-new').value;
-    const confirm = document.getElementById('pwd-confirm').value;
-
-    if (!current || !newPwd || !confirm) {
-        showToast('Vui lòng nhập đầy đủ các trường mật khẩu.', 'warning'); return;
-    }
-    if (newPwd !== confirm) {
-        showToast('Xác nhận mật khẩu mới không khớp.', 'error'); return;
-    }
-    if (newPwd.length < 6) {
-        showToast('Mật khẩu mới phải có ít nhất 6 ký tự.', 'warning'); return;
-    }
-
-    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
-    const body  = new URLSearchParams({ currentPassword: current, newPassword: newPwd, confirmPassword: confirm });
-    if (token) body.append('__RequestVerificationToken', token);
-
-    const res = await fetch('@Url.Action("ChangePassword","Admin")', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body
-    });
-    const data = await res.json();
-    if (data.success) {
-        showToast(data.message, 'success');
-        document.getElementById('pwd-current').value = '';
-        document.getElementById('pwd-new').value     = '';
-        document.getElementById('pwd-confirm').value = '';
-    } else {
-        showToast(data.message, 'error');
-    }
-}
+// Công tắc Chế độ tối do _Layout xử lý.
 </script>
 }

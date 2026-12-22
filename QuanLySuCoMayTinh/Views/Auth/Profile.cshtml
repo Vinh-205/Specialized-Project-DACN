@@ -13,7 +13,7 @@
 <div class="row">
     <!-- Cột trái: Avatar và thông tin tổng quan -->
     <div class="col-md-4 mb-4">
-        <div class="hd-card text-center p-4 h-100 d-flex flex-column align-items-center justify-content-center">
+        <div class="hd-card text-center p-4 d-flex flex-column align-items-center justify-content-center">
             <div class="profile-avatar-lg mx-auto mb-3" style="width: 110px; height: 110px; font-size: 45px; border-radius: 24px; background: var(--hd-brand, #006e9b); color: white; display: flex; align-items: center; justify-content: center; box-shadow: none;">
                 @Model.Username?.Substring(0, 1).ToUpper()
             </div>
@@ -30,7 +30,7 @@
     
     <!-- Cột phải: Thông tin chi tiết -->
     <div class="col-md-8 mb-4">
-        <div class="hd-card h-100">
+        <div class="hd-card mb-4">
             <div class="hd-card-header">
                 <h5 class="hd-card-title mb-0"><i class="bi bi-person-vcard me-2 text-primary"></i><span data-ui-en="Account details">Thông tin định danh</span></h5>
             </div>
@@ -62,21 +62,42 @@
                 </div>
                 <hr style="border-color:var(--border); margin: 16px 0;">
                 
-                <div class="row align-items-center mb-4">
+                <div class="row align-items-center">
                     <div class="col-sm-4 fw-medium" style="color:var(--text-muted);">Trạng thái tài khoản</div>
                     <div class="col-sm-8 text-success fw-medium">
                         <i class="bi bi-check-circle-fill me-1"></i> <span data-ui-en="Active">Đang hoạt động</span>
                     </div>
                 </div>
                 
-                @if (User.IsInRole("Admin KTV"))
-                {
-                <div class="mt-4 pt-3" style="border-top: 1px dashed rgba(255,255,255,0.1);">
-                    <a href="@Url.Action("Settings", "Admin")#change-password" class="hd-btn hd-btn-outline px-4 py-2">
-                        <i class="bi bi-shield-lock me-1 text-primary"></i> Đổi mật khẩu
-                    </a>
-                </div>
-                }
+            </div>
+        </div>
+
+        <div class="hd-card" id="change-password">
+            <div class="hd-card-header">
+                <h5 class="hd-card-title mb-0"><i class="bi bi-shield-lock me-2 text-primary"></i><span data-ui-en="Change password">Đổi mật khẩu</span></h5>
+            </div>
+            <div class="hd-card-body p-4">
+                <form asp-action="DoiMatKhau" method="post" style="max-width: 440px;">
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger" role="alert" style="border-radius: 8px; font-size: 13px;">@Html.ValidationSummary(false, "")</div>
+                    }
+                    <input type="text" name="username" autocomplete="username" value="@Model.Username" hidden />
+                    <div class="mb-3">
+                        <label for="currentPassword" class="form-label fw-medium" data-ui-en="Current password">Mật khẩu hiện tại</label>
+                        <input type="password" class="form-control" id="currentPassword" name="currentPassword" autocomplete="current-password" required autofocus="@(!ViewData.ModelState.IsValid)" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="newPassword" class="form-label fw-medium" data-ui-en="New password">Mật khẩu mới</label>
+                        <input type="password" class="form-control" id="newPassword" name="newPassword" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="newPasswordHint" required />
+                        <div id="newPasswordHint" class="form-text" style="color:var(--text-muted)" data-ui-en="At least 8 characters.">Ít nhất 8 ký tự.</div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="confirmPassword" class="form-label fw-medium" data-ui-en="Re-enter the new password">Nhập lại mật khẩu mới</label>
+                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" autocomplete="new-password" minlength="8" maxlength="128" required />
+                    </div>
+                    <button type="submit" class="hd-btn hd-btn-primary px-4 py-2" data-ui-en="Change password">Đổi mật khẩu</button>
+                </form>
             </div>
         </div>
     </div>
