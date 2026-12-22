@@ -2,7 +2,7 @@
 @using System.Globalization
 @inject QuanLySuCoMayTinh.Data.ApplicationDbContext _context
 @{
-    ViewData["Title"] = "Bảng điều khiển";
+    ViewData["Title"] = "Bàn điều phối";
     var vi = new CultureInfo("vi-VN");
     var now = DateTime.Now;
     var today = now.Date;
@@ -51,7 +51,6 @@
 <div class="dh @(TempData["DashboardEntry"] is true ? "dh-entry" : "")">
     <header class="dh-head">
         <div class="dh-head-text">
-            <p class="dh-eyebrow" data-ui-en="IT Helpdesk · Technical operations">IT Helpdesk · Điều phối kỹ thuật</p>
             <h1 class="dh-greeting">
                 <span id="dashboardGreetingIcon" aria-hidden="true" data-scene="@greeting.Item1" data-animation-base="@Url.Content("~/animations/")"><span>@greeting.Item4</span></span>
                 <span><span id="dashboardGreeting">@greeting.Item2</span>, <span translate="no">@userName</span></span>
@@ -79,18 +78,18 @@
 
         <aside class="dh-side" aria-label="Tổng quan" data-en-aria-label="Overview">
             @* ── Đánh giá khách hàng ── *@
-            <section class="dh-card dh-stat dh-rating" aria-label="Đánh giá khách hàng">
-                <p class="dh-stat-label" data-ui-en="Customer ratings">Đánh giá khách hàng</p>
-                <div class="dh-stat-row">
-                    @if (soDanhGia > 0) { <strong><span data-ui-en="@sao.ToString("0.0", CultureInfo.InvariantCulture)">@sao.ToString("0.0", vi)</span> <small>/ 5 ★</small></strong><span class="dh-chip dh-chip-muted"><span data-ui-en="@soDanhGia @(soDanhGia == 1 ? "rating" : "ratings")">@soDanhGia lượt</span></span> }
-                    else { <strong>—</strong><span class="dh-chip dh-chip-muted" data-ui-en="No ratings yet">Chưa có đánh giá</span> }
-                </div>
-                <p class="dh-stat-sub" data-ui-en="Customers rate completed tickets using their public link">Khách đánh giá qua liên kết công khai của phiếu đã hoàn thành</p>
+            <section class="dh-card dh-rating" aria-labelledby="rating-title">
+                <div class="dh-card-top"><div><h2 id="rating-title" data-ui-en="Customer ratings">Đánh giá khách hàng</h2><p data-ui-en="Customers rate completed tickets using their public link">Khách đánh giá qua liên kết công khai của phiếu đã hoàn thành</p></div></div>
+                @if (soDanhGia > 0)
+                {
+                    <div class="dh-rating-row"><strong data-ui-en="@sao.ToString("0.0", CultureInfo.InvariantCulture)">@sao.ToString("0.0", vi)</strong><span>/ 5</span><i class="bi bi-star-fill" aria-hidden="true"></i><span class="dh-rating-count" data-ui-en="@soDanhGia @(soDanhGia == 1 ? "rating" : "ratings")">@soDanhGia lượt</span></div>
+                }
+                else { <div class="dh-rating-row"><span data-ui-en="No ratings yet">Chưa có đánh giá</span></div> }
             </section>
 
             @* ── Đội ngũ ── *@
-            <section class="dh-card dh-team" aria-label="Đội ngũ kỹ thuật viên">
-                <div class="dh-card-top"><div><h2 data-ui-en="Team">Đội ngũ</h2><p><span data-ui-en="@ktvTong active @(ktvTong == 1 ? "account" : "accounts")">@ktvTong tài khoản đang hoạt động</span></p></div></div>
+            <section class="dh-card dh-team" aria-labelledby="team-title">
+                <div class="dh-card-top"><div><h2 id="team-title" data-ui-en="Team">Đội ngũ</h2><p><span data-ui-en="@ktvTong active @(ktvTong == 1 ? "account" : "accounts")">@ktvTong tài khoản đang hoạt động</span></p></div></div>
                 <div class="dh-avatars">
                     @foreach (var n in ktvs.Take(4)) { <span class="dh-avatar" translate="no" title="@n">@Initials(n)</span> }
                     @if (ktvTong > 4) { <span class="dh-avatar dh-avatar-more" title="@(ktvTong - 4) người khác">+@(ktvTong - 4)</span> }
@@ -104,12 +103,12 @@
             @if (phieuCanXuLy.Any())
             {
             <div class="dh-table-scroll" tabindex="0" role="region" aria-label="Phiếu cần xử lý" data-en-aria-label="Tickets to handle">
-                <table class="hd-cards">
+                <table class="hd-table hd-cards">
                     <thead><tr><th data-ui-en="Ticket">Phiếu</th><th data-ui-en="Customer">Khách hàng</th><th data-ui-en="Device">Thiết bị</th><th data-ui-en="Received on">Ngày nhận</th><th data-ui-en="Status">Trạng thái</th></tr></thead>
                     <tbody>
                         @foreach (var p in phieuCanXuLy)
                         {
-                            string st = p.TrangThai == "Chờ khám" ? "wait" : "work";
+                            string nhan = p.TrangThai switch { "Chờ khám" => "danger", "Đang sửa chữa" => "warning", _ => "gray" };
                             string statusEn = p.TrangThai switch
                             {
                                 "Chờ khám" => "Awaiting diagnosis",
@@ -118,11 +117,11 @@
                                 _ => p.TrangThai
                             };
                             <tr>
-                                <td class="c-ma"><a class="dh-ticket" asp-controller="PhieuTiepNhan" asp-action="Details" asp-route-id="@p.MaPhieu">#HD-@p.MaPhieu.ToString("D4")</a></td>
-                                <td class="c-chinh dh-strong"><span translate="no">@(p.KhachHang?.HoTen ?? "—")</span>@if (p.MucDoUuTien == "Cao") { <span class="dh-chip dh-chip-down ms-2" data-ui-en="High priority">Ưu tiên cao</span> } else if (p.MucDoUuTien == null && p.MucDoUuTienDeXuat == "Cao") { <span class="dh-chip dh-chip-down ms-2" data-ui-en="Suggested: high priority">Gợi ý ưu tiên cao</span> }</td>
+                                <td class="ticket-id c-ma"><a asp-controller="PhieuTiepNhan" asp-action="Details" asp-route-id="@p.MaPhieu">#HD-@p.MaPhieu.ToString("D4")</a></td>
+                                <td class="c-chinh dh-strong"><span translate="no">@(p.KhachHang?.HoTen ?? "—")</span>@if (p.MucDoUuTien == "Cao") { <span class="dh-gap"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span data-ui-en="High priority">Ưu tiên cao</span></span> } else if (p.MucDoUuTien == null && p.MucDoUuTienDeXuat == "Cao") { <span class="dh-gap"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span data-ui-en="Suggested: high priority">Gợi ý ưu tiên cao</span></span> }</td>
                                 <td class="c-phu" translate="no">@(p.ThietBi?.TenTB ?? "—")</td>
-                                <td class="dh-mono c-ngay">@p.NgayNhan.ToString("dd/MM/yyyy")</td>
-                                <td class="c-tt"><span class="dh-status dh-status-@st"><i aria-hidden="true"></i><span data-ui-en="@statusEn">@p.TrangThai</span></span></td>
+                                <td class="c-ngay">@p.NgayNhan.ToString("dd/MM/yyyy")</td>
+                                <td class="c-tt"><span class="hd-badge hd-badge-@nhan"><span class="status-dot" aria-hidden="true"></span><span data-ui-en="@statusEn">@p.TrangThai</span></span></td>
                             </tr>
                         }
                     </tbody>

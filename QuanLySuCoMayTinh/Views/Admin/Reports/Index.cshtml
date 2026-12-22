@@ -27,20 +27,10 @@
 .reports-hero {
     background:var(--surface);
     border:1px solid var(--border);
-    border-radius: 16px;
-    padding: 28px 32px;
+    border-radius: var(--hd-radius-card);
+    padding: 24px;
     margin-bottom: 24px;
-    backdrop-filter: blur(20px);
     position: relative; overflow: hidden;
-}
-.reports-hero::before {
-    content: '';
-    position: absolute; inset: 0;
-    background-image:
-        linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
-    background-size: 40px 40px;
-    pointer-events: none;
 }
 
 .reports-hero-icon {
@@ -61,23 +51,20 @@
 .rpt-card {
     background:var(--surface);
     border:1px solid var(--border);
-    border-radius: 14px;
+    border-radius: var(--hd-radius-card);
     overflow: hidden;
-    backdrop-filter: blur(16px);
 }
 
 .rpt-stat {
     background:var(--surface);
     border:1px solid var(--border);
-    border-radius: 14px;
+    border-radius: var(--hd-radius-card);
     padding: 18px 20px;
     position: relative; overflow: hidden;
 }
-.rpt-stat-bar { position: absolute; top:0; left:0; width:3px; height:100%; border-radius:2px 0 0 2px; }
-.rpt-stat-label { font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
-.rpt-stat-value { font-size:30px; font-weight:700; font-family:'JetBrains Mono',monospace; margin:5px 0 3px; }
+.rpt-stat-label { font-size:12px; color:var(--text-muted); font-weight:500; }
+.rpt-stat-value { font-size:30px; font-weight:700; margin:5px 0 3px; }
 .rpt-stat-sub   { font-size:11.5px; color:var(--text-muted); }
-.rpt-stat-bg-icon { position:absolute; right:14px; top:50%; transform:translateY(-50%); font-size:36px; opacity:.07; }
 
 .rpt-card-head {
     padding: 14px 18px;
@@ -145,42 +132,30 @@ canvas { max-height: 180px; }
                     Tổng quan hoạt động hệ thống IT Helpdesk — Cập nhật theo thời gian thực
                 </div>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);">
-                <span style="width:7px;height:7px;border-radius:50%;background:#397862;display:inline-block;box-shadow:0 0 6px #397862;"></span>
-                <span data-ui-en="Data updated continuously">Dữ liệu được cập nhật liên tục</span>
-            </div>
         </div>
     </div>
 
     <!-- Stat Cards — Phiếu -->
     <div class="rpt-grid-4">
         <div class="rpt-stat">
-            <div class="rpt-stat-bar" style="background:var(--hd-brand, #006e9b)"></div>
             <div class="rpt-stat-label" data-ui-en="Total tickets">Tổng phiếu</div>
             <div class="rpt-stat-value" data-count="@tongPhieu">0</div>
             <div class="rpt-stat-sub" data-ui-en="@(User.IsInRole("Admin KTV") ? "All tickets" : "Tickets assigned to you")">@(User.IsInRole("Admin KTV") ? "Toàn bộ hệ thống" : "Phiếu bạn phụ trách")</div>
-            <i class="bi bi-ticket-detailed-fill rpt-stat-bg-icon" style="color:#0284c7; opacity:0.25; filter:drop-shadow(0 0 10px rgba(2,132,199,0.5));"></i>
         </div>
         <div class="rpt-stat">
-            <div class="rpt-stat-bar" style="background:#ef4444"></div>
             <div class="rpt-stat-label" data-ui-en="Awaiting diagnosis">Chờ khám</div>
             <div class="rpt-stat-value" style="color:var(--c-err)" data-count="@choKham">0</div>
             <div class="rpt-stat-sub"><span data-ui-en="Awaiting intake">Đang chờ tiếp nhận</span></div>
-            <i class="bi bi-hdd-network-fill rpt-stat-bg-icon" style="color:var(--c-err); opacity:0.25; filter:drop-shadow(0 0 10px rgba(239,68,68,0.5));"></i>
         </div>
         <div class="rpt-stat">
-            <div class="rpt-stat-bar" style="background:#f59e0b"></div>
             <div class="rpt-stat-label"><span data-ui-en="In inspection or repair">Đang kiểm tra &amp; sửa chữa</span></div>
             <div class="rpt-stat-value" style="color:var(--c-warn);" data-count="@dangXuLy">0</div>
             <div class="rpt-stat-sub"><span data-ui-en="Technicians are handling these tickets">KTV đang sửa chữa</span></div>
-            <i class="bi bi-motherboard-fill rpt-stat-bg-icon" style="color:var(--c-warn); opacity:0.25; filter:drop-shadow(0 0 10px rgba(245,158,11,0.5));"></i>
         </div>
         <div class="rpt-stat">
-            <div class="rpt-stat-bar" style="background:#397862"></div>
             <div class="rpt-stat-label" data-ui-en="Completed">Hoàn thành</div>
             <div class="rpt-stat-value" style="color:var(--c-ok);" data-count="@daGiaiQuyet">0</div>
             <div class="rpt-stat-sub">Tỷ lệ: @pctDone%</div>
-            <i class="bi bi-shield-fill-check rpt-stat-bg-icon" style="color:var(--c-ok); opacity:0.25; filter:drop-shadow(0 0 10px rgba(34,197,94,0.5));"></i>
         </div>
     </div>
 
@@ -262,7 +237,6 @@ canvas { max-height: 180px; }
             </div>
         </div>
         <div class="rpt-stat" style="display:flex;flex-direction:column;justify-content:center;">
-            <div class="rpt-stat-bar" style="background:var(--hd-brand, #006e9b)"></div>
             <div class="rpt-stat-label" data-ui-en="Revenue in the last 30 days">Doanh thu 30 ngày</div>
             <div class="rpt-stat-value">@doanhThu30.ToString("N0", new System.Globalization.CultureInfo("vi-VN")) ₫</div>
             <div class="rpt-stat-sub" data-ui-en="Repair charges from completed tickets">Chi phí sửa chữa của phiếu đã hoàn thành</div>
@@ -290,25 +264,19 @@ canvas { max-height: 180px; }
     <!-- Stat Tri thức -->
     <div class="rpt-grid-3">
         <div class="rpt-stat">
-            <div class="rpt-stat-bar" style="background:#a78bfa"></div>
             <div class="rpt-stat-label">Triệu chứng</div>
             <div class="rpt-stat-value" style="color:var(--c-purple)" data-count="@soTrieuChung">0</div>
             <div class="rpt-stat-sub">Trong cơ sở tri thức</div>
-            <i class="bi bi-exclamation-triangle-fill rpt-stat-bg-icon" style="color:var(--c-purple); opacity:0.25; filter:drop-shadow(0 0 10px rgba(167,139,250,0.5));"></i>
         </div>
         <div class="rpt-stat">
-            <div class="rpt-stat-bar" style="background:#517d90"></div>
             <div class="rpt-stat-label">Mã lỗi</div>
             <div class="rpt-stat-value" style="color:var(--c-info)" data-count="@soMaLoi">0</div>
             <div class="rpt-stat-sub">Nguyên nhân đã chuẩn hóa</div>
-            <i class="bi bi-bug-fill rpt-stat-bg-icon" style="color:var(--c-info); opacity:0.25; filter:drop-shadow(0 0 10px rgba(56,189,248,0.5));"></i>
         </div>
         <div class="rpt-stat">
-            <div class="rpt-stat-bar" style="background:#397862"></div>
             <div class="rpt-stat-label">Giải pháp</div>
             <div class="rpt-stat-value" style="color:var(--c-ok)" data-count="@soGiaiPhap">0</div>
             <div class="rpt-stat-sub">Hướng dẫn step-by-step</div>
-            <i class="bi bi-lightbulb-fill rpt-stat-bg-icon" style="color:var(--c-ok); opacity:0.25; filter:drop-shadow(0 0 10px rgba(34,197,94,0.5));"></i>
         </div>
     </div>
 

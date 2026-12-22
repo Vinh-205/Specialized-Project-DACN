@@ -238,7 +238,7 @@
             _               => "Hệ thống"
         };
         string bcPage = ctrl switch {
-            "Home"          => "Dashboard",
+            "Home"          => "Bàn điều phối",
             "PhieuTiepNhan" => action == "Create" ? "Tạo phiếu mới" : action == "Details" ? "Chi tiết phiếu" : action == "Edit" ? "Chỉnh sửa phiếu" : "Tiếp nhận sự cố",
             "TroLyChanDoan" => "Trợ lý chẩn đoán AI",
             "TrieuChung"    => "Triệu chứng",
@@ -253,7 +253,7 @@
             <span class="bc-sep"><i class="bi bi-chevron-right" style="font-size:9px;"></i></span>
             <span class="bc-link" data-ui-en="@(bcSection switch { "Tổng quan" => "Overview", "Quản lý" => "Operations", "Kho dữ liệu" => "Knowledge base", "Quản trị Hệ thống" => "Administration", _ => "System" })">@bcSection</span>
             <span class="bc-sep"><i class="bi bi-chevron-right" style="font-size:9px;"></i></span>
-            <span class="bc-current" data-ui-en="@(bcPage switch { "Quản lý Kho Linh Kiện" => "Parts inventory", "Trợ lý chẩn đoán AI" => "AI Diagnosis Assistant", "Tạo phiếu mới" => "New ticket", "Chi tiết phiếu" => "Ticket details", "Chỉnh sửa phiếu" => "Edit ticket", "Tiếp nhận sự cố" => "Incident intake", "Triệu chứng" => "Symptoms", "Mã lỗi" => "Fault codes", "Giải pháp" => "Solutions", "Báo cáo & Thống kê" => "Reports and statistics", "Đánh giá khách hàng" => "Customer ratings", "Cài đặt hệ thống" => "System settings", "Mô hình đang dùng" => "Models in use", "Theo dõi độ chính xác" => "Accuracy tracking", "Kiểm thử AI" => "AI testing", "Quản lý nhân sự" => "User management", _ => bcPage })">@bcPage</span>
+            <span class="bc-current" data-ui-en="@(bcPage switch { "Bàn điều phối" => "Dashboard", "Quản lý Kho Linh Kiện" => "Parts inventory", "Trợ lý chẩn đoán AI" => "AI Diagnosis Assistant", "Tạo phiếu mới" => "New ticket", "Chi tiết phiếu" => "Ticket details", "Chỉnh sửa phiếu" => "Edit ticket", "Tiếp nhận sự cố" => "Incident intake", "Triệu chứng" => "Symptoms", "Mã lỗi" => "Fault codes", "Giải pháp" => "Solutions", "Báo cáo & Thống kê" => "Reports and statistics", "Đánh giá khách hàng" => "Customer ratings", "Cài đặt hệ thống" => "System settings", "Mô hình đang dùng" => "Models in use", "Theo dõi độ chính xác" => "Accuracy tracking", "Kiểm thử AI" => "AI testing", "Quản lý nhân sự" => "User management", _ => bcPage })">@bcPage</span>
         </div>
     }
 

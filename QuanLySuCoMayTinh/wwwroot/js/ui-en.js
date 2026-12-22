@@ -45,7 +45,7 @@
         "Đang tải ảnh lên...": "Uploading photo…",
         "Thành công!": "Success!",
         "VD: Màn hình bị vỡ góc trái...": "Example: Cracked top left corner of the screen…",
-        "Bảng điều khiển": "Dashboard",
+        "Bàn điều phối": "Dashboard",
         "Khoảng thời gian thống kê": "Reporting period",
         "Xem tất cả phiếu": "View all tickets",
         "Doanh thu 30 ngày": "Revenue in the last 30 days",
