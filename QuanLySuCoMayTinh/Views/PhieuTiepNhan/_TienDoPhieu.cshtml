@@ -1,0 +1,87 @@
+@* Đầu trang chi tiết: 4 bước của phiếu, việc cần làm tiếp theo và một nút chính. *@
+@model QuanLySuCoMayTinh.Models.PhieuTiepNhan
+@{
+    bool duocSua = ViewBag.DuocSua == true;
+    var cacBuoc = new[] { ("Chờ khám", "Awaiting diagnosis"), ("Đang kiểm tra", "Under inspection"), ("Đang sửa chữa", "In repair"), ("Hoàn thành", "Completed") };
+    int buocNay = Array.FindIndex(cacBuoc, b => b.Item1 == Model.TrangThai);
+    bool hoanThanh = Model.TrangThai == "Hoàn thành";
+    var (viec, viecEn) = Model.TrangThai switch
+    {
+        "Hoàn thành" => ("Hồ sơ đã khóa. Phiếu đã chốt phí nên không sửa hay xuất kho được nữa.", "Record locked. Charges are final, so nothing can be edited or issued."),
+        "Chờ khám" => ("Việc tiếp theo: nhận ca để bắt đầu kiểm tra máy.", "Next: accept the ticket to start the inspection."),
+        _ when !duocSua => ("Bạn đang xem phiếu do kỹ thuật viên khác phụ trách nên không sửa được.", "Another technician is in charge of this ticket, so you can only view it."),
+        "Đang kiểm tra" => ("Việc tiếp theo: chọn triệu chứng rồi chốt lỗi trong trợ lý chẩn đoán.", "Next: select symptoms and confirm the fault in the diagnosis assistant."),
+        _ => ("Việc tiếp theo: thêm linh kiện, dịch vụ đã làm rồi chốt phí.", "Next: add the parts and services used, then finalize the charges.")
+    };
+}
+<div class="helpdesk-page-header d-print-none">
+    <h1 class="page-title">Chi tiết Phiếu #HD-@Model.MaPhieu.ToString("D4")</h1>
+    <div class="header-actions">
+        <div class="dropdown">
+            <button type="button" class="hd-btn hd-btn-outline hd-btn-sm" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> <span data-ui-en="Print forms">In biểu mẫu</span> <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" asp-action="Print" asp-route-id="@Model.MaPhieu" asp-route-type="bm01" target="_blank" data-ui-en="BM-01 Intake form">BM-01 Phiếu tiếp nhận</a></li>
+                <li><a class="dropdown-item" asp-action="Print" asp-route-id="@Model.MaPhieu" asp-route-type="bm02" target="_blank" data-ui-en="BM-02 Parts issue request">BM-02 Phiếu xuất kho</a></li>
+                @if (hoanThanh)
+                {
+                    <li><a class="dropdown-item" asp-action="Print" asp-route-id="@Model.MaPhieu" asp-route-type="bm03" target="_blank" data-ui-en="BM-03 Invoice">BM-03 Hóa đơn</a></li>
+                }
+                else
+                {
+                    <li><span class="dropdown-item disabled" aria-disabled="true" data-ui-en="BM-03 Invoice (after charges are final)">BM-03 Hóa đơn (có sau khi chốt phí)</span></li>
+                }
+            </ul>
+        </div>
+        @if (duocSua && !hoanThanh)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.MaPhieu" class="hd-btn hd-btn-outline hd-btn-sm text-decoration-none" data-ui-en="Edit details">Sửa thông tin</a>
+        }
+        <a asp-action="Index" class="hd-btn hd-btn-outline hd-btn-sm text-decoration-none" data-ui-en="Back">Quay lại</a>
+    </div>
+</div>
+
+<section class="hd-card phieu-tien-do mb-4 d-print-none" aria-label="Tiến độ phiếu" data-en-aria-label="Ticket progress">
+    <ol class="phieu-buoc">
+        @for (int i = 0; i < cacBuoc.Length; i++)
+        {
+            bool xong = i < buocNay || hoanThanh;
+            <li class="@(xong ? "xong" : i == buocNay ? "nay" : null)" aria-current="@(i == buocNay ? "step" : null)">
+                <span class="phieu-buoc-so" aria-hidden="true">@if (xong) { <i class="bi bi-check-lg"></i> } else { @(i + 1) }</span>
+                <span data-ui-en="@cacBuoc[i].Item2">@cacBuoc[i].Item1</span>
+                @if (xong)
+                {
+                    <span class="visually-hidden" data-ui-en="(done)">(đã xong)</span>
+                }
+                else if (i > buocNay)
+                {
+                    <span class="visually-hidden" data-ui-en="(not started)">(chưa tới)</span>
+                }
+            </li>
+        }
+    </ol>
+    <div class="phieu-viec">
+        <p data-ui-en="@viecEn">@viec</p>
+        @if (Model.TrangThai == "Chờ khám")
+        {
+            <form asp-action="NhanCa" method="post">
+                <input type="hidden" name="id" value="@Model.MaPhieu" />
+                <button type="submit" class="hd-btn hd-btn-primary"><i class="bi bi-person-check" aria-hidden="true"></i> <span data-ui-en="Accept ticket">Nhận ca kiểm tra</span></button>
+            </form>
+        }
+        else if (hoanThanh)
+        {
+            <a asp-action="Print" asp-route-id="@Model.MaPhieu" asp-route-type="bm03" target="_blank" class="hd-btn hd-btn-primary text-decoration-none"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> <span data-ui-en="Print invoice">In hóa đơn</span></a>
+        }
+        else if (duocSua && Model.TrangThai == "Đang kiểm tra")
+        {
+            <a asp-controller="TroLyChanDoan" asp-action="Index" asp-route-maPhieu="@Model.MaPhieu" class="hd-btn hd-btn-primary text-decoration-none"><i class="bi bi-robot" aria-hidden="true"></i> <span data-ui-en="Diagnose">Chẩn đoán</span></a>
+        }
+        else if (duocSua)
+        {
+            <a asp-controller="TroLyChanDoan" asp-action="Index" asp-route-maPhieu="@Model.MaPhieu" class="hd-btn hd-btn-outline text-decoration-none" data-ui-en="Diagnose again">Chẩn đoán lại</a>
+            <a asp-action="ChotPhi" asp-route-id="@Model.MaPhieu" class="hd-btn hd-btn-primary text-decoration-none"><i class="bi bi-cash-coin" aria-hidden="true"></i> <span data-ui-en="Finalize charges">Chốt phí</span></a>
+        }
+    </div>
+</section>

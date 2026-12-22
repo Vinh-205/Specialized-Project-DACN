@@ -6,121 +6,10 @@
     bool suaDuoc = duocSua && !hoanThanh;
     var maTaiAnh = ViewBag.MaTaiAnh as string;
     bool choTaiQr = suaDuoc && !string.IsNullOrEmpty(maTaiAnh);
+    bool themHangMuc = duocSua && Model.TrangThai == "Đang sửa chữa";
 }
 
-<div class="helpdesk-breadcrumb d-print-none">
-    <span>Quản lý</span><span class="sep">›</span>
-    <a href="@Url.Action("Index", "PhieuTiepNhan")" style="color:var(--text3);text-decoration:none" data-ui-en="Incident intake">Tiếp nhận sự cố</a>
-    <span class="sep">›</span><span class="cur" data-ui-en="Ticket details">Chi tiết phiếu</span>
-</div>
-
-<div class="helpdesk-page-header d-print-none">
-    <div>
-        <h1 class="page-title">Chi tiết Phiếu #HD-@Model.MaPhieu.ToString("D4")</h1>
-        <div class="page-subtitle">Xem toàn bộ quá trình xử lý và phí dịch vụ</div>
-    </div>
-    <div class="header-actions">
-        <!-- Nút Nhận ca kiểm tra (Bước 2) -->
-        @if (Model.TrangThai == "Chờ khám")
-        {
-            <form asp-action="NhanCa" method="post" style="display:inline;">
-                <input type="hidden" name="id" value="@Model.MaPhieu" />
-                <button type="submit" class="hd-btn hd-btn-primary hd-btn-sm" style="border:none;">
-                    <i class="bi bi-person-check"></i> Nhận ca kiểm tra
-                </button>
-            </form>
-        }
-
-        @if (Model.TrangThai == "Đang kiểm tra" || Model.TrangThai == "Đang sửa chữa")
-        {
-            <a asp-controller="TroLyChanDoan" asp-action="Index" asp-route-maPhieu="@Model.MaPhieu" class="hd-btn hd-btn-primary hd-btn-sm" style="text-decoration:none">
-                <i class="bi bi-robot"></i> @(Model.MaLoi_CD.HasValue ? "Chẩn đoán lại" : "Chẩn đoán")
-            </a>
-        }
-        @if (duocSua && Model.TrangThai == "Đang sửa chữa")
-        {
-            <a asp-action="ChotPhi" asp-route-id="@Model.MaPhieu" class="hd-btn hd-btn-success hd-btn-sm" style="text-decoration:none" data-ui-en="Finalize charges">
-                Chốt phí
-            </a>
-        }
-        <a href="@Url.Action("Print", "PhieuTiepNhan", new { id = Model.MaPhieu, type = "bm01" })" target="_blank" class="hd-btn hd-btn-outline hd-btn-sm" style="text-decoration:none" title="In Phiếu Tiếp Nhận (BM-01)">
-            <i class="bi bi-file-earmark-pdf"></i> Xuất PDF / In Phiếu Nhận
-        </a>
-        <a href="@Url.Action("Print", "PhieuTiepNhan", new { id = Model.MaPhieu, type = "bm02" })" target="_blank" class="hd-btn hd-btn-outline hd-btn-sm" style="text-decoration:none" title="In Phiếu Yêu Cầu Xuất Kho (BM-02)">
-            <i class="bi bi-file-earmark-pdf"></i> Xuất PDF / In Xuất Kho
-        </a>
-        @if (Model.TrangThai == "Hoàn thành")
-        {
-            <a href="@Url.Action("Print", "PhieuTiepNhan", new { id = Model.MaPhieu, type = "bm03" })" target="_blank" class="hd-btn hd-btn-outline hd-btn-sm" style="text-decoration:none" title="In Hóa Đơn Thanh Toán (BM-03)">
-                <i class="bi bi-file-earmark-pdf"></i> Xuất PDF / In Hóa Đơn
-            </a>
-        }
-        @if (suaDuoc)
-        {
-            <a asp-action="Edit" asp-route-id="@Model.MaPhieu" class="hd-btn hd-btn-outline hd-btn-sm" style="text-decoration:none">Sửa</a>
-        }
-        <a asp-action="Index" class="hd-btn hd-btn-outline hd-btn-sm" style="text-decoration:none" data-ui-en="Back">
-            Quay lại
-        </a>
-    </div>
-</div>
-
-<!-- THÔNG TIN SỰ CỐ VÀ XÁC MINH -->
-<details class="hd-card p-3 mb-4" style="color:var(--text);">
- <summary>Thông tin sự cố và xác minh sau sửa chữa</summary>
- <p class="mt-3"><span data-ui-en="Reported issue:">Mô tả ban đầu:</span> <span translate="no">@Model.MoTaSuCo</span></p><p><span data-ui-en="Category:">Phân loại:</span> <span>@Model.PhanLoaiYeuCau</span> · <span data-ui-en="Technician priority:">Ưu tiên KTV:</span> <span>@Model.MucDoUuTien</span> · <span data-ui-en="AI suggestion:">AI đề xuất:</span> <span>@Model.MucDoUuTienDeXuat</span></p>
-
- @if (ViewBag.KhaNangSua is QuanLySuCoMayTinh.Services.KhaNangSuaDuDoan kn)
- {
-  <p title="Mô hình học máy huấn luyện trên mô tả sửa chữa thật (Open Repair Alliance); mạng nơ-ron MLP, độ chính xác khoảng 65% trên tập giữ riêng, chỉ để tham khảo">AI dự đoán khả năng sửa: <strong>@kn.NhanHienThi</strong> (@((kn.XacSuat * 100).ToString("0"))%) · chỉ tham khảo, KTV quyết định</p>
- }
- <p>Chốt phí không tự xác minh nguyên nhân. Chỉ xác nhận khi đã có kiểm tra lại đạt và bằng chứng phù hợp.</p>
- @foreach(var repair in Model.ChiTietSuaChuas) {
-  <div class="border rounded p-2 mb-2">
-   <strong>@repair.TenHangMuc</strong> · <span data-ui-en="@(repair.TrangThaiKiemTraLai switch { "Đạt" => "Passed", "Không đạt" => "Failed", _ => "Not retested" })">@(repair.TrangThaiKiemTraLai ?? "Chưa kiểm tra lại")</span>
-   @if (!string.IsNullOrWhiteSpace(repair.ThamChieuBangChungKiemTraLai))
-   {
-    <div class="small mt-1" style="color:var(--text-muted);"><span data-ui-en="Saved evidence:">Bằng chứng đã lưu:</span> <span translate="no" style="color:var(--text); overflow-wrap:anywhere;">@repair.ThamChieuBangChungKiemTraLai</span>@if (repair.ThoiGianKiemTraLai.HasValue) { <text> · </text><time datetime="@repair.ThoiGianKiemTraLai.Value.ToString("s")">@repair.ThoiGianKiemTraLai.Value.ToString("dd/MM/yyyy HH:mm")</time> }</div>
-   }
-   @if (duocSua)
-   {
-    <form asp-controller="ChiTietSuaChua" asp-action="CapNhatKiemTraLai" method="post" class="mt-2">
-     <input type="hidden" name="maCT" value="@repair.MaCT" />
-     <select name="trangThai" class="form-select mb-2" aria-label="Kết quả kiểm tra lại" data-en-aria-label="Retest result"><option value="Đạt">Đạt</option><option value="Không đạt" selected="@(repair.TrangThaiKiemTraLai == "Không đạt")">Không đạt</option></select>
-     <input name="bangChung" maxlength="1000" required class="form-control mb-2" aria-label="Bằng chứng kiểm tra lại" data-en-aria-label="Retest evidence" placeholder="Tham chiếu bằng chứng kiểm tra lại" />
-     <button class="btn btn-outline-primary" type="submit">Lưu kiểm tra lại</button>
-    </form>
-   }
-  </div>
- }
- @if(ViewBag.LichSuChanDoan is IEnumerable<QuanLySuCoMayTinh.Models.LichSuChanDoan> histories) {
-  foreach(var h in histories) {
-   <div class="border rounded p-2 mb-2">
-    <span data-ui-en="Diagnosis #@h.MaLichSuChanDoan">Lần chẩn đoán #@h.MaLichSuChanDoan</span> · <span>@h.TrangThaiXacMinh</span>
-    @if (duocSua)
-    {
-     <form asp-controller="TroLyChanDoan" asp-action="XacMinhNguyenNhan" method="post" class="mt-2">
-      <input type="hidden" name="maLichSuChanDoan" value="@h.MaLichSuChanDoan" />
-      <select name="maLoiThucTe" required class="form-select mb-2" aria-label="Nguyên nhân thực tế" data-en-aria-label="Actual cause"><option value="">Chọn nguyên nhân sau kiểm tra, không tự lấy dự đoán AI</option>
-      @foreach(var fault in (IEnumerable<QuanLySuCoMayTinh.Models.MaLoi>)ViewBag.MaLoiXacMinh){<option value="@fault.MaLoiID">@fault.TenLoi</option>}
-      </select><button class="btn btn-outline-success" type="submit">Xác minh nguyên nhân thực tế</button>
-     </form>
-    }
-   </div>
-  }
- }
-</details>
-
-@if (Model.TrangThai == "Hoàn thành")
-{
-    <div class="alert mb-4 d-print-none" style="background:rgba(234,179,8,0.1); border:1px solid rgba(234,179,8,0.3); color:var(--warn-x); border-radius:10px; display:flex; align-items:center; gap:12px;">
-        <i class="bi bi-lock-fill" style="font-size:20px;"></i>
-        <div>
-            <div class="fw-bold" style="font-size:14.5px;">Hồ sơ đã khóa</div>
-            <div style="font-size:13px;">Phiếu này đã được thanh toán và hoàn tất. Các thao tác sửa đổi, xuất kho đã bị khóa để bảo toàn số liệu kế toán.</div>
-        </div>
-    </div>
-}
+<partial name="_TienDoPhieu" />
 
 <div class="row">
     <!-- CỘT TRÁI: THÔNG TIN PHIẾU -->
@@ -153,6 +42,49 @@
                 </div>
                 }
                 <div class="row mb-3">
+                    <div class="col-md-4 fw-bold" style="color:var(--text-muted);" data-ui-en="Reported issue:">Mô tả sự cố:</div>
+                    <div class="col-md-8">
+                        @if (string.IsNullOrWhiteSpace(Model.MoTaSuCo))
+                        {
+                            <span class="phieu-phu" data-ui-en="No description recorded.">Chưa ghi mô tả.</span>
+                        }
+                        else
+                        {
+                            <div id="moTaPhieu" translate="no" style="white-space:pre-wrap; overflow-wrap:anywhere;">@Model.MoTaSuCo</div>
+                        }
+                    </div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.PhanLoaiYeuCau))
+                {
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold" style="color:var(--text-muted);" data-ui-en="Category:">Phân loại:</div>
+                    <div class="col-md-8">@Model.PhanLoaiYeuCau</div>
+                </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.MucDoUuTien) || !string.IsNullOrWhiteSpace(Model.MucDoUuTienDeXuat))
+                {
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold" style="color:var(--text-muted);" data-ui-en="Priority:">Mức ưu tiên:</div>
+                    <div class="col-md-8">
+                        @if (string.IsNullOrWhiteSpace(Model.MucDoUuTien)) { <span data-ui-en="Not selected">Chưa chọn</span> } else { <span>@Model.MucDoUuTien</span> }
+                        @if (!string.IsNullOrWhiteSpace(Model.MucDoUuTienDeXuat) && Model.MucDoUuTienDeXuat != Model.MucDoUuTien)
+                        {
+                            <span class="phieu-phu">(<span data-ui-en="suggested:">máy gợi ý:</span> <span>@Model.MucDoUuTienDeXuat</span>)</span>
+                        }
+                    </div>
+                </div>
+                }
+                @if (ViewBag.KhaNangSua is QuanLySuCoMayTinh.Services.KhaNangSuaDuDoan kn)
+                {
+                <div class="row mb-3">
+                    <div class="col-md-4 fw-bold" style="color:var(--text-muted);" data-ui-en="Repair outlook:">Khả năng sửa được:</div>
+                    <div class="col-md-8">
+                        <span>@kn.NhanHienThi</span> (@((kn.XacSuat * 100).ToString("0"))%)
+                        <div class="phieu-phu" data-ui-en="AI estimate, about 65% accurate. For reference only.">AI ước đoán, đúng khoảng 65%. Chỉ để tham khảo.</div>
+                    </div>
+                </div>
+                }
+                <div class="row mb-3">
                     <div class="col-md-4 fw-bold" style="color:var(--text-muted);">Ngày nhận máy:</div>
                     <div class="col-md-8" style="color:var(--text); display:flex; align-items:center; gap:10px;">
                         @Model.NgayNhan.ToString("dd/MM/yyyy HH:mm")
@@ -181,10 +113,10 @@
             <div class="hd-card" style="border-top:2px solid #397862;">
                 <div class="hd-card-header d-flex justify-content-between align-items-center" style="background:rgba(34,197,94,0.1);border-bottom:1px solid rgba(34,197,94,0.2);">
                     <span class="hd-card-title" style="color:var(--c-ok)!important;">Nội dung sửa chữa & Chi phí</span>
-                    @if (duocSua && Model.TrangThai == "Đang sửa chữa")
+                    @if (themHangMuc)
                     {
                         <button type="button" onclick="openPartModal()" class="hd-btn hd-btn-sm" style="background:var(--hd-brand, #006e9b); color:#fff; border:none; padding:5px 12px; border-radius:6px; font-size:12px; font-weight:600;">
-                            <i class="bi bi-plus-circle"></i> <span data-ui-en="Add part">Thêm linh kiện</span>
+                            <i class="bi bi-plus-circle"></i> <span data-ui-en="Add part or service">Thêm linh kiện, dịch vụ</span>
                         </button>
                     }
                 </div>
@@ -226,6 +158,13 @@
                                                     <button type="submit" class="btn btn-link text-danger p-0 border-0" title="Hoàn trả linh kiện về kho" aria-label="Hoàn trả linh kiện về kho"><i class="bi bi-trash"></i></button>
                                                 </form>
                                             }
+                                            @if (suaDuoc && item.SuDungLinhKiens?.Any() != true)
+                                            {
+                                                <form asp-controller="ChiTietSuaChua" asp-action="XoaDichVu" method="post" style="display:inline; margin-left:10px;" onsubmit="return confirm(window.uiText('Xóa dịch vụ này khỏi phiếu?'));">
+                                                    <input type="hidden" name="maCT" value="@item.MaCT" />
+                                                    <button type="submit" class="btn btn-link text-danger p-1 border-0" title="Xóa dịch vụ" data-en-title="Delete service" aria-label="Xóa dịch vụ @item.TenHangMuc" data-en-aria-label="Delete service @item.TenHangMuc"><i class="bi bi-trash"></i></button>
+                                                </form>
+                                            }
                                         </td>
                                     </tr>
                                 }
@@ -233,7 +172,7 @@
                             else
                             {
                                 <tr>
-                                    <td class="ps-4" style="color:var(--text);border-bottom:1px solid var(--border);">Đã hoàn thành sửa chữa (Vui lòng thiết lập cấu hình Database)</td>
+                                    <td class="ps-4" style="color:var(--text);border-bottom:1px solid var(--border);" data-ui-en="No repair item yet.">Chưa có hạng mục sửa chữa nào.</td>
                                     <td class="text-end fw-bold pe-4" style="color:var(--c-err);border-bottom:1px solid var(--border);">Chưa có phí</td>
                                 </tr>
                             }
@@ -260,8 +199,13 @@
             </div>
         }
 
+        @if (Model.ChiTietSuaChuas.Any() || Model.ChiTietLois.Any())
+        {
+            <partial name="_XacMinhSauSua" />
+        }
+
         <!-- ===== SECTION: HÌNH ẢNH SỰ CỐ (Chứng cứ tiếp nhận) ===== -->
-        <div class="hd-card mt-4 d-print-none">
+        <div class="hd-card mt-4 mb-4 d-print-none">
             <div class="hd-card-header" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
                 <span class="hd-card-title">
                     <i class="bi bi-images me-2" style="color:var(--primary);"></i> Hình ảnh sự cố
@@ -322,10 +266,14 @@
                 }
             </div>
         </div>
+    </div>
+
+    <!-- CỘT PHẢI: GHI CHÚ, ĐÁNH GIÁ -->
+    <div class="col-md-4 d-print-none">
         <!-- ===== GHI CHÚ NỘI BỘ KTV ===== -->
         @if (User.IsInRole("Admin KTV") || User.IsInRole("KTV"))
         {
-            <div class="hd-card mt-4 mb-4" style="border-top:2px solid #14b8a6;">
+            <div class="hd-card mb-4" style="border-top:2px solid #14b8a6;">
                 <div class="hd-card-header" style="background:rgba(20,184,166,0.1); border-bottom:1px solid rgba(20,184,166,0.2);">
                     <span class="hd-card-title" style="color:var(--c-info)!important;"><i class="bi bi-journal-text me-2"></i> Ghi chú nội bộ (Chỉ KTV/Admin xem)</span>
                 </div>
@@ -335,7 +283,7 @@
                     <form asp-action="UpdateGhiChuNoiBo" method="post" id="form-ghi-chu">
                         <input type="hidden" name="id" value="@Model.MaPhieu" />
                         <div class="mb-2">
-                            <textarea name="ghiChu" aria-label="Ghi chú nội bộ" data-en-aria-label="Internal notes" class="hd-modal-textarea hd-modal-input" rows="3" placeholder="Nhập ghi chú ẩn cho nội bộ (khách hàng không thấy)..." style="background:rgba(0,0,0,0.2); border-color:rgba(20,184,166,0.3);">@Model.GhiChuNoiBo</textarea>
+                            <textarea name="ghiChu" aria-label="Ghi chú nội bộ" data-en-aria-label="Internal notes" class="hd-modal-textarea hd-modal-input" rows="3" placeholder="Nhập ghi chú ẩn cho nội bộ (khách hàng không thấy)..." style="border-color:rgba(20,184,166,0.3);">@Model.GhiChuNoiBo</textarea>
                         </div>
                         <div class="text-end">
                             <button type="submit" class="hd-btn hd-btn-sm" style="background:#0f766e; color:#fff; border:none;"><i class="bi bi-save"></i> Lưu ghi chú</button>
@@ -353,11 +301,6 @@
                 </div>
             </div>
         }
-    </div>
-
-    <!-- CỘT PHẢI: TIẾN TRÌNH XỬ LÝ -->
-    <div class="col-md-4 d-print-none">
-        <div class="hd-card mb-4"><div class="hd-card-header">Trạng thái hiện tại</div><div class="card-body p-4">@Model.TrangThai</div></div>
         <!-- BƯỚC 5: ĐÁNH GIÁ DỊCH VỤ -->
         @if (Model.TrangThai == "Hoàn thành")
         {
@@ -389,7 +332,7 @@
                             <div style="text-align:center;">
                                 <div style="font-size:14px; font-weight:700; color:var(--text); margin-bottom:4px;"> Khách hàng quét mã QR để đánh giá</div>
                                 <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">
-                                    Hoặc KTV có thể mở <a href="@Url.Action("Print", new { id = Model.MaPhieu, type = "bm01" })" target="_blank" style="color:var(--primary); text-decoration:none;">Trang In Hóa Đơn</a> để xem mã.
+                                    Hoặc KTV có thể mở <a href="@Url.Action("Print", new { id = Model.MaPhieu, type = "bm03" })" target="_blank" style="color:var(--primary); text-decoration:none;">Trang In Hóa Đơn</a> để xem mã.
                                 </div>
                             </div>
                         </div>
@@ -397,7 +340,6 @@
                 </div>
             </div>
         }
-        </div>
     </div>
 </div>
 
@@ -484,288 +426,17 @@
     <div id="viewCaption" style="position:fixed; bottom:20px; left:50%; transform:translateX(-50%); color:rgba(255,255,255,0.7); font-size:13px; background:rgba(0,0,0,0.6); padding:6px 16px; border-radius:20px;"></div>
 </div>
 
-<!-- ===== MODAL: THÊM LINH KIỆN ===== -->
-@if (duocSua && Model.TrangThai == "Đang sửa chữa")
+@if (themHangMuc)
 {
-<div id="partModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.6); backdrop-filter:blur(8px); align-items:center; justify-content:center;">
-    <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; width:520px; max-width:92vw; max-height:85vh; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.4); display:flex; flex-direction:column;">
-        <!-- Modal Header -->
-        <div style="padding:16px 22px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
-            <div style="font-size:15px; font-weight:600; color:var(--text); display:flex; align-items:center; gap:8px;">
-                <i class="bi bi-box-seam" style="color:var(--c-ok);"></i> Thêm linh kiện sửa chữa
-            </div>
-            <button type="button" aria-label="Đóng" data-en-aria-label="Close" onclick="closePartModal()" style="background:none; border:none; color:var(--text-muted); font-size:20px; cursor:pointer;">&times;</button>
-        </div>
-
-        <form id="frmAddPart" asp-controller="SuDungLinhKien" asp-action="XuatKho" method="post" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
-            <input type="hidden" name="MaPhieu" value="@Model.MaPhieu" />
-
-            <div style="padding:22px; overflow-y:auto; flex:1;">
-
-                <!-- CHỌN LOẠI HÀNH ĐỘNG -->
-                <div style="display:flex; gap:20px; margin-bottom:20px; background:var(--surface); padding:10px 14px; border-radius:8px; border:1px solid var(--border);">
-                    <label style="color:var(--text); font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer;">
-                        <input type="radio" name="LoaiHanhDong" value="ThayMoi" checked onchange="togglePartMode()" style="accent-color:#397862;" /> Thay linh kiện (Kho)
-                    </label>
-                    <label style="color:var(--text); font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer;">
-                        <input type="radio" name="LoaiHanhDong" value="SuaChua" onchange="togglePartMode()" style="accent-color:#397862;" /> Sửa chữa / Dịch vụ
-                    </label>
-                </div>
-
-                <div id="divThayMoi">
-                <div class="row g-3 mb-3">
-                    <div class="col-sm-6">
-                        <label class="form-label small" for="pkHinhThuc" data-ui-en="Part service type">Hình thức xử lý linh kiện</label>
-                        <select id="pkHinhThuc" name="hinhThuc" class="form-select"><option value="Thay thế" data-ui-en="Replace">Thay thế</option><option value="Sửa chữa" data-ui-en="Repair">Sửa chữa</option></select>
-                    </div>
-                    <div class="col-sm-6">
-                        <label class="form-label small" for="pkDonGiaSua" data-ui-en="Part repair unit price">Đơn giá khi sửa linh kiện</label>
-                        <input id="pkDonGiaSua" name="donGiaSua" type="number" min="0" step="1" class="form-control" />
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small" for="pkChanDoan" data-ui-en="Part diagnosis">Chẩn đoán linh kiện</label>
-                        <input id="pkChanDoan" name="chanDoan" maxlength="1000" class="form-control" />
-                    </div>
-                </div>
-
-                @{
-                    var goiYIds = ViewBag.GoiYLinhKienIds as List<int> ?? new List<int>();
-                    var khoLK = ViewBag.KhoLinhKien as List<QuanLySuCoMayTinh.Models.LinhKien> ?? new List<QuanLySuCoMayTinh.Models.LinhKien>();
-                    var goiYParts = khoLK.Where(lk => goiYIds.Contains(lk.MaLK)).ToList();
-                    var otherParts = khoLK.Where(lk => !goiYIds.Contains(lk.MaLK)).ToList();
-                }
-
-                @if (Model.MaLoiNavigation != null && goiYParts.Any())
-                {
-                    <!-- GỢI Ý TỪ AI -->
-                    <div style="margin-bottom:18px; padding:14px 16px; background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.2); border-radius:10px;">
-                        <div style="font-size:12px; font-weight:600; color:var(--c-ok); margin-bottom:10px; display:flex; align-items:center; gap:6px;">
-                            <i class="bi bi-robot"></i> Gợi ý từ chẩn đoán AI
-                            <span style="font-weight:400; color:var(--text-muted); font-size:11px; margin-left:4px;">— @Model.MaLoiNavigation.TenLoi</span>
-                        </div>
-                        <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                            @foreach (var lk in goiYParts)
-                            {
-                                <button type="button" class="part-suggest-pill" onclick="selectPart(@lk.MaLK)" data-malK="@lk.MaLK"
-                                        style="padding:6px 12px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); border-radius:20px; color:var(--c-ok); font-size:11.5px; cursor:pointer; transition:all 0.2s; white-space:nowrap;">
-                                    @lk.TenLK <span style="color:var(--text-muted);">(@string.Format("{0:N0}đ", lk.DonGia))</span>
-                                </button>
-                            }
-                        </div>
-                    </div>
-                }
-
-                <!-- Thanh tìm kiếm linh kiện -->
-                <div style="margin-bottom:12px;">
-                    <label for="selLinhKien" style="font-size:12.5px; color:var(--text-muted); font-weight:500; display:block; margin-bottom:6px;" data-ui-en="Parts in stock">Linh kiện trong kho</label>
-                    <input type="text" id="partSearchInput" aria-label="Tìm kiếm linh kiện" data-en-aria-label="Search parts" placeholder="🔍 Tìm kiếm linh kiện..." oninput="filterParts(this.value)"
-                           style="width:100%; padding:9px 14px; background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:12.5px; outline:none; margin-bottom:8px; box-sizing:border-box;" />
-                </div>
-
-                <div style="margin-bottom:16px;">
-                    <select name="MaLK" id="selLinhKien" class="form-select" required style="width:100%; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:13px; outline:none;" onchange="updatePriceHint(this)">
-                        <option value="">-- Chọn linh kiện --</option>
-                        @if (goiYParts.Any())
-                        {
-                            <optgroup label="⭐ Gợi ý phù hợp với chẩn đoán">
-                                @foreach (var lk in goiYParts)
-                                {
-                                    <option value="@lk.MaLK" data-price="@lk.DonGia" data-stock="@lk.SoLuongTon" data-loai="@lk.LoaiLK">⭐ @lk.TenLK (Tồn: @lk.SoLuongTon)</option>
-                                }
-                            </optgroup>
-                        }
-                        <optgroup label="📦 Tất cả linh kiện">
-                            @foreach (var lk in otherParts)
-                            {
-                                <option value="@lk.MaLK" data-price="@lk.DonGia" data-stock="@lk.SoLuongTon" data-loai="@lk.LoaiLK">@lk.TenLK (Tồn: @lk.SoLuongTon)</option>
-                            }
-                        </optgroup>
-                    </select>
-                </div>
-
-                <div class="row g-3" style="margin-bottom:16px;">
-                    <div class="col-6">
-                        <label for="inputSoLuong" style="font-size:12.5px; color:var(--text-muted); font-weight:500; display:block; margin-bottom:6px;" data-ui-en="Quantity">Số lượng</label>
-                        <input type="number" name="SoLuong" id="inputSoLuong" min="1" value="1" required style="width:100%; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:13px; outline:none; box-sizing:border-box;" oninput="updatePriceHint(document.getElementById('selLinhKien'))" />
-                    </div>
-                    <div class="col-6">
-                        <label for="pkGhiChu" style="font-size:12.5px; color:var(--text-muted); font-weight:500; display:block; margin-bottom:6px;" data-ui-en="Notes (optional)">Ghi chú (tùy chọn)</label>
-                        <input type="text" id="pkGhiChu" name="GhiChu" placeholder="VD: Thay mới" style="width:100%; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:13px; outline:none; box-sizing:border-box;" />
-                    </div>
-                </div>
-
-                <div id="priceHint" style="font-size:12.5px; color:var(--c-ok); font-weight:500; text-align:right; display:none; padding:10px 14px; background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.15); border-radius:8px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="color:var(--text-muted);">Đơn giá:</span>
-                        <span id="unitPrice">0 ₫</span>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; font-size:14px; font-weight:700;">
-                        <span style="color:var(--text-muted);">Thành tiền:</span>
-                        <span id="totalPrice" style="color:var(--c-ok);">0 đ</span>
-                    </div>
-                </div>
-                </div> <!-- End divThayMoi -->
-
-                <!-- KHU VỰC SỬA CHỮA (Ẩn Mặc định) -->
-                <div id="divSuaChua" style="display:none;">
-                    <div style="margin-bottom:16px;">
-                        <label for="txtTenHangMuc" style="font-size:12.5px; color:var(--text-muted); font-weight:500; display:block; margin-bottom:6px;" data-ui-en="Service / repair name">Tên dịch vụ / sửa chữa</label>
-                        <input type="text" id="txtTenHangMuc" name="TenHangMuc" placeholder="VD: Cài Windows, Sửa bản lề..." style="width:100%; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:13px; outline:none; box-sizing:border-box;" />
-                    </div>
-                    <div style="margin-bottom:16px;">
-                        <label for="txtChiPhiDV" style="font-size:12.5px; color:var(--text-muted); font-weight:500; display:block; margin-bottom:6px;" data-ui-en="Service fee">Phí dịch vụ</label>
-                        <input type="number" id="txtChiPhiDV" name="ChiPhiDV" value="0" min="0" style="width:100%; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:13px; outline:none; box-sizing:border-box;" />
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Modal Footer -->
-            <div style="padding:14px 22px; border-top:1px solid var(--border); display:flex; gap:10px; flex-shrink:0;">
-                <button type="button" onclick="closePartModal()"
-                        style="flex:1; padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text-muted); font-size:13.5px; cursor:pointer;" data-ui-en="Cancel">
-                    Hủy
-                </button>
-                <button type="submit"
-                        style="flex:2; padding:10px; background:var(--hd-brand, #006e9b); border:none; border-radius:8px; color:#fff; font-size:13.5px; font-weight:600; cursor:pointer; box-shadow: none; transition:all 0.2s;">
-                    <i class="bi bi-check2 me-1"></i> Xác nhận thêm
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
+    <partial name="_ThemHangMuc" />
 }
 
 @section Scripts {
 <script>
-    // ── Part Modal ──
-    function openPartModal()  { document.getElementById('partModal').style.display = 'flex'; }
-    function closePartModal() { document.getElementById('partModal').style.display = 'none'; }
-
-    function togglePartMode() {
-        var mode = document.querySelector('input[name="LoaiHanhDong"]:checked').value;
-        var frm = document.getElementById('frmAddPart');
-        var selLK = document.getElementById('selLinhKien');
-        var inputSL = document.getElementById('inputSoLuong');
-        var txtHangMuc = document.getElementById('txtTenHangMuc');
-
-        if (mode === 'ThayMoi') {
-            document.getElementById('divThayMoi').style.display = 'block';
-            document.getElementById('divSuaChua').style.display = 'none';
-            frm.action = '/SuDungLinhKien/XuatKho';
-            selLK.setAttribute('required', 'required');
-            inputSL.setAttribute('required', 'required');
-            txtHangMuc.removeAttribute('required');
-        } else {
-            document.getElementById('divThayMoi').style.display = 'none';
-            document.getElementById('divSuaChua').style.display = 'block';
-            frm.action = '/ChiTietSuaChua/ThemDichVu';
-            selLK.removeAttribute('required');
-            inputSL.removeAttribute('required');
-            txtHangMuc.setAttribute('required', 'required');
-        }
-    }
-    
-    function selectPart(maLK) {
-        const sel = document.getElementById('selLinhKien');
-        if (sel) {
-            sel.value = maLK;
-            updatePriceHint(sel);
-            
-            // Highlight pill
-            document.querySelectorAll('.part-suggest-pill').forEach(btn => {
-                btn.style.background = 'rgba(16,185,129,0.12)';
-                btn.style.borderColor = 'rgba(16,185,129,0.3)';
-                btn.style.boxShadow = 'none';
-            });
-            const clickedBtn = document.querySelector(`.part-suggest-pill[data-malk="${maLK}"]`);
-            if (clickedBtn) {
-                clickedBtn.style.background = 'rgba(16,185,129,0.25)';
-                clickedBtn.style.borderColor = '#397862';
-                clickedBtn.style.boxShadow = '0 0 10px rgba(16,185,129,0.2)';
-            }
-        }
-    }
-
-    let _originalParts = null;
-    let _filterTimer = null;
-
-    function filterParts(query) {
-        clearTimeout(_filterTimer);
-        _filterTimer = setTimeout(() => {
-            query = query.toLowerCase();
-            const sel = document.getElementById('selLinhKien');
-            
-            // Lấy danh sách gốc 1 lần duy nhất
-            if (!_originalParts) {
-                _originalParts = [];
-                Array.from(sel.options).forEach(opt => {
-                    if (opt.value === "") return;
-                    _originalParts.push({
-                        value: opt.value, text: window.uiOriginalText(opt),
-                        price: opt.getAttribute('data-price'),
-                        stock: opt.getAttribute('data-stock'),
-                        loai: opt.getAttribute('data-loai'),
-                        group: opt.parentElement.tagName === 'OPTGROUP' ? opt.parentElement.label : ''
-                    });
-                });
-            }
-
-            // Xóa toàn bộ option cũ
-            sel.innerHTML = '<option value="">-- Chọn linh kiện --</option>';
-            
-            let lastGroup = null;
-            let optGroupEl = null;
-
-            // Build lại danh sách dựa trên filter
-            _originalParts.forEach(p => {
-                const textMatch = p.text.toLowerCase().includes(query);
-                const loaiMatch = p.loai && p.loai.toLowerCase().includes(query);
-                
-                if (textMatch || loaiMatch) {
-                    if (p.group && p.group !== lastGroup) {
-                        optGroupEl = document.createElement('optgroup');
-                        optGroupEl.label = p.group;
-                        sel.appendChild(optGroupEl);
-                        lastGroup = p.group;
-                    }
-                    
-                    const newOpt = document.createElement('option');
-                    newOpt.value = p.value;
-                    newOpt.text = p.text;
-                    if (p.price) newOpt.setAttribute('data-price', p.price);
-                    if (p.stock) newOpt.setAttribute('data-stock', p.stock);
-                    if (p.loai) newOpt.setAttribute('data-loai', p.loai);
-
-                    if (optGroupEl) {
-                        optGroupEl.appendChild(newOpt);
-                    } else {
-                        sel.appendChild(newOpt);
-                    }
-                }
-            });
-
-            sel.value = "";
-            updatePriceHint(sel);
-        }, 150); // Debounce 150ms để gõ không bị khựng
-    }
-
-    function updatePriceHint(sel) {
-        const opt = sel.options[sel.selectedIndex];
-        const hint = document.getElementById('priceHint');
-        const qtyInput = document.getElementById('inputSoLuong');
-        
-        if (opt && opt.value) {
-            const price = parseFloat(opt.getAttribute('data-price'));
-            const qty = parseInt(qtyInput.value) || 1;
-            
-            document.getElementById('unitPrice').textContent = price.toLocaleString('vi-VN') + ' ₫';
-            document.getElementById('totalPrice').textContent = (price * qty).toLocaleString('vi-VN') + ' ₫';
-            
-            hint.style.display = 'block';
-        } else {
-            hint.style.display = 'none';
-        }
+    // Hộp phủ nằm trong khung nội dung sẽ bị thanh đường dẫn che, nên đưa ra ngoài cùng.
+    for (const ma of ['uploadModal', 'viewModal']) {
+        const hop = document.getElementById(ma);
+        if (hop) document.body.append(hop);
     }
 
     // ── Upload Modal ──
@@ -842,28 +513,10 @@
         });
     }
 
-    // ── QR Upload Modal ──
-    // Tự động chọn URL phù hợp:
-    //   - localhost → dùng IP LAN để điện thoại kết nối được qua WiFi
-    //   - domain thật (Somee, v.v.) → dùng nguyên domain + protocol
-    (function buildQrUrl() {
-        const hostname  = location.hostname;
-        const port      = location.port ? ':' + location.port : '';
-        const protocol  = location.protocol; // http: hoặc https:
-
-        let host = hostname;
-        // Khi debug local: thay localhost bằng IP LAN
-        if (hostname === 'localhost' || hostname === '127.0.0.1') {
-            const lanIp = '@(ViewBag.LocalIp ?? "")';
-            if (lanIp && lanIp !== 'localhost' && lanIp !== '') {
-                host = lanIp;
-            }
-        }
-
-        // Dùng route dạng /{id} vì controller đã có [Route("HinhAnhSuCo/MobileUpload/{maPhieu:int}")]
-        window.QR_UPLOAD_URL = `${protocol}//${host}${port}/HinhAnhSuCo/MobileUpload/@(Model.MaPhieu)?ma=@(Uri.EscapeDataString(maTaiAnh ?? ""))`;
-        window.QR_LAN_IP     = host;
-    })();
+    // Điện thoại không mở được "localhost": khi chạy thử trên máy, máy chủ đưa IP nội bộ để thay. Web chạy bằng tên miền thì giữ nguyên địa chỉ.
+    const ipNoiBo = '@(ViewBag.LocalIp)';
+    const gocChoDienThoai = ipNoiBo ? `${location.protocol}//${ipNoiBo}${location.port ? ':' + location.port : ''}` : location.origin;
+    window.QR_UPLOAD_URL = `${gocChoDienThoai}/HinhAnhSuCo/MobileUpload/@(Model.MaPhieu)?ma=@(Uri.EscapeDataString(maTaiAnh ?? ""))`;
 
     function openQrModal() {
         document.getElementById('qrModal').style.display = 'flex';
@@ -902,8 +555,10 @@
                 const data = await res.json();
                 if (data.count > _lastCount) {
                     _lastCount = data.count;
-                    document.getElementById('qrNewPhotoBadge').textContent = `+${data.count - @(Model.HinhAnhSuCos?.Count ?? 0)} ảnh mới · nhấn để tải lại`;
+                    const moi = data.count - @(Model.HinhAnhSuCos?.Count ?? 0), en = document.documentElement.lang === 'en';
+                    document.getElementById('qrNewPhotoBadge').textContent = en ? `${moi} new · select to reload` : `+${moi} ảnh mới · nhấn để tải lại`;
                     document.getElementById('qrNewPhotoBadge').style.display = 'block';
+                    document.getElementById('qrCho').textContent = en ? 'Photos received from the phone.' : 'Đã nhận ảnh từ điện thoại.';
                 }
             } catch {}
         }, 4000);
@@ -947,14 +602,14 @@
             <div id="qrCanvas" style="background:#fff; border-radius:12px; padding:16px; border:1px solid var(--border);"></div>
 
             <!-- New photo badge -->
-            <div id="qrNewPhotoBadge" onclick="location.reload()" style="display:none; margin-top:14px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); color:var(--c-ok); border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; text-align:center;">
-                📸 Có ảnh mới · nhấn để tải lại
-            </div>
+            <button type="button" id="qrNewPhotoBadge" onclick="location.reload()" style="display:none; margin-top:14px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); color:var(--c-ok); border-radius:8px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; text-align:center;">
+                Có ảnh mới · nhấn để tải lại
+            </button>
 
             <!-- Pulse status -->
             <div style="margin-top:14px; display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--text-muted);">
                 <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:#397862; animation:pulse-dot 1.5s ease-in-out infinite;"></span>
-                Đang chờ điện thoại tải ảnh...
+                <span id="qrCho">Đang chờ điện thoại tải ảnh...</span>
             </div>
 
             <!-- Link copy -->
@@ -992,21 +647,13 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', () => {
+        const hopQr = document.getElementById('qrModal');
+        if (hopQr) document.body.append(hopQr);
         // QR Code for Review
         const qrReviewEl = document.getElementById('qrReviewDetails');
         if (qrReviewEl) {
-            var hostStr = '@(ViewBag.LocalIp != "localhost" ? ViewBag.LocalIp : "")';
-            var port = '@(ViewBag.Port)';
-            var scheme = '@(ViewBag.Scheme)';
-            
-            var reviewUrl = window.location.origin;
-            if (hostStr && hostStr !== '') {
-                reviewUrl = scheme + '://' + hostStr + (port ? ':' + port : '');
-            }
-            reviewUrl += '/PhieuTiepNhan/DanhGiaPublic/@Model.MaPhieu';
-            
             new QRCode(qrReviewEl, {
-                text: reviewUrl,
+                text: gocChoDienThoai + '/PhieuTiepNhan/DanhGiaPublic/@Model.MaPhieu',
                 width: 140,
                 height: 140,
                 colorDark: '#000000',

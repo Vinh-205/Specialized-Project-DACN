@@ -1,0 +1,106 @@
+@* Kiểm tra lại từng hạng mục rồi xác minh nguyên nhân (R27, R30). Nút bị khóa luôn kèm lý do. *@
+@model QuanLySuCoMayTinh.Models.PhieuTiepNhan
+@{
+    bool duocSua = ViewBag.DuocSua == true;
+    var lichSu = ViewBag.LichSuChanDoan as List<QuanLySuCoMayTinh.Models.LichSuChanDoan> ?? new();
+    var loiTrenPhieu = Model.ChiTietLois.Select(c => c.MaLoiNavigation).Where(l => l.Status).OrderBy(l => l.TenLoi).ToList();
+}
+<section class="hd-card mt-4 d-print-none" aria-labelledby="tieuDeXacMinh">
+    <div class="hd-card-header"><h2 class="hd-card-title m-0" id="tieuDeXacMinh" data-ui-en="Retest and verify the cause">Kiểm tra lại và xác minh nguyên nhân</h2></div>
+    <div class="card-body p-4">
+        <p class="phieu-phu" data-ui-en="Record the test result after the repair, then confirm the actual cause. Finalizing charges does not do this for you.">Ghi kết quả chạy thử sau khi sửa, rồi xác nhận lỗi thật sự của máy. Chốt phí không tự làm việc này.</p>
+
+        <h3 class="phieu-muc" data-ui-en="1. Retest">1. Kiểm tra lại</h3>
+        @if (Model.ChiTietSuaChuas.Count == 0)
+        {
+            <p class="phieu-phu" data-ui-en="No repair item yet. Add a part or service first.">Chưa có hạng mục sửa chữa. Hãy thêm linh kiện hoặc dịch vụ trước.</p>
+        }
+        @foreach (var hangMuc in Model.ChiTietSuaChuas)
+        {
+            var daKiemTra = hangMuc.TrangThaiKiemTraLai != null;
+            <div class="phieu-dong">
+                <div>
+                    <strong translate="no">@hangMuc.TenHangMuc</strong>
+                    <span class="hd-badge @(hangMuc.TrangThaiKiemTraLai switch { "Đạt" => "hd-badge-success", "Không đạt" => "hd-badge-danger", _ => "hd-badge-gray" })" data-ui-en="@(hangMuc.TrangThaiKiemTraLai switch { "Đạt" => "Passed", "Không đạt" => "Failed", _ => "Not retested" })">@(hangMuc.TrangThaiKiemTraLai ?? "Chưa kiểm tra lại")</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(hangMuc.ThamChieuBangChungKiemTraLai))
+                {
+                    <div class="phieu-phu"><span data-ui-en="Saved evidence:">Bằng chứng đã lưu:</span> <span translate="no">@hangMuc.ThamChieuBangChungKiemTraLai</span>@if (hangMuc.ThoiGianKiemTraLai.HasValue) { <text> · </text><time datetime="@hangMuc.ThoiGianKiemTraLai.Value.ToString("s")">@hangMuc.ThoiGianKiemTraLai.Value.ToString("dd/MM/yyyy HH:mm")</time> }</div>
+                }
+                @if (duocSua)
+                {
+                    <details open="@(daKiemTra ? null : "open")">
+                        <summary data-ui-en="@(daKiemTra ? "Record a new result" : "Record the result")">@(daKiemTra ? "Ghi lại kết quả" : "Ghi kết quả")</summary>
+                        <form asp-controller="ChiTietSuaChua" asp-action="CapNhatKiemTraLai" method="post" class="phieu-form">
+                            <input type="hidden" name="maCT" value="@hangMuc.MaCT" />
+                            <select name="trangThai" class="form-select" aria-label="Kết quả kiểm tra lại: @hangMuc.TenHangMuc" data-en-aria-label="Retest result: @hangMuc.TenHangMuc">
+                                <option value="Đạt" data-ui-en="Passed">Đạt</option>
+                                <option value="Không đạt" data-ui-en="Failed" selected="@(hangMuc.TrangThaiKiemTraLai == "Không đạt")">Không đạt</option>
+                            </select>
+                            <input name="bangChung" maxlength="1000" required class="form-control" aria-label="Bằng chứng kiểm tra lại: @hangMuc.TenHangMuc" data-en-aria-label="Retest evidence: @hangMuc.TenHangMuc" placeholder="Bằng chứng, ví dụ: ảnh đo pin sau 30 phút" data-en-placeholder="Evidence, for example: battery reading after 30 minutes" />
+                            <button class="hd-btn hd-btn-outline" type="submit" data-ui-en="Save result">Lưu kết quả</button>
+                        </form>
+                    </details>
+                }
+            </div>
+        }
+
+        <h3 class="phieu-muc mt-4" data-ui-en="2. Verify the cause">2. Xác minh nguyên nhân</h3>
+        @if (lichSu.Count == 0)
+        {
+            <p class="phieu-phu" data-ui-en="No diagnosis has been confirmed yet.">Chưa có lần chẩn đoán nào được chốt.</p>
+        }
+        @if (lichSu.Count > 0)
+        {
+            await Lan(lichSu[0]);
+        }
+        @if (lichSu.Count > 1)
+        {
+            <details class="phieu-dong">
+                <summary data-ui-en="Earlier diagnoses (@(lichSu.Count - 1))">Các lần chẩn đoán trước (@(lichSu.Count - 1))</summary>
+                @foreach (var h in lichSu.Skip(1))
+                {
+                    await Lan(h);
+                }
+            </details>
+        }
+    </div>
+</section>
+
+@{
+    async Task Lan(QuanLySuCoMayTinh.Models.LichSuChanDoan h)
+    {
+            bool daXacMinh = h.TrangThaiXacMinh == "Đã xác minh";
+            var lyDo = h.LyDoChuaXacMinhDuoc(Model.ChiTietSuaChuas)
+                ?? (loiTrenPhieu.Count == 0 ? ("Lỗi trên phiếu đã ngừng dùng trong danh mục.", "The faults on this ticket are no longer in the catalog.") : ((string Vi, string En)?)null);
+            <div class="phieu-dong">
+                <div>
+                    <strong data-ui-en="Diagnosis #@h.MaLichSuChanDoan">Lần chẩn đoán #@h.MaLichSuChanDoan</strong>
+                    <span class="phieu-phu">@h.ThoiGian.ToString("dd/MM/yyyy HH:mm")</span>
+                    <span class="hd-badge @(daXacMinh ? "hd-badge-success" : "hd-badge-gray")" data-ui-en="@(h.TrangThaiXacMinh switch { "Đã xác minh" => "Verified", "Loại bỏ" => "Rejected", _ => "Not verified" })">@h.TrangThaiXacMinh</span>
+                </div>
+                @if (daXacMinh)
+                {
+                    <div><span data-ui-en="Actual cause:">Nguyên nhân thực tế:</span> <strong translate="no">@h.TenLoiThucTeLuuTru</strong></div>
+                }
+                @if (duocSua)
+                {
+                    <form asp-controller="TroLyChanDoan" asp-action="XacMinhNguyenNhan" method="post" class="phieu-form">
+                        <input type="hidden" name="maLichSuChanDoan" value="@h.MaLichSuChanDoan" />
+                        <select name="maLoiThucTe" required class="form-select" disabled="@(lyDo != null)" aria-label="Nguyên nhân thực tế, lần chẩn đoán #@h.MaLichSuChanDoan" data-en-aria-label="Actual cause, diagnosis #@h.MaLichSuChanDoan">
+                            <option value="" data-ui-en="Select the actual cause">Chọn nguyên nhân thực tế</option>
+                            @foreach (var loi in loiTrenPhieu)
+                            {
+                                <option value="@loi.MaLoiID" selected="@(h.MaLoiThucTe == loi.MaLoiID)">@loi.TenLoi</option>
+                            }
+                        </select>
+                        <button class="hd-btn hd-btn-outline" type="submit" disabled="@(lyDo != null)" aria-describedby="@(lyDo != null ? "lyDo" + h.MaLichSuChanDoan : null)" data-ui-en="@(daXacMinh ? "Verify again" : "Verify cause")">@(daXacMinh ? "Xác minh lại" : "Xác minh")</button>
+                        @if (lyDo is { } ly)
+                        {
+                            <p class="phieu-khoa" id="lyDo@(h.MaLichSuChanDoan)"><i class="bi bi-lock-fill" aria-hidden="true"></i> <span data-ui-en="@ly.En">@ly.Vi</span></p>
+                        }
+                    </form>
+                }
+            </div>
+    }
+}
