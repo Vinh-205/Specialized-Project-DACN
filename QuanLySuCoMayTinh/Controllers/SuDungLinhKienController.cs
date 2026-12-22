@@ -42,7 +42,7 @@ namespace QuanLySuCoMayTinh.Controllers
                 return RedirectToAction("Details", "PhieuTiepNhan", new { id = maPhieu });
             }
 
-            if (hinhThuc is not ("Thay thế" or "Sửa chữa") || (chanDoan?.Length ?? 0)>1000 || (hinhThuc=="Sửa chữa" && (donGiaSua==null || donGiaSua<0 || donGiaSua!=decimal.Truncate(donGiaSua.Value))))
+            if (hinhThuc is not ("Thay thế" or "Sửa chữa") || (chanDoan?.Length ?? 0)>1000 || (hinhThuc=="Sửa chữa" && (donGiaSua==null || Request.TienCoDau("donGiaSua") || donGiaSua<0 || donGiaSua!=decimal.Truncate(donGiaSua.Value))))
                 return Request.GuiTuHop() ? TuChoi("Nhập đơn giá sửa là số nguyên từ 0 trở lên.", "Enter a repair price as a whole number of 0 or more.") : BadRequest("Hình thức hoặc đơn giá sửa không hợp lệ.");
             // ── Validate đầu vào cơ bản ──────────────────────────────────────────
             if (soLuong <= 0)

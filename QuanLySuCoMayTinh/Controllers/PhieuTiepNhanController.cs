@@ -561,7 +561,7 @@ namespace QuanLySuCoMayTinh.Controllers
 
             tenCongViec = string.IsNullOrWhiteSpace(tenCongViec) ? null : tenCongViec.Trim();
             var loi = phieu.TrangThai != "Đang sửa chữa" ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Chỉ chốt phí được khi phiếu đang sửa chữa.", "Charges can only be finalized while the ticket is in repair.")
-                : !ModelState.IsValid || tienCong < 0 || tienCong > 999_999_999_999m || tienCong != decimal.Truncate(tienCong)
+                : !ModelState.IsValid || Request.TienCoDau("tienCong") || tienCong < 0 || tienCong > 999_999_999_999m || tienCong != decimal.Truncate(tienCong)
                     ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Tiền công phải là số nguyên từ 0 trở lên.", "Labor cost must be a whole number of 0 or more.")
                 : tenCongViec?.Length > 255 ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Tên công việc tối đa 255 ký tự.", "The labor description is limited to 255 characters.")
                 : null;

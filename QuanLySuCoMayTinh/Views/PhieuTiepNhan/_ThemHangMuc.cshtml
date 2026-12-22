@@ -51,7 +51,7 @@
                     </div>
                     <div class="col-6" data-loai="sua">
                         <label for="pkDonGiaSua" class="form-label" data-ui-en="Repair price per unit (VND)">Đơn giá sửa (đ)</label>
-                        <input type="number" name="donGiaSua" id="pkDonGiaSua" min="0" step="1" required class="form-control" />
+                        <input type="text" inputmode="numeric" autocomplete="off" maxlength="19" data-tien name="donGiaSua" id="pkDonGiaSua" required class="form-control" />
                     </div>
                 </div>
                 <label for="pkChanDoan" class="form-label" data-ui-en="Part condition (optional)">Tình trạng linh kiện (tùy chọn)</label>
@@ -65,7 +65,7 @@
                 <label for="txtTenHangMuc" class="form-label" data-ui-en="Service name">Tên dịch vụ</label>
                 <input id="txtTenHangMuc" name="TenHangMuc" maxlength="255" required class="form-control mb-3" placeholder="VD: Cài Windows, sửa bản lề" data-en-placeholder="Example: install Windows, fix the hinge" />
                 <label for="txtChiPhiDV" class="form-label" data-ui-en="Service fee (VND)">Phí dịch vụ (đ)</label>
-                <input type="number" id="txtChiPhiDV" name="ChiPhiDV" min="0" step="1" required class="form-control" />
+                <input type="text" inputmode="numeric" autocomplete="off" maxlength="19" data-tien id="txtChiPhiDV" name="ChiPhiDV" required class="form-control" />
             </div>
         </div>
         <p class="hd-dialog-loi" id="partError" role="alert" hidden></p>
@@ -76,6 +76,7 @@
     </form>
 </dialog>
 
+<script src="~/js/nhap-tien.js" asp-append-version="true"></script>
 <script>
     const hopHangMuc = document.getElementById('partModal');
     function openPartModal() { hopHangMuc.showModal(); }
@@ -92,7 +93,7 @@
         const baoLoi = s => { loiEl.textContent = s; loiEl.hidden = !s; };
 
         function tinhTien() {
-            const gia = loai() === 'sua' ? form.elements.donGiaSua.value : chon.selectedOptions[0]?.dataset.price;
+            const gia = loai() === 'sua' ? (form.elements.donGiaSua.value.trim() && docTien(form.elements.donGiaSua.value)) : chon.selectedOptions[0]?.dataset.price;
             const tien = Number(gia) * Number(form.elements.SoLuong.value);
             const co = chon.value && gia !== '' && gia != null && tien >= 0;
             document.getElementById('priceHint').hidden = !co;

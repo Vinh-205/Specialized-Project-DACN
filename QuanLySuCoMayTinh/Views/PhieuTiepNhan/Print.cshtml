@@ -263,7 +263,7 @@
             <tr>
                 <td colspan="2" style="height: 50px;">
                     <b>Ghi nhận lỗi từ hệ thống / Khách báo:</b><br/>
-                    @string.Join("; ",Model.ChiTietLois.Select(x=>x.MaLoiNavigation.TenLoi))
+                    @(string.IsNullOrWhiteSpace(Model.MoTaSuCo) ? string.Join("; ",Model.ChiTietLois.Select(x=>x.MaLoiNavigation.TenLoi)) : Model.MoTaSuCo)
                 </td>
             </tr>
             <tr><td colspan="2" style="height: 50px;"><b>Ghi chú thêm của KTV:</b> ....................................................................................................................</td></tr>

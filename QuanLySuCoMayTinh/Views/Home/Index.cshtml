@@ -21,7 +21,7 @@
     var canXuLy = _context.PhieuTiepNhans.Where(p => p.TrangThai != "Hoàn thành" && (laAdmin || p.TrangThai == "Chờ khám" || p.MaUser_KTV == maNguoiDung));
     int soCanXuLy = await canXuLy.CountAsync();
     var phieuCanXuLy = await canXuLy.Include(p => p.ThietBi).Include(p => p.KhachHang)
-        .OrderByDescending(p => p.MucDoUuTien == "Cao").ThenBy(p => p.NgayNhan).Take(8).ToListAsync();
+        .OrderByDescending(p => (p.MucDoUuTien ?? p.MucDoUuTienDeXuat) == "Cao").ThenBy(p => p.NgayNhan).Take(8).ToListAsync();
 
     // ── Đánh giá khách hàng ──
     int soDanhGia = await _context.DanhGiaDichVus.CountAsync();
@@ -85,7 +85,7 @@
                             };
                             <tr>
                                 <td class="c-ma"><a class="dh-ticket" asp-controller="PhieuTiepNhan" asp-action="Details" asp-route-id="@p.MaPhieu">#HD-@p.MaPhieu.ToString("D4")</a></td>
-                                <td class="c-chinh dh-strong"><span translate="no">@(p.KhachHang?.HoTen ?? "—")</span>@if (p.MucDoUuTien == "Cao") { <span class="dh-chip dh-chip-down ms-2" data-ui-en="High priority">Ưu tiên cao</span> }</td>
+                                <td class="c-chinh dh-strong"><span translate="no">@(p.KhachHang?.HoTen ?? "—")</span>@if (p.MucDoUuTien == "Cao") { <span class="dh-chip dh-chip-down ms-2" data-ui-en="High priority">Ưu tiên cao</span> } else if (p.MucDoUuTien == null && p.MucDoUuTienDeXuat == "Cao") { <span class="dh-chip dh-chip-down ms-2" data-ui-en="Suggested: high priority">Gợi ý ưu tiên cao</span> }</td>
                                 <td class="c-phu" translate="no">@(p.ThietBi?.TenTB ?? "—")</td>
                                 <td class="dh-mono c-ngay">@p.NgayNhan.ToString("dd/MM/yyyy")</td>
                                 <td class="c-tt"><span class="dh-status dh-status-@st"><i aria-hidden="true"></i><span data-ui-en="@statusEn">@p.TrangThai</span></span></td>

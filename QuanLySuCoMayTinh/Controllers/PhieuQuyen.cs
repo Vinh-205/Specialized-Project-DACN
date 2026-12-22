@@ -13,6 +13,10 @@ namespace QuanLySuCoMayTinh.Controllers
         /// <summary>Biểu mẫu gửi bằng fetch từ hộp thoại: trả lỗi dạng JSON để hiện ngay trong hộp, không chuyển trang.</summary>
         public static bool GuiTuHop(this HttpRequest request) => request.Headers.XRequestedWith == "XMLHttpRequest";
 
+        /// <summary>Số tiền gửi lên có dấu chấm hoặc phẩy: "155.000" sẽ bị đọc thành 155, nên từ chối thay vì ghi sai.</summary>
+        public static bool TienCoDau(this HttpRequest request, string ten) =>
+            request.HasFormContentType && request.Form[ten].ToString().AsSpan().ContainsAny('.', ',');
+
         /// <summary>Từ chối yêu cầu bằng trang thông báo chung, giữ nguyên mã HTTP.</summary>
         public static IActionResult TrangLoi(this Controller controller, int ma, string vi, string en)
         {

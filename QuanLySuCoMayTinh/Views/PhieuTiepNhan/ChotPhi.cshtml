@@ -262,8 +262,8 @@
                 </div>
                 <div>
                     <label class="cp-label" for="tienCong">Tiền công (VNĐ) <span style="color:var(--text-light);" data-ui-en="— leave blank if free">— để trống nếu không tính</span></label>
-                    <input type="number" id="tienCong" name="tienCong" class="cp-input money"
-                           placeholder="0" min="0" step="1" value="@(string.IsNullOrEmpty(tienCong) ? "0" : tienCong)"
+                    <input type="text" inputmode="numeric" autocomplete="off" maxlength="19" data-tien id="tienCong" name="tienCong" class="cp-input money"
+                           placeholder="0" value="@(string.IsNullOrEmpty(tienCong) ? "0" : tienCong)"
                            oninput="updateLiveTotal(this.value)" />
                 </div>
             </div>
@@ -309,12 +309,13 @@
 </dialog>
 
 @section Scripts {
+<script src="~/js/nhap-tien.js" asp-append-version="true"></script>
 <script>
     // Tổng linh kiện từ server (bất biến)
     const tongLK = @tongLinhKien.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     function updateLiveTotal(val) {
-        const cong   = parseFloat(val) || 0;
+        const cong   = docTien(val) || 0;
         const total  = tongLK + cong;
         document.getElementById('liveTotalVal').textContent = formatVND(total);
     }
@@ -332,7 +333,7 @@
     const nutDongY = document.getElementById('xnDongY');
     formChot.addEventListener('submit', e => {
         e.preventDefault();
-        const cong = Number(document.getElementById('tienCong').value) || 0;
+        const cong = docTien(document.getElementById('tienCong').value);
         const tong = formatVND(tongLK + cong);
         document.getElementById('xnLinhKien').textContent = formatVND(tongLK);
         document.getElementById('xnTienCong').textContent = formatVND(cong);

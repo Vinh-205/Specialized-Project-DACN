@@ -36,7 +36,7 @@ namespace QuanLySuCoMayTinh.Controllers
             if(ticket==null) return NotFound();
             if(ticket.TrangThai=="Hoàn thành") return Request.GuiTuHop() ? Conflict(new { loi = Services.UiLanguage.Text(Request, "Phiếu đã hoàn thành.", "This ticket is complete.") }) : Conflict("Phiếu đã hoàn thành.");
             if(!User.DuocSua(ticket)) return Forbid();
-            if(!ModelState.IsValid || ChiPhiDV<0 || ChiPhiDV!=decimal.Truncate(ChiPhiDV) || TenHangMuc.Length>255)
+            if(!ModelState.IsValid || Request.TienCoDau("ChiPhiDV") || ChiPhiDV<0 || ChiPhiDV!=decimal.Truncate(ChiPhiDV) || TenHangMuc.Length>255)
                 return TuChoi("Tên dịch vụ tối đa 255 ký tự, phí là số nguyên từ 0 trở lên.", "Use up to 255 characters for the name and a whole number of 0 or more for the fee.", BadRequest);
 
             var ct = new ChiTietSuaChua

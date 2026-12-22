@@ -232,6 +232,7 @@ html body.helpdesk-workspace :is(.hd-search-input, .hd-filter-select, .lk-filter
 html body.helpdesk-workspace .hd-search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
 html body.helpdesk-workspace .hd-search-bar { background: transparent; border-bottom: 1px solid var(--border); }
 html body.helpdesk-workspace :is(.form-control, .form-select) { border-radius: var(--r-ctl); border-color: var(--field-bd); }
+html body.helpdesk-workspace :is(.form-control, .form-select):disabled { background-color: var(--surface2); color: var(--text-muted); }
 html body.helpdesk-workspace :is(.form-control, .form-select):focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
 
 /* ── 6. Bảng: tiêu đề nhạt, chữ thường, hàng ngăn mảnh ──────── */
