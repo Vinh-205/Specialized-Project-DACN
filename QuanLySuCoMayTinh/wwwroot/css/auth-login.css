@@ -49,6 +49,17 @@ main { width:min(91%,1370px); min-height:calc(100svh - var(--nav)); padding:12px
 .gear { top:20%; left:0; rotate:-13deg }
 .code { top:3%; right:4% }
 .chip { bottom:22%; right:1%; width:13% }
+/* Robot diễn theo quãng lăn chuột; --turn, --scan, --done do auth-deskai.js đặt. GSAP giữ transform nên ở đây dùng translate/scale/rotate. */
+.bot { z-index:1; pointer-events:none }
+.gear,.code { z-index:2 }
+.gear { rotate:calc(-13deg + var(--turn,0)*360deg) }
+.code { scale:calc(1 - var(--scan,0)*.12); opacity:calc(1 - var(--scan,0)*.45) }
+.chip { translate:calc(var(--scan,0)*-46%) calc(var(--scan,0)*-4%); scale:calc(1 + var(--scan,0)*.34) }
+.halo { scale:calc(1 + var(--done,0)*.1) }
+.scroll-hint { position:absolute; left:50%; top:100%; translate:-50% 10px; margin:0; white-space:nowrap; font-size:14px; font-weight:700; color:#e6f6ff; text-shadow:0 1px 10px #0043a8; transition:opacity .4s }
+.scroll-hint[hidden],.touch-only { display:none }
+.scroll-hint.off { opacity:0 }
+@media(hover:none) { .touch-only { display:inline } .mouse-only { display:none } }
 .caption { margin-top:clamp(8px,2svh,28px); text-shadow:0 2px 18px #0051be88 }
 .caption strong { display:block; font-size:clamp(40px,min(4.6vw,7.45svh),75px); font-weight:900; line-height:1.15; letter-spacing:-.065em }
 .caption p { margin:.26em 0 0; font-size:clamp(15px,1.42vw,23px); font-weight:700; letter-spacing:-.03em }
@@ -113,6 +124,7 @@ input::placeholder { color:#61728b }
     .guide { width:min(60vw,32svh,250px) }
     .panel { padding:24px; font-size:15px; border-radius:25px }
     .caption { display:none }
+    .scroll-hint { position:static; translate:none; font-size:12px; margin-top:4px }
     .auth-anim { width:clamp(56px,8svh,72px); margin:0 auto 10px }
     h1 { margin-top:0; font-size:clamp(24px,6.8vw,31px) }
     nav { gap:7px }

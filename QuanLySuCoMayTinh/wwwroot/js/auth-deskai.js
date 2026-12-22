@@ -1,6 +1,9 @@
-// Decorative only. Form logic and the CSS mascot work without a 3D context.
+// Robot DeskAI ở trang đăng nhập: mô hình dựng bằng Blender (Tools/robot-deskai), diễn theo quãng lăn chuột.
+// Chỉ để trang trí: biểu mẫu và hình thay thế bằng CSS vẫn chạy khi không nạp được 3D.
 (() => {
     const host = document.querySelector('.bot');
+    const guide = document.querySelector('.guide');
+    const hint = document.querySelector('.scroll-hint');
     const sky = document.querySelector('.sky');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const quiet = () => reduced.matches || document.documentElement.classList.contains('reduce-motion');
@@ -18,164 +21,217 @@
         });
     }
     const T = window.THREE;
-    if (!T) return;
-    const canvas = document.createElement('canvas');
-    let renderer = window.createDeskRenderer(canvas, next => {
-        renderer = next;
-        resize();
-    });
-    const scene = new T.Scene();
-    const camera = new T.PerspectiveCamera(30, 1, .1, 30);
-    camera.position.z = 11;
-    function group(parent,x=0,y=0,z=0) {
-        const g = new T.Group();
-        parent.add(g);
-        g.position.set(x,y,z);
-        return g;
-    }
-    function mesh(parent, geometry, material, x=0, y=0, z=0) {
-        const obj = new T.Mesh(geometry, material);
-        parent.add(obj);
-        obj.position.set(x,y,z);
-        return obj;
-    }
-    const sphere = renderer.isSoftware ? new T.SphereGeometry(1, 26, 20) : new T.SphereGeometry(1, 42, 32);
-    function oval(parent,mat,x,y,z,rx,ry,rz) {
-        const obj = mesh(parent,sphere,mat,x,y,z);
-        obj.scale.set(rx,ry,rz);
-        return obj;
-    }
-    // Fillet the edges by projecting the subdivided outer shell onto a rounded core.
-    function shell(parent,mat,w,h,d,r,x,y,z) {
-        const geo = renderer.isSoftware ? new T.BoxGeometry(w,h,d,20,16,12)
-            : new T.BoxGeometry(w,h,d,32,24,16);
-        const {position,normal} = geo.attributes;
-        const hi = new T.Vector3(w/2-r,h/2-r,d/2-r);
-        const lo = hi.clone().negate();
-        const point = new T.Vector3(), center = new T.Vector3();
-        for (let i=0; i<position.count; i++) {
-            point.fromBufferAttribute(position,i);
-            center.copy(point).clamp(lo,hi);
-            point.sub(center).normalize();
-            normal.setXYZ(i,point.x,point.y,point.z);
-            point.multiplyScalar(r).add(center);
-            position.setXYZ(i,point.x,point.y,point.z);
+    const source = document.querySelector('#deskaiModel');
+    if (!T || !source || !window.fetch) return;
+
+    // ── Đọc GLB do Blender xuất: cây khớp, lưới và màu đỉnh (bóng che nướng sẵn) ──
+    function buildRig(buffer, renderer) {
+        const view = new DataView(buffer), jsonLength = view.getUint32(12,true);
+        const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,jsonLength))), bin = 28+jsonLength;
+        const TYPES = {5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array};
+        const SIZES = {SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
+        const attribute = i => {
+            const a = gltf.accessors[i], v = gltf.bufferViews[a.bufferView], n = SIZES[a.type];
+            return new T.BufferAttribute(new TYPES[a.componentType](buffer,bin+(v.byteOffset||0)+(a.byteOffset||0),a.count*n),n,!!a.normalized);
+        };
+        const soft = renderer.isSoftware;
+        const linear = hex => { const c = new T.Color(hex); return soft ? c : c.convertSRGBToLinear(); };
+        const paint = (hex,options) => soft ? new T.MeshPhongMaterial({color:hex,shininess:60,specular:0x313d55})
+            : new T.MeshPhysicalMaterial({color:linear(hex),vertexColors:true,clearcoatRoughness:.06,...options});
+        const materials = {
+            vo:paint(0xeef3fb,{roughness:.32,clearcoat:.55}), xanh:paint(0x0448e6,{roughness:.28,clearcoat:1}),
+            cao_su:paint(0x111e42,{roughness:.55}), kinh:paint(0x060c22,{roughness:.09,clearcoat:1}),
+            thep:paint(0xc4d0e2,{roughness:.22,metalness:1}), sang:new T.MeshBasicMaterial({color:linear(0x62faff),toneMapped:false}),
+            thau_kinh:new T.MeshBasicMaterial({color:linear(0xaaf0ff),transparent:true,opacity:soft?0:.2,depthWrite:false})
+        };
+        const nodes = {};
+        const make = i => {
+            const n = gltf.nodes[i], g = nodes[n.name] = new T.Group();
+            if (n.translation) g.position.fromArray(n.translation);
+            if (n.rotation) g.quaternion.fromArray(n.rotation);
+            if (n.scale) g.scale.fromArray(n.scale);
+            if (n.mesh !== undefined) for (const p of gltf.meshes[n.mesh].primitives) {
+                const geometry = new T.BufferGeometry();
+                geometry.setAttribute('position',attribute(p.attributes.POSITION));
+                geometry.setAttribute('normal',attribute(p.attributes.NORMAL));
+                if (p.attributes.COLOR_0 !== undefined) geometry.setAttribute('color',attribute(p.attributes.COLOR_0));
+                geometry.setIndex(attribute(p.indices));
+                g.add(new T.Mesh(geometry,materials[gltf.materials[p.material].name]));
+            }
+            for (const child of n.children || []) g.add(make(child));
+            return g;
+        };
+        const scene = new T.Scene(), camera = new T.PerspectiveCamera(30,1,.1,30);
+        camera.position.z = 11;
+        for (const i of gltf.scenes[gltf.scene || 0].nodes) scene.add(make(i));
+        nodes.robot.scale.setScalar(.98);
+        scene.add(new T.HemisphereLight(0xffffff,soft?0xa8c6ff:0x3f74e0,soft?.58:.22));
+        for (const [c,power,x,y,z] of soft ? [[0xfffaff,.68,4,7,5],[0x55dfff,.81,-5,2,-3],[0x3ce8ff,.65,2,-4,-3]]
+            : [[0xfffaf4,1.15,4,7,6],[0x55cfff,1.5,-6,2,-3],[0x2fd8ff,1.3,3,-4,-4]]) {
+            const key = new T.DirectionalLight(c,power);
+            key.position.set(x,y,z);
+            scene.add(key);
         }
-        return mesh(parent,geo,mat,x,y,z);
-    }
-    function tube(parent,mat,r,points) {
-        const curve = new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
-        return mesh(parent,new T.TubeGeometry(curve,40,r,12,false),mat);
-    }
-    const paint = (color,shine=60,specular=0x313d55) => new T.MeshPhongMaterial({color,shininess:shine,specular});
-    const snow = paint(0xe9f1ff), blue = paint(0x0452ed,45), darkBlue = paint(0x071f66);
-    const ink = paint(0x091a3f,95,0x2a4867), glass = paint(0x050f29,48,0x11192a);
-    const light = new T.MeshBasicMaterial({ color:0x62ffff });
-    const root = group(scene);
-    root.scale.setScalar(.94);
-    const head = group(root,0,.71);
-    shell(head,snow,3.34,2.52,1.91,.90,0,0,0);
-    shell(head,ink,2.83,1.94,1.36,.66,0,.02,.39);
-    shell(head,glass,2.73,1.84,1.36,.66,0,.02,.435);
-    const face = group(head,0,.035,1.11);
-    const eyes = [];
-    const arms = [];
-    for (const side of [-1,1]) {
-        const eye = group(face,side*.58,.12);
-        eyes.push(eye);
-        shell(eye,light,.245,.52,.16,.08,0,0,0);
-        oval(head,darkBlue,side*1.575,-.02,0,.34,.79,.74);
-        oval(head,blue,side*1.74,-.02,0,.35,.722,.685);
-        oval(head,light,side*2.071,-.02,0,.029,.21,.18);
-        const arm = group(root,side*.8,-.76,.04);
-        arms.push(arm);
-        oval(arm,blue,0,-.06,0,.32,.34,.32);
-        oval(arm,snow,0,-.65,0,.34,.78,.365);
-        const cuff = mesh(arm,new T.CylinderGeometry(.34,.312,.13,40),blue,0,-.89);
-        cuff.rotation.z = side*.035;
-        arm.rotation.z = side < 0 ? -.68 : 2.02;
-    }
-    tube(head,blue,.118,[[-1.79,.12,0],[-1.53,1,0],[-.82,1.45,0],[0,1.55,0],[.82,1.45,0],[1.53,1,0],[1.79,.12,0]]);
-    tube(head,ink,.048,[[-1.82,-.22,.5],[-1.62,-.55,.99],[-1.18,-.76,1.23],[-.72,-.84,1.28]]);
-    oval(head,ink,-.61,-.84,1.28,.239,.156,.14);
-    const smile = tube(face,light,.054,[[-.225,-.22,0],[0,-.35,0],[.225,-.22,0]]);
-    for(const x of [-.225,.225]) oval(smile,light,x,-.22,0,.054,.054,.054);
-    oval(root,darkBlue,0,-.61,0,.56,.38,.52);
-    oval(root,snow,0,-1.32,0,.98,.985,.86);
-    oval(root,blue,0,-2.13,0,.56,.22,.52);
-    oval(root,light,0,-2.27,0,.29,.105,.35);
-    const logo = group(root,0,-1.27,.838);
-    shell(logo,blue,.55,.39,.12,.06,0,.06,0);
-    shell(logo,snow,.43,.265,.07,.034,0,.077,.058);
-    tube(logo,blue,.032,[[0,-.08,0],[0,-.22,0],[0,-.25,0]]);
-    tube(logo,blue,.03,[[-.135,-.24,0],[0,-.24,0],[.135,-.24,0]]);
-    scene.add(new T.HemisphereLight(0xffffff,0xa8c6ff,.58));
-    for(const [c,p,x,y,z] of [[0xfffaff,.68,4,7,5],[0x55dfff,.81,-5,2,-3],[0x3ce8ff,.65,2,-4,-3]]) {
-        const key = new T.DirectionalLight(c,p);
-        key.position.set(x,y,z);
-        scene.add(key);
+        if (!soft) {
+            renderer.outputEncoding = T.sRGBEncoding;
+            renderer.toneMapping = T.LinearToneMapping;
+            renderer.toneMappingExposure = .75;
+            // Phòng chụp nhỏ: nền xanh của trang và bốn tấm đèn để vỏ và mặt kính có phản chiếu.
+            const room = new T.Scene();
+            room.add(new T.Mesh(new T.SphereGeometry(20,24,16),new T.MeshBasicMaterial({color:linear(0x2a62c8),side:T.BackSide})));
+            for (const [c,power,w,h,x,y,z] of [[0xffffff,3.4,9,3.2,2,9,7],[0xbfe9ff,3,2.4,9,-11,1,4],[0x8fe6ff,2.4,3,8,11,-1,-2],[0xdff1ff,1.1,14,14,0,-12,0]]) {
+                const panel = new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:linear(c).multiplyScalar(power),side:T.DoubleSide}));
+                panel.position.set(x,y,z);
+                panel.lookAt(0,0,0);
+                room.add(panel);
+            }
+            const pmrem = new T.PMREMGenerator(renderer);
+            scene.environment = pmrem.fromScene(room,.035).texture;
+            pmrem.dispose();
+        }
+        const arm = s => ({shoulder:nodes['vai'+s],elbow:nodes['khuyu'+s],hand:nodes['tay'+s],fingers:nodes['ngon'+s]});
+        return {scene,camera,root:nodes.robot,head:nodes.dau,smile:nodes.mieng,eyes:[nodes.matT,nodes.matP],
+            happy:[nodes.vuiT,nodes.vuiP],left:arm('T'),right:arm('P'),glass:nodes.kinhlup,pulse:nodes.nhip};
     }
 
-    const pose = { x:0, y:0, closed:0, wave:0, happy:0 };
-    let frame = 0, last = 0;
-    function draw(time=0) {
-        const t = quiet() ? 0 : time/1000;
-        root.position.y = .105 + Math.sin(t*1.7)*.073 + pose.happy*.15;
-        root.rotation.set(.04,.31,.035);
-        head.rotation.set(.035+pose.y*.17+.17*pose.closed,.05+pose.x*.27,.114+.03*Math.sin(t*1.32)-pose.closed*.1);
-        arms[0].rotation.z = -.71+.065*Math.sin(t*1.9)-pose.happy;
-        arms[1].rotation.z = 2.04+.045*Math.sin(t*1.9)+pose.wave-.93*pose.closed;
-        const blink = t % 4.6;
-        const close = Math.max(pose.closed, Math.max(0,1-Math.abs(blink-3.7)/.105));
-        for (const eye of eyes) eye.scale.set(1+close*.45,1-close*.86,1);
-        smile.scale.x = 1 + pose.happy*.4;
-        renderer.render(scene,camera);
+    // ── Động tác theo tiến độ lăn chuột p (0..1): chào, xoay, soi lỗi, báo xong ──
+    // Mỗi kênh là danh sách [p, giá trị], nội suy smoothstep; lăn ngược thì diễn lùi.
+    const TRACKS = {
+        spin:  [[0,0],[.24,0],[.50,Math.PI*2],[1,Math.PI*2]],
+        hop:   [[0,0],[.24,0],[.29,-.10],[.37,.34],[.47,0],[.80,0],[.84,-.10],[.90,.30],[.96,.06],[1,.06]],
+        lean:  [[0,0],[.52,0],[.60,.24],[.74,.24],[.82,0],[1,0]],
+        side:  [[0,0],[.52,0],[.60,-.17],[.74,-.17],[.82,0],[1,0]],
+        headX: [[0,0],[.52,0],[.60,.26],[.74,.26],[.82,-.12],[1,-.08]],
+        headY: [[0,0],[.10,.16],[.22,0],[.52,0],[.59,.42],[.65,.24],[.71,.44],[.80,0],[1,0]],
+        squint:[[0,0],[.54,0],[.60,.42],[.74,.42],[.80,0],[1,0]],
+        joy:   [[0,0],[.80,0],[.88,1],[1,1]],
+        reach: [[0,0],[.52,0],[.60,1],[.74,1],[.81,0],[1,0]],
+        grip:  [[0,0],[.52,0],[.57,1],[.76,1],[.81,0],[1,0]],
+        scan:  [[0,0],[.58,0],[.62,-.13],[.67,.13],[.72,-.10],[.76,0],[1,0]],
+        shL:   [[0,-.40],[.24,-.40],[.33,-1.35],[.44,-.55],[.54,-.32],[.80,-.32],[.89,-2.05],[1,-2.0]],
+        elL:   [[0,-.12],[.24,-.12],[.33,-.25],[.44,-.3],[.54,.75],[.76,.75],[.89,-.62],[1,-.58]],
+        fwL:   [[0,0],[.50,0],[.60,-.55],[.74,-.55],[.82,0],[1,0]],
+        shR:   [[0,1.82],[.20,1.82],[.33,1.20],[.44,.5],[.52,.5],[.60,1.27],[.74,1.27],[.81,.9],[.89,2.05],[1,2.0]],
+        elR:   [[0,.62],[.20,.62],[.33,.25],[.44,.3],[.52,.3],[.60,.16],[.74,.16],[.81,.3],[.89,.62],[1,.58]],
+        fwR:   [[0,0],[.50,0],[.60,-.34],[.74,-.34],[.82,0],[1,0]]
+    };
+    const REST = { shL:-.40, elL:-.12, shR:.40, elR:.12 };
+    const lerp = (a,b,k) => a+(b-a)*k;
+    function at(name,p) {
+        const track = TRACKS[name];
+        for (let i=1; i<track.length; i++) if (p <= track[i][0]) {
+            const [p0,a] = track[i-1], [p1,b] = track[i], u = (p-p0)/(p1-p0);
+            return a+(b-a)*u*u*(3-2*u);
+        }
+        return track[track.length-1][1];
     }
-    function loop(t) {
-        if (document.hidden || document.documentElement.classList.contains('sc-freeze') || quiet() || !host.clientWidth) { frame=0; return; }
-        if (t-last >= (renderer.isSoftware ? 31 : 15)) { draw(t); last=t; }
+    // now: giá trị đang vẽ, to: giá trị đích. away: rời màn diễn khi đang nhập liệu; closed: nhắm mắt khi nhập mật khẩu.
+    const now = { p:0, x:0, y:0, closed:0, away:0 }, to = { ...now };
+    const RATE = { p:7, x:8, y:8, closed:9, away:7 };
+    let renderer, rig, frame = 0, last = 0, greetAt = -1e9;
+
+    function draw(ms) {
+        const t = quiet() ? 0 : ms/1000, {p,closed} = now, on = 1-now.away;
+        const v = name => at(name,p)*on;
+        const {root,head,eyes,smile,left,right} = rig;
+        const greet = quiet() ? 0 : Math.max(0,1-(ms-greetAt)/1500);
+        const wave = (p<.24 ? Math.sin(p/.24*Math.PI*6)*.5*Math.sin(p/.24*Math.PI) : 0)*on + Math.sin((ms-greetAt)/95)*.3*greet*(p<.2?on:0);
+        root.position.y = .12+Math.sin(t*1.7)*.06+v('hop');
+        root.rotation.set(.04+v('lean')*.55,.31+at('spin',p),.035+v('side'));
+        head.rotation.set(.035+now.y*.17+.17*closed+v('headX'),.05+now.x*.27+v('headY'),.114+.03*Math.sin(t*1.32)-closed*.1);
+        const pose = (name,hide) => lerp(lerp(REST[name],at(name,p),on),hide,closed), sway = .03*Math.sin(t*1.9);
+        left.shoulder.rotation.set(lerp(v('fwL'),-1.05,closed),0,pose('shL',-1.75)+sway);
+        left.elbow.rotation.set(0,0,pose('elL',-1.55)-closed*.35);
+        right.shoulder.rotation.set(lerp(v('fwR'),-1.05,closed),0,pose('shR',1.75)+sway+v('scan'));
+        right.elbow.rotation.set(0,0,pose('elR',1.55)+closed*.35+wave*1.15);
+        right.hand.rotation.z = wave*.3;
+        const grip = v('grip'), joy = v('joy');
+        right.fingers.rotation.x = -1.95*grip;
+        left.fingers.rotation.x = -.18;
+        rig.glass.visible = grip > .02;
+        rig.glass.scale.setScalar(Math.max(.001,grip));
+        const blink = Math.max(0,1-Math.abs(t%4.6-3.7)/.105), shut = Math.max(closed,blink,v('squint'));
+        for (const eye of eyes) { eye.visible = joy <= .5; eye.scale.set(1+shut*.35,1-shut*.86,1); }
+        for (const eye of rig.happy) { eye.visible = joy > .5; eye.scale.setScalar(Math.max(.001,Math.min(1,(joy-.5)*2.6))); }
+        smile.scale.set(1+joy*.45,1+joy*.35,1);
+        rig.pulse.scale.y = 1+.35*Math.sin(t*3.1)*(1-.6*grip);
+        renderer.render(rig.scene,rig.camera);
+        guide.style.setProperty('--turn',at('spin',p)/Math.PI/2);
+        guide.style.setProperty('--scan',v('reach'));
+        guide.style.setProperty('--done',joy);
+    }
+    function step(dt) {
+        let moving = false;
+        for (const key in RATE) {
+            now[key] = quiet() ? to[key] : lerp(to[key],now[key],Math.exp(-dt*RATE[key]));
+            moving ||= Math.abs(to[key]-now[key]) > .001;
+        }
+        return moving;
+    }
+    function loop(ms) {
+        if (document.hidden || document.documentElement.classList.contains('sc-freeze') || quiet() || !host.clientWidth) { frame = 0; return; }
+        if (ms-last >= (renderer.isSoftware ? 31 : 15)) { step(Math.min(.05,(ms-last)/1000)); last = ms; draw(ms); }
         frame = requestAnimationFrame(loop);
+    }
+    function wake() {
+        if (!rig) return;
+        if (quiet()) { step(0); draw(0); }                  // giảm chuyển động: đổi tư thế ngay, không chạy vòng lặp
+        else if (!frame) frame = requestAnimationFrame(loop);
     }
     function resize() {
         const {clientWidth:w,clientHeight:h} = host;
-        if (!w || !h || document.hidden) return;
-        // Supersample small screens without pushing a large frame through the CPU.
-        renderer.setPixelRatio(renderer.isSoftware ? Math.min(2, Math.sqrt(680000/(w*h))) : Math.min(1.6,devicePixelRatio));
+        if (!rig || !w || !h || document.hidden) return;
+        // Máy không có WebGL vẽ bằng CPU, nên giới hạn số điểm ảnh.
+        renderer.setPixelRatio(renderer.isSoftware ? Math.min(2,Math.sqrt(680000/(w*h))) : Math.min(2,devicePixelRatio));
         renderer.setSize(w,h,false);
-        camera.aspect=w/h;
-        camera.updateProjectionMatrix();
+        rig.camera.aspect = w/h;
+        rig.camera.updateProjectionMatrix();
         draw(performance.now());
-        if (!frame && !quiet()) frame=requestAnimationFrame(loop);
+        wake();
     }
-    function move(props) {
-        if (quiet() || !gsap) { Object.assign(pose,props); draw(); return; }
-        gsap.to(pose,{ ...props, ease:'power2.out', duration:.45, overwrite:'auto' });
+    function push(distance) {
+        to.p = Math.min(1,Math.max(0,to.p+distance));
+        if (to.p > .03) hint?.classList.add('off');
+        wake();
     }
-    function wave() {
-        if (!gsap || quiet()) return;
-        gsap.fromTo(pose,{wave:0},{wave:.56,duration:.29,repeat:3,yoyo:true,ease:'sine.inOut',overwrite:'auto'});
+    function look() {
+        const id = document.activeElement?.id, typing = id === 'username', secret = id === 'password' || id === 'pwdToggle';
+        Object.assign(to,{ away:typing || secret ? 1 : 0, closed:secret ? 1 : 0, x:typing ? .84 : 0, y:typing ? .3 : 0 });
+        wake();
     }
-    host.append(renderer.domElement);
-    resize();
-    host.querySelector('.fallback').hidden=true;
-    new ResizeObserver(resize).observe(host);
-    reduced.addEventListener('change', resize);
-    document.addEventListener('visibilitychange', resize);
-    addEventListener('hdscene:close', resize);
-    host.addEventListener('pointerenter', wave);
-    document.addEventListener('pointermove', e => {
-        if (!quiet() && e.pointerType === 'mouse' && !document.querySelector('.input:focus-within'))
-            move({x:e.clientX/innerWidth*2-1,y:e.clientY/innerHeight*2-1});
-    }, {passive:true});
-    const look = () => {
-        const typing = document.activeElement.id === 'username';
-        const privateField = document.activeElement.id === 'password' || document.activeElement.id === 'pwdToggle';
-        move({ x:typing ? .84 : 0, y:typing ? .3 : 0, closed:privateField ? 1 : 0 });
-    };
-    document.addEventListener('focusin', look);
-    document.addEventListener('focusout', () => queueMicrotask(look));
-    addEventListener('deskai:success', () => move({closed:0,x:0,y:0,happy:1,wave:.54}));
-    addEventListener('pageshow', e => { if (e.persisted) { move({happy:0,wave:0}); resize(); } });
-    look();
-    wave();
+
+    fetch(source.href).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP '+r.status))).then(buffer => {
+        const start = next => { renderer = next; rig = buildRig(buffer,renderer); resize(); };
+        const first = window.createDeskRenderer(document.createElement('canvas'),start);
+        host.append(first.domElement);
+        start(first);
+        host.querySelector('.fallback').hidden = true;
+        if (hint) hint.hidden = false;
+        greetAt = performance.now()+500;
+        new ResizeObserver(resize).observe(host);
+        reduced.addEventListener('change',resize);
+        document.addEventListener('visibilitychange',resize);
+        addEventListener('hdscene:close',resize);
+        // Bộ nghe thụ động: trang vẫn cuộn bình thường khi màn hình thấp.
+        addEventListener('wheel',e => {
+            if (!e.ctrlKey) push(e.deltaY*(e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1)/2100);
+        },{passive:true});
+        let touchY = 0;
+        guide.addEventListener('touchstart',e => { touchY = e.touches[0].clientY; },{passive:true});
+        guide.addEventListener('touchmove',e => {
+            const y = e.touches[0].clientY;
+            push((touchY-y)/420);
+            touchY = y;
+        },{passive:true});
+        document.addEventListener('pointermove',e => {
+            if (quiet() || e.pointerType !== 'mouse' || document.querySelector('.input:focus-within')) return;
+            to.x = e.clientX/innerWidth*2-1;
+            to.y = e.clientY/innerHeight*2-1;
+        },{passive:true});
+        document.addEventListener('focusin',look);
+        document.addEventListener('focusout',() => queueMicrotask(look));
+        addEventListener('deskai:success',() => { Object.assign(to,{p:1,away:0,closed:0,x:0,y:0}); now.p = Math.max(now.p,.8); wake(); });
+        addEventListener('pageshow',e => { if (e.persisted) { now.p = to.p = 0; look(); resize(); } });
+        look();
+    }).catch(error => console.warn('Không nạp được robot DeskAI:',error.message));
 })();

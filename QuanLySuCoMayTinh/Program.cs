@@ -100,7 +100,10 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStatusCodePagesWithReExecute("/Home/TrangThai", "?ma={0}");
-app.UseStaticFiles(); // Đảm bảo phục vụ file tĩnh đúng cách trên IIS Somee
+// Mô hình robot .glb chưa có trong bảng loại file mặc định nên phải khai báo, nếu không sẽ trả 404.
+var loaiFile = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+loaiFile.Mappings[".glb"] = "model/gltf-binary";
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = loaiFile }); // Đảm bảo phục vụ file tĩnh đúng cách trên IIS Somee
 app.UseRouting();
 
 app.UseAuthentication(); // Bắt buộc phải đặt ngay TRƯỚC UseAuthorization

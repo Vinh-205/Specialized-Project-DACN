@@ -16,6 +16,7 @@
     <script defer src="~/lib/lottie/lottie_light.min.js" asp-append-version="true"></script>
     <partial name="_SystemIcons" />
     <link rel="stylesheet" href="~/css/auth-login.css" asp-append-version="true">
+    <link id="deskaiModel" rel="preload" as="fetch" type="model/gltf-binary" crossorigin="anonymous" href="~/models/robot-deskai.glb" asp-append-version="true">
     <script defer src="~/js/ui-en.js" asp-append-version="true"></script>
     <script defer src="~/js/site-language.js" asp-append-version="true"></script>
     <script defer src="~/lib/gsap/gsap.min.js" asp-append-version="true"></script>
@@ -67,6 +68,7 @@
                 <strong>DeskAI</strong>
                 <p data-ui-en="Computer diagnostics assistant">Trợ lý chẩn đoán sự cố máy tính</p>
             </div>
+            <p class="scroll-hint" aria-hidden="true" hidden><span class="mouse-only" data-ui-en="Scroll to see DeskAI at work">Lăn chuột để xem DeskAI làm việc</span><span class="touch-only" data-ui-en="Swipe the robot to see it at work">Vuốt trên robot để xem DeskAI làm việc</span></p>
         </div>
         <section class="panel" aria-labelledby="welcome">
             <div class="auth-anim" id="authPinAnim" aria-hidden="true"
