@@ -115,4 +115,11 @@ app.MapControllerRoute(
     name: "danh-sach",
     pattern: "{controller}/{action=Index}/{id?}");
 
+// Nạp sẵn mô hình AI sau khi web đã mở cổng, để lượt chẩn đoán đầu tiên không phải chờ.
+app.Lifetime.ApplicationStarted.Register(() => Task.Run(() =>
+{
+    try { app.Services.GetRequiredService<QuanLySuCoMayTinh.Services.SongNguClassifier>().Predict("máy không lên nguồn"); }
+    catch (Exception ex) { app.Logger.LogWarning(ex, "Không nạp sẵn được mô hình AI"); }
+}));
+
 app.Run();

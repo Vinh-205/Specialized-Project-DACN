@@ -44,7 +44,10 @@ namespace QuanLySuCoMayTinh.Services
                     if (doc.RootElement.TryGetProperty("nhom_loi", out var nl)) NhanNhomLoi = nl.EnumerateArray().Select(x => x.GetString()!).ToArray();
                 }
                 _tokenizer = new SongNguTokenizer(tok);
-                _session = new InferenceSession(onnx);
+                // Máy chủ nhỏ (512 MB): không giữ vùng nhớ đệm giữa các lượt và không nhân đôi trọng số. Kết quả suy luận không đổi.
+                using var tuyChon = new Microsoft.ML.OnnxRuntime.SessionOptions { EnableCpuMemArena = false, EnableMemoryPattern = false, IntraOpNumThreads = Math.Min(2, Environment.ProcessorCount) };
+                tuyChon.AddSessionConfigEntry("session.disable_prepacking", "1");
+                _session = new InferenceSession(onnx, tuyChon);
                 TenMoHinh = tenFileOnnx;
             }
             catch (Exception ex)

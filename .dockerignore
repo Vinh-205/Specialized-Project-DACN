@@ -1,0 +1,11 @@
+**
+!AI-Models/**
+!QuanLySuCoMayTinh/**
+**/bin
+**/obj
+**/node_modules
+**/appsettings.json
+**/appsettings.Development.json
+QuanLySuCoMayTinh/wwwroot/uploads
+QuanLySuCoMayTinh/wwwroot/audio
+QuanLySuCoMayTinh/HoSo_AI_TrinhBay
