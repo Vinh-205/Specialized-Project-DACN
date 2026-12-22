@@ -14,7 +14,11 @@ namespace QuanLySuCoMayTinh.Models.ViewModels
         public int? MaLoiGoiY { get; set; }
         public string? GhiChuChanDoan { get; set; }
         public string? MoTaTuDo { get; set; }
+        public List<LoiTrenPhieu> LoiTrenPhieu { get; set; } = new();
     }
+
+    /// <summary>Lỗi đã có trên phiếu khi chẩn đoán lại; lỗi đã xác minh thì không gỡ được.</summary>
+    public sealed record LoiTrenPhieu(int MaLoi, string TenLoi, int MaGiaiPhap, bool DaXacMinh);
 
     public class GoiYLoiViewModel
     {
