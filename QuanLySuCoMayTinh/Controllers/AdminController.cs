@@ -277,6 +277,25 @@ namespace QuanLySuCoMayTinh.Controllers
                 .OrderBy(x => x.Date)
                 .ToListAsync();
 
+            // Phiếu theo tháng (6 tháng gần nhất) và doanh thu 30 ngày, chuyển từ trang chủ sang
+            var today = DateTime.Now.Date;
+            var firstMonth = new DateTime(today.Year, today.Month, 1).AddMonths(-5);
+            var monthRows = await baseQuery.Where(p => p.NgayNhan >= firstMonth)
+                .GroupBy(p => new { p.NgayNhan.Year, p.NgayNhan.Month })
+                .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() }).ToListAsync();
+            var months = Enumerable.Range(0, 6).Select(i => firstMonth.AddMonths(i)).ToList();
+            ViewData["MonthLabels"] = System.Text.Json.JsonSerializer.Serialize(months.Select(m => m.ToString("MM/yyyy")));
+            ViewData["MonthData"] = System.Text.Json.JsonSerializer.Serialize(
+                months.Select(m => monthRows.FirstOrDefault(r => r.Year == m.Year && r.Month == m.Month)?.Count ?? 0));
+
+            var tuNgay = today.AddDays(-30);
+            var truocDo = today.AddDays(-60);
+            var hoanThanh = baseQuery.Where(p => p.TrangThai == "Hoàn thành");
+            ViewData["DoanhThu30"] = await hoanThanh.Where(p => p.NgayNhan >= tuNgay)
+                .SelectMany(p => p.ChiTietSuaChuas).SumAsync(c => (decimal?)c.ChiPhi) ?? 0m;
+            ViewData["DoanhThuTruoc"] = await hoanThanh.Where(p => p.NgayNhan >= truocDo && p.NgayNhan < tuNgay)
+                .SelectMany(p => p.ChiTietSuaChuas).SumAsync(c => (decimal?)c.ChiPhi) ?? 0m;
+
             // Biểu đồ chi phí linh kiện (Doughnut Chart)
             // 1. Phí dịch vụ (Tiền công): bỏ hạng mục có linh kiện vì đã tính ở mục 2
             var tongTienCong = await _context.ChiTietSuaChuas
@@ -673,7 +692,8 @@ namespace QuanLySuCoMayTinh.Controllers
                 }
                 catch (Exception ex)
                 {
-                    aiTop1 = "ERROR: " + ex.ToString();
+                    HttpContext.RequestServices.GetRequiredService<ILogger<AdminController>>().LogError(ex, "Kiểm thử AI không chạy được mô hình {PhienBan}", activeModelInfo.PhienBan);
+                    aiTop1 = "Không chạy được mô hình này"; // chi tiết lỗi chỉ ghi vào nhật ký
                     aiTop3Json = "[]";
                 }
             }

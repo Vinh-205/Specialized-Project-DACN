@@ -1,5 +1,5 @@
 @{
-    ViewData["Title"] = "AI Monitoring Dashboard";
+    ViewData["Title"] = "Theo dõi độ chính xác";
     Layout = "~/Views/Shared/_Layout.cshtml";
     
     var composition = ViewBag.Composition;
@@ -57,17 +57,15 @@
 </style>
 
 <div class="dash-page">
-    <div class="dash-header">
+    <partial name="~/Views/Admin/MLModels/_AiTabs.cshtml" />
+    <div class="dash-header admin-section-hero">
         <div>
             <h1 class="dash-title">
-                <span class="icon-w"><i class="bi bi-bar-chart-fill"></i></span>
-                Dashboard Phase 1
+                <span class="icon-w admin-section-icon"><i class="bi bi-bar-chart-fill"></i></span>
+                <span data-ui-en="Accuracy tracking">Theo dõi độ chính xác</span>
             </h1>
-            <p class="dash-subtitle">Theo dõi sự trưởng thành của mô hình AI theo thời gian</p>
+            <p class="dash-subtitle" data-ui-en="How each model version performs over time">Kết quả của từng phiên bản mô hình theo thời gian</p>
         </div>
-        <a href="@Url.Action("MLModels", "Admin")" class="btn-back">
-            <i class="bi bi-arrow-left"></i> <span data-ui-en="Back">Quay lại</span>
-        </a>
     </div>
 
     <div class="row g-4">
@@ -76,7 +74,7 @@
             <div class="d-card">
                 <div class="d-card-header">
                     <i class="bi bi-pie-chart hico hico-green"></i>
-                    Dataset Composition
+                    <span data-ui-en="Training data sources">Nguồn dữ liệu huấn luyện</span>
                 </div>
                 <div class="d-card-body">
                     <div style="height: 280px; position: relative;">
@@ -84,13 +82,13 @@
                     </div>
                     <div class="legend">
                         <div class="legend-item">
-                            <div class="legend-dot" style="background:#2ea84c;"></div> RealRepair
+                            <div class="legend-dot" style="background:#2ea84c;"></div> <span data-ui-en="Real repairs">Sửa chữa thật</span>
                         </div>
                         <div class="legend-item">
-                            <div class="legend-dot" style="background:#d4933a;"></div> UserHistory
+                            <div class="legend-dot" style="background:#d4933a;"></div> <span data-ui-en="Cases in this system">Ca của hệ thống</span>
                         </div>
                         <div class="legend-item">
-                            <div class="legend-dot" style="background:#3d8ef0;"></div> Synthetic
+                            <div class="legend-dot" style="background:#3d8ef0;"></div> <span data-ui-en="Synthetic data">Dữ liệu tổng hợp</span>
                         </div>
                     </div>
                 </div>
@@ -102,7 +100,7 @@
             <div class="d-card">
                 <div class="d-card-header">
                     <i class="bi bi-chart-area hico hico-blue"></i>
-                    Accuracy Trends — Rule Engine vs AI Model
+                    <span data-ui-en="Accuracy: AI vs symptom rules">Độ chính xác: AI so với luật triệu chứng</span>
                 </div>
                 <div class="d-card-body">
                     <div style="height: 280px; position: relative;">
@@ -117,8 +115,8 @@
             <div class="d-card">
                 <div class="d-card-header">
                     <i class="bi bi-sort-down hico hico-red"></i>
-                    LogLoss Trend — Model Confidence Over Time
-                    <span style="margin-left:auto;font-size:11px;color:var(--text-dim);font-weight:400;">Giá trị càng thấp càng tốt</span>
+                    <span data-ui-en="Prediction error (LogLoss)">Mức sai lệch dự đoán (LogLoss)</span>
+                    <span style="margin-left:auto;font-size:11px;color:var(--text-muted);font-weight:400;" data-ui-en="Lower is better">Càng thấp càng tốt</span>
                 </div>
                 <div class="d-card-body">
                     <div style="height: 220px; position: relative;">
@@ -142,17 +140,20 @@
             var synth     = @composition.Synthetic;
             var userHist  = @composition.UserHistory;
 
-            var gridColor  = 'rgba(255,255,255,.06)';
-            var tickColor  = '#4d6070';
+            // Chữ và lưới lấy theo giao diện sáng/tối đang dùng
+            var mau = ten => getComputedStyle(document.body).getPropertyValue(ten).trim();
+            var gridColor  = () => mau('--border-light');
+            var tickColor  = () => mau('--text-muted');
+            new MutationObserver(() => Object.values(Chart.instances).forEach(c => c.update('none'))).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 
             Chart.defaults.color = tickColor;
-            Chart.defaults.font.family = "'Space Grotesk', sans-serif";
+            Chart.defaults.font.family = "'Be Vietnam Pro', sans-serif";
 
             // 1. Doughnut
-            new Chart(document.getElementById("compositionChart"), {
+            var nguon = new Chart(document.getElementById("compositionChart"), {
                 type: 'doughnut',
                 data: {
-                    labels: ["RealRepair", "UserHistory", "Synthetic"],
+                    labels: ["Sửa chữa thật", "Ca của hệ thống", "Dữ liệu tổng hợp"].map(window.uiText),
                     datasets: [{
                         data: [real, userHist, synth],
                         backgroundColor: ['#2ea84c', '#d4933a', '#3d8ef0'],
@@ -179,13 +180,13 @@
             });
 
             // 2. Accuracy
-            new Chart(document.getElementById("accuracyChart"), {
+            var chinhXac = new Chart(document.getElementById("accuracyChart"), {
                 type: 'line',
                 data: {
                     labels: labels,
                     datasets: [
                         {
-                            label: "AI Accuracy",
+                            label: window.uiText("AI"),
                             tension: 0.4,
                             backgroundColor: "rgba(46,168,76,.08)",
                             borderColor: "#2ea84c",
@@ -199,7 +200,7 @@
                             data: aiAcc,
                         },
                         {
-                            label: "Rule Accuracy",
+                            label: window.uiText("Luật triệu chứng"),
                             tension: 0.4,
                             backgroundColor: "rgba(61,142,240,.08)",
                             borderColor: "#3d8ef0",
@@ -220,7 +221,7 @@
                     plugins: {
                         legend: {
                             position: 'top', align: 'end',
-                            labels: { boxWidth: 12, boxHeight: 12, borderRadius: 3, useBorderRadius: true, padding: 16, color: '#8fb3cc' }
+                            labels: { boxWidth: 12, boxHeight: 12, borderRadius: 3, useBorderRadius: true, padding: 16, color: tickColor }
                         },
                         tooltip: {
                             backgroundColor: '#1c2d40', borderColor: '#254560', borderWidth: 1,
@@ -269,6 +270,11 @@
                         y: { min: 0, grid: { color: gridColor }, ticks: { color: tickColor } }
                     }
                 }
+            });
+            window.addEventListener('sitelanguagechange', () => {
+                nguon.data.labels = ["Sửa chữa thật", "Ca của hệ thống", "Dữ liệu tổng hợp"].map(window.uiText);
+                chinhXac.data.datasets[1].label = window.uiText("Luật triệu chứng");
+                nguon.update('none'); chinhXac.update('none');
             });
         });
     </script>
