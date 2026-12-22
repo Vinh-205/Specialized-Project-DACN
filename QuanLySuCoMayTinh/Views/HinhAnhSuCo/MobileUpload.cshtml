@@ -1,34 +1,39 @@
 @{
     Layout = null; // Trang độc lập — không dùng _Layout
-    int maPhieu = ViewBag.MaPhieu;
-    string tenThietBi = ViewBag.TenThietBi;
-    string tenKhachHang = ViewBag.TenKhachHang;
+    bool hetHan = ViewBag.LienKetHetHan == true;
+    int maPhieu = ViewBag.MaPhieu as int? ?? 0;
+    var tenThietBi = ViewBag.TenThietBi as string;
 }
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+    <link rel="icon" type="image/png" sizes="16x16" href="~/images/helpdesk-cat-16.png" asp-append-version="true" />
+    <link rel="icon" type="image/png" sizes="32x32" href="~/images/helpdesk-cat-32.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-language.css" asp-append-version="true" />
+    <script defer src="~/js/ui-en.js" asp-append-version="true"></script>
+    <script defer src="~/js/site-language.js" asp-append-version="true"></script>
     <partial name="_SystemIcons" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <meta name="theme-color" content="#0d0d1a" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>📸 Upload ảnh · #HD-@maPhieu.ToString("D4")</title>
+    <title>@(hetHan ? "Liên kết đã hết hạn" : $"📸 Upload ảnh · #HD-{maPhieu:D4}")</title>
     <!-- KHÔNG dùng Google Fonts bên ngoài — tránh trắng trang khi mạng LAN -->
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
-            --purple: #a855f7;
-            --purple-d: #7c3aed;
-            --purple-glow: rgba(168,85,247,0.3);
+            --purple: #5d92ab;
+            --purple-d: #24576e;
+
             --bg: #0d0d1a;
             --surface: #13131f;
             --border: rgba(255,255,255,0.08);
             --text: #ffffff;
             --text2: rgba(255,255,255,0.65);
-            --text3: rgba(255,255,255,0.35);
-            --green: #22c55e;
+            --text3: rgba(255,255,255,0.62);
+            --green: #70a892;
             --red: #ef4444;
             --radius: 16px;
         }
@@ -49,8 +54,8 @@
             position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.2;
             animation: drift 12s ease-in-out infinite alternate;
         }
-        .blob1 { width: 280px; height: 280px; background: var(--purple); top: -80px; left: -60px; animation-delay: 0s; }
-        .blob2 { width: 200px; height: 200px; background: #3b82f6; bottom: -60px; right: -40px; animation-delay: -4s; }
+        .blob1 { width: 280px; height: 280px; background: #466276; top: -80px; left: -60px; animation-delay: 0s; }
+        .blob2 { width: 200px; height: 200px; background: #466276; bottom: -60px; right: -40px; animation-delay: -4s; }
         @@keyframes drift { to { transform: translate(30px, 20px) scale(1.1); } }
 
         /* --- Main layout --- */
@@ -63,10 +68,10 @@
         }
         .header-icon {
             width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
-            background: linear-gradient(135deg, var(--purple), var(--purple-d));
+            background: var(--purple-d);
             display: flex; align-items: center; justify-content: center;
             font-size: 22px;
-            box-shadow: 0 6px 20px var(--purple-glow);
+            box-shadow: none;
         }
         .header-title { font-size: 18px; font-weight: 800; }
         .header-sub { font-size: 12.5px; color: var(--text3); margin-top: 2px; }
@@ -95,14 +100,13 @@
             display: flex; align-items: center; gap: 12px;
         }
         .ticket-badge {
-            background: linear-gradient(135deg, var(--purple), var(--purple-d));
+            background: var(--purple-d);
             border-radius: 8px; padding: 6px 10px;
             font-size: 13px; font-weight: 800; white-space: nowrap;
             color: #fff;
         }
         .ticket-info { flex: 1; min-width: 0; }
         .ticket-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .ticket-customer { font-size: 12px; color: var(--text3); margin-top: 2px; }
 
         /* Uploaded count badge */
         .count-badge {
@@ -110,7 +114,7 @@
             background: rgba(34,197,94,0.12);
             border: 1px solid rgba(34,197,94,0.25);
             border-radius: 8px; padding: 4px 10px;
-            font-size: 12px; font-weight: 600; color: #4ade80;
+            font-size: 12px; font-weight: 600; color: #8ab7a4;
         }
 
         /* --- Upload zone --- */
@@ -139,11 +143,11 @@
         .btn-primary {
             display: flex; align-items: center; justify-content: center; gap: 10px;
             width: 100%; padding: 16px;
-            background: linear-gradient(135deg, var(--purple), var(--purple-d));
+            background: var(--purple-d);
             border: none; border-radius: 12px;
             color: #fff; font-size: 15px; font-weight: 700;
             cursor: pointer; margin-top: 12px;
-            box-shadow: 0 6px 22px var(--purple-glow);
+            box-shadow: none;
             transition: all 0.2s;
             font-family: inherit;
             -webkit-appearance: none;
@@ -205,11 +209,11 @@
         .btn-submit {
             display: flex; align-items: center; justify-content: center; gap: 8px;
             width: 100%; padding: 16px;
-            background: linear-gradient(135deg, var(--green), #16a34a);
+            background: #28624f;
             border: none; border-radius: 12px;
             color: #fff; font-size: 15px; font-weight: 700;
             cursor: pointer; margin-top: 14px;
-            box-shadow: 0 6px 22px rgba(34,197,94,0.35);
+            box-shadow: none;
             transition: all 0.2s;
             font-family: inherit;
             -webkit-appearance: none;
@@ -247,11 +251,20 @@
     </style>
 </head>
 <body>
+<div class="site-language-control" style="position:fixed;top:12px;right:12px;z-index:1000;"><partial name="_SiteLanguage" /></div><style>@@media print { .site-language-control { display:none; } }</style>
 <div class="bg-blobs">
     <div class="blob blob1"></div>
     <div class="blob blob2"></div>
 </div>
 
+@if (hetHan)
+{
+    <main class="app" style="justify-content:center; padding:24px;">
+        <p role="alert" style="max-width:420px; margin:0 auto; text-align:center; font-size:16px; line-height:1.6;" data-ui-en="This link is invalid or has expired. Open the QR code again from the ticket details.">Liên kết đã hết hạn hoặc không hợp lệ. Hãy mở lại mã QR từ chi tiết phiếu.</p>
+    </main>
+}
+else
+{
 <div class="app">
     <!-- HEADER -->
     <div class="app-header">
@@ -272,7 +285,6 @@
         <div class="ticket-badge">#HD-@maPhieu.ToString("D4")</div>
         <div class="ticket-info">
             <div class="ticket-name">@tenThietBi</div>
-            <div class="ticket-customer">KH: @tenKhachHang</div>
         </div>
         <div id="uploadedCount" class="count-badge" style="display:none;">
             <span>✅</span> <span id="countNum">0</span> ảnh
@@ -300,7 +312,7 @@
         <div id="previewSection">
             <div class="preview-wrap">
                 <img id="previewImg" src="" alt="Preview" />
-                <button class="preview-remove" onclick="clearFile()">✕</button>
+                <button class="preview-remove" aria-label="Bỏ ảnh đã chọn" data-en-aria-label="Remove selected photo" onclick="clearFile()">✕</button>
             </div>
             <div class="input-wrap">
                 <label class="input-label" for="captionInput">Ghi chú ảnh (tuỳ chọn)</label>
@@ -333,6 +345,7 @@
 <script>
     // Lấy origin hiện tại để build URL upload — hoạt động cả HTTP lẫn HTTPS, cả localhost lẫn LAN IP
     const PHIEU_ID = @maPhieu;
+    const MA_TAI_ANH = @Json.Serialize(ViewBag.Ma as string ?? "");
     const UPLOAD_URL = window.location.origin + '/HinhAnhSuCo/MobileUploadPost';
 
     let selectedFile = null;
@@ -419,6 +432,7 @@
 
         const fd = new FormData();
         fd.append('MaPhieu', PHIEU_ID);
+        fd.append('ma', MA_TAI_ANH);
         fd.append('AnhFile', selectedFile);
         fd.append('MoTa', document.getElementById('captionInput').value.trim());
 
@@ -473,5 +487,6 @@
         setTimeout(() => { toast.className = success ? 'success' : 'error'; }, 4000);
     }
 </script>
+}
 </body>
 </html>

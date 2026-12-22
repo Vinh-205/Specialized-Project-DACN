@@ -1,7 +1,9 @@
+using System.Text.RegularExpressions;
+
 namespace QuanLySuCoMayTinh.Services
 {
     public sealed record NhomLoiDuDoan(string Ma, string Ten, float XacSuat);
-    public sealed record LoiXepHang(int MaLoi, double Diem, int SoTrieuChungKhop, double DoTuongDongNhom, double XacSuatTrucTiep = 0, string TenLoi = "");
+    public sealed record LoiXepHang(int MaLoi, double Diem, int SoTrieuChungKhop, double DoTuongDongNhom, double XacSuatTrucTiep = 0, string TenLoi = "", bool KhopMaDung = false);
 
     /// <summary>
     /// Chẩn đoán có lõi HỌC MÁY: (1) dự đoán nhóm lỗi chi tiết (30 nhóm) từ mô tả tự do (bộ phân loại học trên câu hỏi thật tiếng Anh + tự huấn luyện bằng mô tả sửa chữa thật và câu hỏi tiếng Việt, chuyển sang tiếng Việt qua bộ mã hóa đa ngôn ngữ);
@@ -10,6 +12,10 @@ namespace QuanLySuCoMayTinh.Services
     /// </summary>
     public sealed class ChanDoanAIService
     {
+        private static readonly Regex MaDung = new(@"(?<![\w])0x[0-9a-f]{8}(?![\w])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        public static bool CoMaDung(string moTa) => MaDung.IsMatch(moTa);
+
         public const double TrongSoNhom = 2.0;
         private readonly SongNguClassifier _sn;
         private readonly Dictionary<string, float[]?> _cacheLoi = new();
@@ -28,7 +34,7 @@ namespace QuanLySuCoMayTinh.Services
         /// </summary>
         public (string Muc, double? XacSuat) DoTinCay(IReadOnlyList<LoiXepHang> xh, string? moTa, int soTrieuChungChon)
         {
-            if (xh.Count < 2) return ("Thấp", null);
+            if (xh.Count < 2 || xh[0].KhopMaDung) return ("Thấp", null);
             var d = _truc?.DuDoan(moTa); double bien = xh[0].Diem - xh[1].Diem;
             if (d == null || d.Count < 2 || _truc == null) return (MucTinCay(bien, false), null);
             var sap = d.OrderByDescending(kv => kv.Value).ToList(); bool dongY = string.Equals(sap[0].Key, xh[0].TenLoi.Trim(), StringComparison.OrdinalIgnoreCase);
@@ -65,14 +71,21 @@ namespace QuanLySuCoMayTinh.Services
         {
             var chon = new HashSet<int>(trieuChungDaChon); var p = SanSang ? _sn.PhanBoNhomLoi(moTa) : null; var kq = new List<LoiXepHang>();
             var truc = _truc?.DuDoan(moTa);
+            var maDungQuanSat = MaDung.Matches(moTa ?? "").Select(m => m.Value)
+                .Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
+
             foreach (var (ma, ten) in tenLoi)
             {
                 int khop = trieuChungCuaLoi.TryGetValue(ma, out var tc) ? tc.Count(chon.Contains) : 0; double cos = 0;
                 if (p != null) { var q = PhanBoLoi(ten); if (q != null) cos = Cosine(p, q); }
                 double pt = truc != null && truc.TryGetValue(ten.Trim(), out var pv) ? pv : 0;
-                kq.Add(new LoiXepHang(ma, khop + TrongSoNhom * cos + TrongSoTrucTiep * pt, khop, cos, pt, ten));
+                bool khopMaDung = khop > 0 && maDungQuanSat.Length == 1 &&
+                    MaDung.Matches(ten).Any(m => string.Equals(m.Value, maDungQuanSat[0], StringComparison.OrdinalIgnoreCase));
+                kq.Add(new LoiXepHang(ma, khop + TrongSoNhom * cos + TrongSoTrucTiep * pt, khop, cos, pt, ten, khopMaDung));
             }
-            return kq.OrderByDescending(x => x.Diem).ThenBy(x => x.MaLoi).ToList();
+            bool coMotMaLoiKhop = kq.Count(x => x.KhopMaDung) == 1;
+            return kq.Select(x => coMotMaLoiKhop ? x : x with { KhopMaDung = false })
+                .OrderByDescending(x => x.KhopMaDung).ThenByDescending(x => x.Diem).ThenBy(x => x.MaLoi).ToList();
         }
 
         private static double Cosine(float[] a, float[] b)

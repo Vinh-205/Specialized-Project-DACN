@@ -135,32 +135,5 @@ namespace QuanLySuCoMayTinh.Controllers
             TempData["SuccessMsg"] = $"Đã nhập thêm {soLuongNhap} cái \"{linhKien.TenLK}\". Tồn kho hiện tại: {linhKien.SoLuongTon}.";
             return RedirectToAction(nameof(Index));
         }
-
-            // GET: /LinhKien/FixTonKhoLichSu
-            // CÔNG CỤ ẨN: Chạy URL này trên trình duyệt ĐÚNG 1 LẦN DUY NHẤT để 
-            // cập nhật lại chính xác số lượng tiêu hao từ dữ liệu cũ
-            [HttpGet]
-            [Authorize(Roles = "Admin KTV,Admin")]
-            public async Task<IActionResult> FixTonKhoLichSu()
-            {
-                var daXuat = await _context.SuDungLinhKiens
-                    .GroupBy(s => s.MaLK)
-                    .Select(g => new { MaLK = g.Key, TongSuDung = g.Sum(x => x.SoLuong) })
-                    .ToListAsync();
-
-                foreach (var item in daXuat)
-                {
-                    var lk = await _context.LinhKiens.FindAsync(item.MaLK);
-                    if (lk != null)
-                    {
-                        lk.SoLuongTon -= item.TongSuDung;
-                        if (lk.SoLuongTon < 0) lk.SoLuongTon = 0;
-                    }
-                }
-                await _context.SaveChangesAsync();
-
-                TempData["SuccessMsg"] = "✅ Đã đồng bộ và cập nhật chính xác số lượng linh kiện tiêu hao từ trước đến giờ!";
-                return RedirectToAction(nameof(Index));
-            }
     }
 }

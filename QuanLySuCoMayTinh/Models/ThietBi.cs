@@ -18,11 +18,6 @@ namespace QuanLySuCoMayTinh.Models
         [StringLength(500)]
         public string? NgoaiQuan { get; set; }
 
-        [Required]
-        public int MaKH { get; set; }
-
-        [ForeignKey("MaKH")]
-        public virtual KhachHang? KhachHang { get; set; }
 
         public virtual ICollection<PhieuTiepNhan> PhieuTiepNhans { get; set; } = new List<PhieuTiepNhan>();
     }

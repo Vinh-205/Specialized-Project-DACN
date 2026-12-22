@@ -2,6 +2,9 @@
 
 @{
     ViewData["Title"] = "Lập phiếu tiếp nhận";
+    // Điền lại dữ liệu đã nhập khi máy chủ trả lại form lỗi
+    string Nhap(string ten) => Context.Request.HasFormContentType ? Context.Request.Form[ten].ToString() : "";
+    var uuTien = Nhap("mucDoUuTien");
 }
 
 <style>
@@ -63,7 +66,7 @@
     }
     .suggestion-pill.cpu:hover {
         background: rgba(56, 189, 248, 0.12);
-        border-color: #38bdf8;
+        border-color: #517d90;
         color:var(--c-info) !important;
         box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
     }
@@ -74,7 +77,7 @@
     }
     .suggestion-pill.ram:hover {
         background: rgba(34, 197, 94, 0.12);
-        border-color: #22c55e;
+        border-color: #397862;
         color:var(--c-ok) !important;
         box-shadow: 0 0 10px rgba(34, 197, 94, 0.25);
     }
@@ -117,7 +120,7 @@
     }
     .suggestion-pill.ap-body:hover {
         background: rgba(16, 185, 129, 0.12);
-        border-color: #10b981;
+        border-color: #397862;
         color:var(--c-ok) !important;
         box-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
     }
@@ -143,29 +146,29 @@
     }
     
     /* Active pill styles */
-    .suggestion-pill.active-pill.cpu { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color:var(--c-info) !important; box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
-    .suggestion-pill.active-pill.ram { background: rgba(34, 197, 94, 0.15); border-color: #22c55e; color:var(--c-ok) !important; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3); }
+    .suggestion-pill.active-pill.cpu { background: rgba(56, 189, 248, 0.15); border-color: #517d90; color:var(--c-info) !important; box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); }
+    .suggestion-pill.active-pill.ram { background: rgba(34, 197, 94, 0.15); border-color: #397862; color:var(--c-ok) !important; box-shadow: 0 0 10px rgba(34, 197, 94, 0.3); }
     .suggestion-pill.active-pill.gpu { background: rgba(234, 179, 8, 0.15); border-color: #eab308; color:var(--c-warn) !important; box-shadow: 0 0 10px rgba(234, 179, 8, 0.3); }
     .suggestion-pill.active-pill.card-gpu { background: rgba(168, 85, 247, 0.15); border-color:var(--primary); color:var(--primary) !important; box-shadow: 0 0 10px rgba(168, 85, 247, 0.3); }
     
     .suggestion-pill.active-pill.ap-screen { background: rgba(6, 182, 212, 0.15); border-color: #06b6d4; color: #06b6d4 !important; box-shadow: 0 0 10px rgba(6, 182, 212, 0.3); }
-    .suggestion-pill.active-pill.ap-body { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color:var(--c-ok) !important; box-shadow: 0 0 10px rgba(16, 185, 129, 0.3); }
+    .suggestion-pill.active-pill.ap-body { background: rgba(16, 185, 129, 0.15); border-color: #397862; color:var(--c-ok) !important; box-shadow: 0 0 10px rgba(16, 185, 129, 0.3); }
     .suggestion-pill.active-pill.ap-keyboard { background: rgba(245, 158, 11, 0.15); border-color: #f59e0b; color:var(--c-warn) !important; box-shadow: 0 0 10px rgba(245, 158, 11, 0.3); }
     .suggestion-pill.active-pill.ap-other { background: rgba(59, 130, 246, 0.15); border-color: #3b82f6; color: #3b82f6 !important; box-shadow: 0 0 10px rgba(59, 130, 246, 0.3); }
 </style>
 
 <div class="helpdesk-breadcrumb">
     <span>Quản lý</span><span class="sep">›</span>
-    <a href="@Url.Action("Index", "PhieuTiepNhan")" style="color:var(--text3);text-decoration:none">Tiếp nhận sự cố</a>
+    <a href="@Url.Action("Index", "PhieuTiepNhan")" style="color:var(--text3);text-decoration:none" data-ui-en="Incident intake">Tiếp nhận sự cố</a>
     <span class="sep">›</span><span class="cur">Lập phiếu mới</span>
 </div>
 
 <div class="helpdesk-page-header">
     <div>
-        <div class="page-title">Lập phiếu tiếp nhận mới</div>
+        <h1 class="page-title">Lập phiếu tiếp nhận mới</h1>
         <div class="page-subtitle">Nhập thông tin khách hàng và thiết bị để bắt đầu chẩn đoán</div>
     </div>
-    <a asp-action="Index" asp-controller="PhieuTiepNhan" class="hd-btn hd-btn-outline hd-btn-sm" style="text-decoration:none">
+    <a asp-action="Index" asp-controller="PhieuTiepNhan" class="hd-btn hd-btn-outline hd-btn-sm" style="text-decoration:none" data-ui-en="Back">
         Quay lại
     </a>
 </div>
@@ -175,27 +178,27 @@
         <form asp-action="Create" method="post">
             @if (!ViewData.ModelState.IsValid)
             {
-                <div class="alert alert-danger" style="border-radius: 8px; font-size: 13px;">
-                    @Html.ValidationSummary(true, "")
+                <div class="alert alert-danger" role="alert" style="border-radius: 8px; font-size: 13px;">
+                    @Html.ValidationSummary(false, "")
                 </div>
             }
 
-            <h6 class="fw-bold mb-3 border-bottom pb-2" style="color:var(--text);border-color:var(--border)!important;">Thông tin khách hàng</h6>
+            <h6 class="fw-bold mb-3 border-bottom pb-2" style="color:var(--text);border-color:var(--border)!important;" data-ui-en="Customer information">Thông tin khách hàng</h6>
             <div class="row mb-4">
                 <div class="col-md-6">
-                    <label class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);">Số điện thoại <span class="text-danger">*</span></label>
-                    <input type="text" name="soDienThoai" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" placeholder="Ví dụ: 0901234567" required />
+                    <label for="soDienThoai" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);">Số điện thoại <span class="text-danger">*</span></label>
+                    <input type="tel" id="soDienThoai" name="soDienThoai" value="@Nhap("soDienThoai")" inputmode="tel" autocomplete="off" maxlength="15" pattern="(\+84|0)[0-9]{8,10}" title="Bắt đầu bằng 0 hoặc +84, sau đó là 8 đến 10 chữ số" data-en-title="Start with 0 or +84, followed by 8 to 10 digits" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" placeholder="Ví dụ: 0901234567" required />
                 </div>
                 <div class="col-md-6 mt-3 mt-md-0">
-                    <label class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);">Họ và tên <span class="text-danger">*</span></label>
-                    <input type="text" name="tenKhachHang" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" placeholder="Ví dụ: Nguyễn Văn A" required />
+                    <label for="tenKhachHang" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);">Họ và tên <span class="text-danger">*</span></label>
+                    <input type="text" id="tenKhachHang" name="tenKhachHang" value="@Nhap("tenKhachHang")" maxlength="100" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" placeholder="Ví dụ: Nguyễn Văn A" required />
                 </div>
             </div>
 
-            <h6 class="fw-bold mb-3 border-bottom pb-2" style="color:var(--text);border-color:var(--border)!important;">Thông tin thiết bị</h6>
+            <h6 class="fw-bold mb-3 border-bottom pb-2" style="color:var(--text);border-color:var(--border)!important;" data-ui-en="Device information">Thông tin thiết bị</h6>
             <div class="mb-4">
-                <label class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);">Tên / Dòng máy <span class="text-danger">*</span></label>
-                <input type="text" name="tenThietBi" list="deviceSuggestions" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" placeholder="Nhập tên hoặc chọn từ gợi ý (VD: Dell Inspiron 15, PC Gaming...)" required autocomplete="off" />
+                <label for="tenThietBi" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);">Tên / Dòng máy <span class="text-danger">*</span></label>
+                <input type="text" id="tenThietBi" name="tenThietBi" value="@Nhap("tenThietBi")" maxlength="100" list="deviceSuggestions" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" placeholder="Nhập tên hoặc chọn từ gợi ý (VD: Dell Inspiron 15, PC Gaming...)" required autocomplete="off" />
                 <datalist id="deviceSuggestions">
                     <option value="Dell Inspiron 15"></option>
                     <option value="Asus TUF Gaming F15"></option>
@@ -214,12 +217,12 @@
             <div class="row mb-4">
                 <div class="col-md-6">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label class="form-label fw-bold mb-0" style="font-size: 13.5px; color: var(--text2);">Cấu hình thiết bị</label>
+                        <label for="cauHinh" class="form-label fw-bold mb-0" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Device specifications">Cấu hình thiết bị</label>
                         <button type="button" class="btn btn-xs btn-link p-0 text-decoration-none" style="font-size: 12px; color: var(--c-info);" onclick="togglePanel(event, 'configPanel')">
                             <i class="bi bi-chevron-up" id="configPanelIcon"></i> <span id="configPanelText">Ẩn gợi ý</span>
                         </button>
                     </div>
-                    <textarea name="cauHinh" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" rows="4" placeholder="VD: CPU i5-12400, RAM 16GB, SSD 512GB, GPU RTX 3060..."></textarea>
+                    <textarea id="cauHinh" name="cauHinh" maxlength="255" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" rows="4" placeholder="VD: CPU i5-12400, RAM 16GB, SSD 512GB, GPU RTX 3060...">@Nhap("cauHinh")</textarea>
                     
                     <div id="configPanel" class="suggestion-panel show">
                         <div style="font-size: 12px; color: var(--text3); font-weight: 600; margin-bottom: 8px;">
@@ -267,12 +270,12 @@
                 </div>
                 <div class="col-md-6 mt-3 mt-md-0">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label class="form-label fw-bold mb-0" style="font-size: 13.5px; color: var(--text2);">Tình trạng ngoại quan</label>
+                        <label for="ngoaiQuan" class="form-label fw-bold mb-0" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Physical condition">Tình trạng ngoại quan</label>
                         <button type="button" class="btn btn-xs btn-link p-0 text-decoration-none" style="font-size: 12px; color: var(--c-info);" onclick="togglePanel(event, 'appearancePanel')">
                             <i class="bi bi-chevron-up" id="appearancePanelIcon"></i> <span id="appearancePanelText">Ẩn gợi ý</span>
                         </button>
                     </div>
-                    <textarea name="ngoaiQuan" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" rows="4" placeholder="VD: Vỏ máy nguyên vẹn, không trầy xước. Màn hình sáng đều. Bàn phím có 2 phím liệt..."></textarea>
+                    <textarea id="ngoaiQuan" name="ngoaiQuan" maxlength="500" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" rows="4" placeholder="VD: Vỏ máy nguyên vẹn, không trầy xước. Màn hình sáng đều. Bàn phím có 2 phím liệt...">@Nhap("ngoaiQuan")</textarea>
                     
                     <div id="appearancePanel" class="suggestion-panel show">
                         <div style="font-size: 12px; color: var(--text3); font-weight: 600; margin-bottom: 8px;">
@@ -321,6 +324,29 @@
                 </div>
             </div>
 
+            <h6 class="fw-bold mb-3 border-bottom pb-2" style="color:var(--text);border-color:var(--border)!important;" data-ui-en="Incident details">Thông tin sự cố</h6>
+            <div class="mb-3">
+                <label for="moTaSuCo" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Initial issue description">Mô tả sự cố ban đầu</label>
+                <textarea id="moTaSuCo" name="moTaSuCo" class="form-control" rows="3" maxlength="4000">@Nhap("moTaSuCo")</textarea>
+            </div>
+            <div id="goiYYeuCau" class="mb-3 small" role="status" style="display:none; color: var(--text-muted);"></div>
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <label for="phanLoaiYeuCau" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Request category">Phân loại yêu cầu</label>
+                    <input id="phanLoaiYeuCau" name="phanLoaiYeuCau" value="@Nhap("phanLoaiYeuCau")" class="form-control" maxlength="100" />
+                </div>
+                <div class="col-md-6 mt-3 mt-md-0">
+                    <label for="mucDoUuTien" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Technician-selected priority">Mức độ ưu tiên do KTV chọn</label>
+                    <select id="mucDoUuTien" name="mucDoUuTien" class="form-select">
+                        <option value="" data-ui-en="Not selected">Chưa chọn</option>
+                        @foreach (var muc in QuanLySuCoMayTinh.Services.YeuCauSuggester.MucDos)
+                        {
+                            <option value="@muc" selected="@(uuTien == muc)" data-ui-en="@(muc switch { "Cao" => "High", "Trung bình" => "Medium", "Thấp" => "Low", _ => muc })">@muc</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
             <div class="alert mt-4" style="font-size: 13px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.3); background-color: rgba(56,189,248,0.1); color:var(--c-info);">
                 <i class="bi bi-info-circle me-1"></i> Trạng thái, Người tiếp nhận và Thời gian nhận sẽ được hệ thống ghi nhận tự động.
             </div>
@@ -331,11 +357,7 @@
                     <i class="bi bi-robot me-1"></i> Chẩn đoán
                 </button>
             </div>
-        <div class="mb-3"><label>Mô tả sự cố ban đầu</label><textarea name="moTaSuCo" class="form-control" maxlength="4000"></textarea></div>
-<div id="goiYYeuCau" class="mb-3 small" style="display:none; color: var(--text-muted);"></div>
-<div class="mb-3"><label>Phân loại yêu cầu</label><input name="phanLoaiYeuCau" class="form-control" maxlength="100" /></div>
-<div class="mb-3"><label>Mức độ ưu tiên do KTV chọn</label><input name="mucDoUuTien" class="form-control" maxlength="30" /></div>
-</form>
+        </form>
     </div>
 </div>
 

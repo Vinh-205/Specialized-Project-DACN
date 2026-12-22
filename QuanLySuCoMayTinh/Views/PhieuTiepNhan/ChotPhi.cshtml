@@ -3,6 +3,9 @@
 @{
     ViewData["Title"] = "Chốt phí và Bàn giao máy";
     decimal tongLinhKien = ViewBag.TongLinhKien ?? 0m;
+    // Giá trị đã nhập khi máy chủ trả lại form lỗi
+    var tenCongViec = Convert.ToString((object?)ViewBag.TenCongViec);
+    var tienCong = Convert.ToString((object?)ViewBag.TienCong, System.Globalization.CultureInfo.InvariantCulture);
 }
 
 <style>
@@ -19,15 +22,15 @@
 }
 .cp-hero::before {
     content: ''; position: absolute; inset: 0;
-    background: radial-gradient(circle at 0% 50%, rgba(34,197,94,0.1) 0%, transparent 60%);
+    background: none;
     pointer-events: none;
 }
 .cp-hero-icon {
     width: 52px; height: 52px; border-radius: 12px; flex-shrink: 0;
-    background: linear-gradient(135deg, #22c55e, #10b981);
+    background: var(--hd-brand, #006e9b);
     display: flex; align-items: center; justify-content: center;
     font-size: 24px;
-    box-shadow: 0 6px 20px rgba(34,197,94,0.35);
+    box-shadow: none;
 }
 .cp-hero-title { font-size: 20px; font-weight: 700; }
 .cp-hero-sub { font-size: 13px; color:var(--text-muted); margin-top: 2px; }
@@ -118,7 +121,7 @@
 .cp-input::placeholder { color:var(--text-light); }
 .cp-input:focus { border-color: rgba(56,189,248,0.5); background:var(--surface2); }
 .cp-input.money { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color:var(--c-info); }
-.cp-input.money:focus { border-color: rgba(56,189,248,0.6); box-shadow: 0 0 0 3px rgba(56,189,248,0.15); }
+.cp-input.money:focus { border-color: rgba(56,189,248,0.6); box-shadow: none; }
 
 /* Action buttons */
 .cp-actions {
@@ -136,13 +139,13 @@
 .cp-btn-cancel:hover { background:var(--surface2); color:var(--text); }
 .cp-btn-submit {
     padding: 10px 24px; border-radius: 8px; font-size: 14px; font-weight: 700;
-    background: linear-gradient(135deg, #22c55e, #10b981);
+    background: var(--hd-brand, #006e9b);
     border: none; color: #fff; cursor: pointer;
     display: inline-flex; align-items: center; gap: 7px;
-    box-shadow: 0 4px 16px rgba(34,197,94,0.35);
+    box-shadow: none;
     transition: all 0.2s;
 }
-.cp-btn-submit:hover { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(34,197,94,0.5); }
+.cp-btn-submit:hover { transform: translateY(-2px); box-shadow: none; }
 
 /* Live total indicator */
 #liveTotalBox {
@@ -158,10 +161,10 @@
 
 <div class="helpdesk-breadcrumb">
     <span>Quản lý</span><span class="sep">›</span>
-    <a href="@Url.Action("Index", "PhieuTiepNhan")" style="color:var(--text3);text-decoration:none">Tiếp nhận sự cố</a>
+    <a href="@Url.Action("Index", "PhieuTiepNhan")" style="color:var(--text3);text-decoration:none" data-ui-en="Incident intake">Tiếp nhận sự cố</a>
     <span class="sep">›</span>
     <a href="@Url.Action("Details", "PhieuTiepNhan", new { id = Model.MaPhieu })" style="color:var(--text3);text-decoration:none">Chi tiết #HD-@Model.MaPhieu.ToString("D4")</a>
-    <span class="sep">›</span><span class="cur">Chốt phí</span>
+    <span class="sep">›</span><span class="cur" data-ui-en="Finalize charges">Chốt phí</span>
 </div>
 
 <div class="cp-page">
@@ -170,11 +173,11 @@
     <div class="cp-hero">
         <div class="cp-hero-icon"><i class="bi bi-cash-coin"></i></div>
         <div>
-            <div class="cp-hero-title">Chốt phí và Bàn giao máy</div>
+            <h1 class="cp-hero-title">Chốt phí và Bàn giao máy</h1>
             <div class="cp-hero-sub">
                 Phiếu #HD-@Model.MaPhieu.ToString("D4")
-                &nbsp;·&nbsp; Khách hàng: <strong>@Model.ThietBi?.KhachHang?.HoTen</strong>
-                &nbsp;·&nbsp; Thiết bị: <strong>@Model.ThietBi?.TenTB</strong>
+                &nbsp;·&nbsp; <span>Khách hàng:</span> <strong translate="no">@Model.KhachHang?.HoTen</strong>
+                &nbsp;·&nbsp; <span>Thiết bị:</span> <strong translate="no">@Model.ThietBi?.TenTB</strong>
             </div>
         </div>
     </div>
@@ -182,6 +185,10 @@
     <form asp-action="ChotPhi" method="post" id="chotPhiForm">
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="MaPhieu" />
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+        }
 
         <!-- BẢNG LINH KIỆN ĐÃ XUẤT KHO (readonly) -->
         <div class="cp-card">
@@ -193,11 +200,12 @@
             <div class="cp-card-body">
                 @if (Model.ChiTietSuaChuas != null && Model.ChiTietSuaChuas.Any())
                 {
+                    <div class="table-responsive">
                     <table class="cp-table">
                         <thead>
                             <tr>
-                                <th>Hạng mục</th>
-                                <th style="text-align:right">Thành tiền</th>
+                                <th data-ui-en="Item">Hạng mục</th>
+                                <th style="text-align:right" data-ui-en="Subtotal">Thành tiền</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -221,6 +229,7 @@
                             }
                         </tbody>
                     </table>
+                    </div>
 
                     <!-- Subtotal: linh kiện -->
                     <div class="cp-total-row" style="background:rgba(168,85,247,0.05); border-top:1px solid rgba(168,85,247,0.15);">
@@ -247,14 +256,14 @@
             </div>
             <div class="cp-input-group">
                 <div class="mb-4">
-                    <label class="cp-label" for="tenCongViec">Tên hạng mục công việc</label>
-                    <input type="text" id="tenCongViec" name="tenCongViec" class="cp-input"
+                    <label class="cp-label" for="tenCongViec" data-ui-en="Work item name">Tên hạng mục công việc</label>
+                    <input type="text" id="tenCongViec" name="tenCongViec" class="cp-input" value="@tenCongViec" maxlength="255"
                            placeholder="VD: Tiền công vệ sinh, lắp ráp, kiểm tra..." />
                 </div>
                 <div>
-                    <label class="cp-label" for="tienCong">Tiền công (VNĐ) <span style="color:var(--text-light);">— để trống nếu không tính</span></label>
+                    <label class="cp-label" for="tienCong">Tiền công (VNĐ) <span style="color:var(--text-light);" data-ui-en="— leave blank if free">— để trống nếu không tính</span></label>
                     <input type="number" id="tienCong" name="tienCong" class="cp-input money"
-                           placeholder="0" min="0" step="10000" value="0"
+                           placeholder="0" min="0" step="10000" value="@(string.IsNullOrEmpty(tienCong) ? "0" : tienCong)"
                            oninput="updateLiveTotal(this.value)" />
                 </div>
             </div>
@@ -273,11 +282,11 @@
         <div class="cp-card" style="overflow:visible;">
             <div class="cp-actions">
                 <a href="@Url.Action("Details", "PhieuTiepNhan", new { id = Model.MaPhieu })" class="cp-btn-cancel">
-                    <i class="bi bi-arrow-left"></i> Quay lại
+                    <i class="bi bi-arrow-left"></i> <span data-ui-en="Back">Quay lại</span>
                 </a>
                 <button type="submit" class="cp-btn-submit" id="submitBtn">
                     <i class="bi bi-check-circle-fill"></i>
-                    Xác nhận hoàn thành &amp; Bàn giao
+                    <span data-ui-en="Complete and hand over">Xác nhận hoàn thành &amp; Bàn giao</span>
                 </button>
             </div>
         </div>
@@ -306,7 +315,7 @@
     document.getElementById('chotPhiForm').addEventListener('submit', function() {
         const btn = document.getElementById('submitBtn');
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý...';
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>' + (document.documentElement.lang === 'en' ? 'Processing…' : 'Đang xử lý...');
     });
 </script>
 }

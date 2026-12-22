@@ -18,16 +18,63 @@ namespace QuanLySuCoMayTinh.Controllers
 
         private const long MaxFileSizeBytes = 5 * 1024 * 1024; // 5 MB
 
-        public HinhAnhSuCoController(ApplicationDbContext context, IWebHostEnvironment env)
+        private readonly Services.MaTaiAnh _maTaiAnh;
+
+        public HinhAnhSuCoController(ApplicationDbContext context, IWebHostEnvironment env, Services.MaTaiAnh maTaiAnh)
         {
+            _maTaiAnh = maTaiAnh;
             _context = context;
             _env = env;
+        }
+
+        /// <summary>Kiểm tra và lưu ảnh cho phiếu; trả về câu báo lỗi, hoặc null khi đã lưu.</summary>
+        private async Task<string?> LuuAnhAsync(PhieuTiepNhan phieu, IFormFile? anh, string? moTa)
+        {
+            if (phieu.TrangThai == "Hoàn thành") return "Phiếu đã hoàn thành, không thể thêm ảnh.";
+            if (anh is null || anh.Length == 0) return "Vui lòng chọn file ảnh trước khi tải lên.";
+            if (anh.Length > MaxFileSizeBytes) return "Kích thước ảnh vượt quá 5MB. Vui lòng chọn ảnh nhỏ hơn.";
+            if (moTa?.Length > 255) return "Mô tả ảnh tối đa 255 ký tự.";
+            var ext = Path.GetExtension(anh.FileName).ToLowerInvariant();
+            if (!_allowedExtensions.Contains(ext) || !await DungChuKyAnhAsync(anh))
+                return "Tệp không phải ảnh hợp lệ. Chỉ chấp nhận JPG, PNG, GIF, WEBP.";
+
+            // wwwroot/uploads/suco/{MaPhieu}/{timestamp}_{ngẫu nhiên}.ext
+            var folderRelative = Path.Combine("uploads", "suco", phieu.MaPhieu.ToString());
+            var folderAbsolute = Path.Combine(_env.WebRootPath, folderRelative);
+            Directory.CreateDirectory(folderAbsolute);
+            var safeFileName = $"{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}_{Guid.NewGuid().ToString("N")[..6]}{ext}";
+            await using (var stream = new FileStream(Path.Combine(folderAbsolute, safeFileName), FileMode.Create))
+                await anh.CopyToAsync(stream);
+
+            _context.HinhAnhSuCos.Add(new HinhAnhSuCo
+            {
+                MaPhieu = phieu.MaPhieu,
+                DuongDanAnh = Path.Combine(folderRelative, safeFileName).Replace('\\', '/'),
+                MoTa = moTa,
+                NgayChup = DateTime.Now
+            });
+            await _context.SaveChangesAsync();
+            return null;
+        }
+
+        /// <summary>Đối chiếu các byte đầu của tệp với chữ ký JPG, PNG, GIF, WEBP thay vì chỉ tin phần đuôi.</summary>
+        private static async Task<bool> DungChuKyAnhAsync(IFormFile anh)
+        {
+            var b = new byte[12];
+            await using var s = anh.OpenReadStream();
+            var n = await s.ReadAtLeastAsync(b, b.Length, throwOnEndOfStream: false);
+            bool Co(int viTri, params byte[] mau) => n >= viTri + mau.Length && b.AsSpan(viTri, mau.Length).SequenceEqual(mau);
+            return Co(0, 0xFF, 0xD8, 0xFF)
+                || Co(0, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+                || Co(0, 0x47, 0x49, 0x46, 0x38)
+                || (Co(0, 0x52, 0x49, 0x46, 0x46) && Co(8, 0x57, 0x45, 0x42, 0x50));
         }
 
         // POST: /HinhAnhSuCo/Upload
         // Nhận file ảnh, lưu vào wwwroot/uploads/suco/{MaPhieu}/, ghi metadata vào DB.
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [RequestSizeLimit(6 * 1024 * 1024)]
         public async Task<IActionResult> Upload(int MaPhieu, IFormFile AnhFile, string? MoTa)
         {
             // ── 1. Validate phiếu tồn tại ──────────────────────────────────────
@@ -38,58 +85,11 @@ namespace QuanLySuCoMayTinh.Controllers
                 return RedirectToAction("Index", "PhieuTiepNhan");
             }
 
-            // ── 2. Validate file ────────────────────────────────────────────────
-            if (AnhFile is null || AnhFile.Length == 0)
-            {
-                TempData["ErrorMsg"] = "Vui lòng chọn file ảnh trước khi tải lên.";
-                return RedirectToAction("Details", "PhieuTiepNhan", new { id = MaPhieu });
-            }
+            if (!User.DuocSua(phieu)) return Forbid();
 
-            if (AnhFile.Length > MaxFileSizeBytes)
-            {
-                TempData["ErrorMsg"] = "Kích thước ảnh vượt quá 5MB. Vui lòng chọn ảnh nhỏ hơn.";
-                return RedirectToAction("Details", "PhieuTiepNhan", new { id = MaPhieu });
-            }
-
-            var ext = Path.GetExtension(AnhFile.FileName);
-            if (!_allowedExtensions.Contains(ext))
-            {
-                TempData["ErrorMsg"] = "Định dạng ảnh không hợp lệ. Chỉ chấp nhận JPG, PNG, GIF, WEBP.";
-                return RedirectToAction("Details", "PhieuTiepNhan", new { id = MaPhieu });
-            }
-
-            // ── 3. Tạo đường dẫn lưu file ──────────────────────────────────────
-            // Cấu trúc thư mục: wwwroot/uploads/suco/{MaPhieu}/{timestamp}_{randomGuid}.ext
-            var folderRelative = Path.Combine("uploads", "suco", MaPhieu.ToString());
-            var folderAbsolute = Path.Combine(_env.WebRootPath, folderRelative);
-
-            // Tạo thư mục nếu chưa tồn tại
-            Directory.CreateDirectory(folderAbsolute);
-
-            // Tên file: timestamp + 6 ký tự ngẫu nhiên để tránh xung đột
-            var safeFileName = $"{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}_{Guid.NewGuid().ToString("N")[..6]}{ext}";
-            var fileAbsolutePath = Path.Combine(folderAbsolute, safeFileName);
-            var fileRelativePath = Path.Combine(folderRelative, safeFileName).Replace('\\', '/');
-
-            // ── 4. Ghi file xuống disk ──────────────────────────────────────────
-            await using (var stream = new FileStream(fileAbsolutePath, FileMode.Create))
-            {
-                await AnhFile.CopyToAsync(stream);
-            }
-
-            // ── 5. Ghi metadata vào database ───────────────────────────────────
-            var hinhAnh = new HinhAnhSuCo
-            {
-                MaPhieu    = MaPhieu,
-                DuongDanAnh = fileRelativePath,
-                MoTa       = string.IsNullOrWhiteSpace(MoTa) ? null : MoTa.Trim(),
-                NgayChup   = DateTime.Now
-            };
-
-            _context.HinhAnhSuCos.Add(hinhAnh);
-            await _context.SaveChangesAsync();
-
-            TempData["SuccessMsg"] = "Tải ảnh lên thành công!";
+            var loi = await LuuAnhAsync(phieu, AnhFile, string.IsNullOrWhiteSpace(MoTa) ? null : MoTa.Trim());
+            if (loi is null) TempData["SuccessMsg"] = "Tải ảnh lên thành công!";
+            else TempData["ErrorMsg"] = loi;
             return RedirectToAction("Details", "PhieuTiepNhan", new { id = MaPhieu });
         }
 
@@ -99,9 +99,13 @@ namespace QuanLySuCoMayTinh.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
-            var hinhAnh = await _context.HinhAnhSuCos.FindAsync(id);
+            var hinhAnh = await _context.HinhAnhSuCos.Include(h => h.PhieuTiepNhan).FirstOrDefaultAsync(h => h.MaHA == id);
             if (hinhAnh is null)
                 return NotFound(new { message = "Không tìm thấy hình ảnh." });
+
+            if (!User.DuocSua(hinhAnh.PhieuTiepNhan!)) return Forbid();
+            if (hinhAnh.PhieuTiepNhan!.TrangThai == "Hoàn thành")
+                return Conflict(new { message = "Phiếu đã hoàn thành, không thể xóa ảnh." });
 
             var maPhieu = hinhAnh.MaPhieu;
 
@@ -120,7 +124,6 @@ namespace QuanLySuCoMayTinh.Controllers
         }
         // GET: /HinhAnhSuCo/CountPhotos/{maPhieu}
         // Trả về số lượng ảnh hiện tại — cho polling từ trang Details
-        [AllowAnonymous]
         public async Task<IActionResult> CountPhotos(int maPhieu)
         {
             var count = await _context.HinhAnhSuCos
@@ -129,70 +132,42 @@ namespace QuanLySuCoMayTinh.Controllers
             return Json(new { count });
         }
 
-        // GET: /HinhAnhSuCo/MobileUpload/{maPhieu}
-        // Trang upload ảnh không cần đăng nhập — dành cho thiết bị di động quét QR
+        // GET: /HinhAnhSuCo/MobileUpload/{maPhieu}?ma=...
+        // Trang tải ảnh cho điện thoại quét QR: không cần đăng nhập nhưng phải có mã ký còn hạn lấy từ chi tiết phiếu.
         [AllowAnonymous]
         [Route("HinhAnhSuCo/MobileUpload/{maPhieu:int}")]
-        public async Task<IActionResult> MobileUpload(int maPhieu)
+        public async Task<IActionResult> MobileUpload(int maPhieu, string? ma)
         {
-            var phieu = await _context.PhieuTiepNhans
-                .Include(p => p.ThietBi)
-                    .ThenInclude(t => t.KhachHang)
-                .FirstOrDefaultAsync(p => p.MaPhieu == maPhieu);
-
-            if (phieu is null) return NotFound();
-
+            var phieu = _maTaiAnh.HopLe(ma, maPhieu)
+                ? await _context.PhieuTiepNhans.Include(p => p.ThietBi).FirstOrDefaultAsync(p => p.MaPhieu == maPhieu)
+                : null;
             ViewBag.MaPhieu = maPhieu;
+            if (phieu is null || phieu.TrangThai == "Hoàn thành")
+            {
+                ViewBag.LienKetHetHan = true;
+                Response.StatusCode = StatusCodes.Status403Forbidden;
+                return View();
+            }
+
+            ViewBag.Ma = ma;
             ViewBag.TenThietBi = phieu.ThietBi?.TenTB ?? "Thiết bị";
-            ViewBag.TenKhachHang = phieu.ThietBi?.KhachHang?.HoTen ?? "Khách hàng";
             return View();
         }
 
         // POST: /HinhAnhSuCo/MobileUploadPost
-        // Nhận ảnh từ thiết bị di động (AllowAnonymous + bỏ kiểm tra AntiForgery vì không có cookie session)
+        // Điện thoại không có phiên đăng nhập nên mã ký "ma" thay cho cookie và token chống giả mạo.
         [HttpPost]
         [AllowAnonymous]
         [IgnoreAntiforgeryToken]
-        public async Task<IActionResult> MobileUploadPost(int MaPhieu, IFormFile AnhFile, string? MoTa)
+        [RequestSizeLimit(6 * 1024 * 1024)]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(Services.BaoMat.CongKhai)]
+        public async Task<IActionResult> MobileUploadPost(int MaPhieu, IFormFile AnhFile, string? MoTa, string? ma)
         {
-            var phieu = await _context.PhieuTiepNhans.FindAsync(MaPhieu);
-            if (phieu is null)
-                return Json(new { success = false, message = "Phiếu không tồn tại." });
-
-            if (AnhFile is null || AnhFile.Length == 0)
-                return Json(new { success = false, message = "Chưa chọn ảnh." });
-
-            if (AnhFile.Length > MaxFileSizeBytes)
-                return Json(new { success = false, message = "Ảnh quá lớn (tối đa 5MB)." });
-
-            var ext = Path.GetExtension(AnhFile.FileName);
-            if (!_allowedExtensions.Contains(ext))
-                return Json(new { success = false, message = "Định dạng không hợp lệ. Chỉ chấp nhận JPG, PNG, WEBP." });
-
-            var folderRelative = Path.Combine("uploads", "suco", MaPhieu.ToString());
-            var folderAbsolute = Path.Combine(_env.WebRootPath, folderRelative);
-            Directory.CreateDirectory(folderAbsolute);
-
-            var safeFileName = $"{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}_{Guid.NewGuid().ToString("N")[..6]}{ext}";
-            var fileAbsolutePath = Path.Combine(folderAbsolute, safeFileName);
-            var fileRelativePath = Path.Combine(folderRelative, safeFileName).Replace('\\', '/');
-
-            await using (var stream = new FileStream(fileAbsolutePath, FileMode.Create))
-            {
-                await AnhFile.CopyToAsync(stream);
-            }
-
-            var hinhAnh = new HinhAnhSuCo
-            {
-                MaPhieu     = MaPhieu,
-                DuongDanAnh = fileRelativePath,
-                MoTa        = string.IsNullOrWhiteSpace(MoTa) ? "Ảnh từ thiết bị di động" : MoTa.Trim(),
-                NgayChup    = DateTime.Now
-            };
-            _context.HinhAnhSuCos.Add(hinhAnh);
-            await _context.SaveChangesAsync();
-
-            return Json(new { success = true, message = "Tải ảnh lên thành công!" });
+            var phieu = _maTaiAnh.HopLe(ma, MaPhieu) ? await _context.PhieuTiepNhans.FindAsync(MaPhieu) : null;
+            var loi = phieu is null
+                ? "Liên kết đã hết hạn hoặc không hợp lệ. Hãy mở lại mã QR từ chi tiết phiếu."
+                : await LuuAnhAsync(phieu, AnhFile, string.IsNullOrWhiteSpace(MoTa) ? "Ảnh từ thiết bị di động" : MoTa.Trim());
+            return Json(new { success = loi is null, message = loi ?? "Tải ảnh lên thành công!" });
         }
     }
 }

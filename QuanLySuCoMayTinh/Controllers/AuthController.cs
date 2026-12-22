@@ -35,6 +35,7 @@ namespace QuanLySuCoMayTinh.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(Services.BaoMat.DangNhap)]
         public async Task<IActionResult> Login(string username, string password, string? returnUrl = null)
         {
             ViewData["ReturnUrl"] = returnUrl;
@@ -42,9 +43,10 @@ namespace QuanLySuCoMayTinh.Controllers
 
             // 1. Kiểm tra tài khoản có khớp với Database (Bảng USER)
             var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Username == username && u.Password_Hash == password);
+                .FirstOrDefaultAsync(u => u.Username == username);
 
-            if (user == null)
+            var canBamLai = false;
+            if (user == null || !Services.MatKhau.KiemTra(user, password, out canBamLai))
             {
                 if (jsonResponse) return Unauthorized(new { message = "Tên đăng nhập hoặc mật khẩu không chính xác." });
                 ModelState.AddModelError(string.Empty, "Tên đăng nhập hoặc mật khẩu không chính xác.");
@@ -56,6 +58,12 @@ namespace QuanLySuCoMayTinh.Controllers
                 if (jsonResponse) return Unauthorized(new { message = "Tài khoản của bạn đã bị khóa." });
                 ModelState.AddModelError(string.Empty, "Tài khoản của bạn đã bị khóa.");
                 return View();
+            }
+
+            if (canBamLai)
+            {
+                user.Password_Hash = Services.MatKhau.Bam(user, password);
+                await _context.SaveChangesAsync();
             }
 
             // 2. Lấy thông tin user để lưu vào Cookie (Claims)
@@ -72,15 +80,13 @@ namespace QuanLySuCoMayTinh.Controllers
             // 3. Tiến hành đăng nhập phiên làm việc
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity), authProperties);
 
-            // 4. Chuyển hướng
-            if (jsonResponse)
-            {
-                var destination = !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
-                    ? returnUrl : Url.Action("Index", "Home");
-                return Json(new { success = true, redirectUrl = destination });
-            }
-            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
-            return RedirectToAction("Index", "Home"); // Chuyển về Dashboard
+            var dashboard = Url.Action("Index", "Home")!;
+            var destination = Url.IsLocalUrl(returnUrl) ? returnUrl! : dashboard;
+            if (string.Equals(Url.Content(destination).Split('?', '#')[0].TrimEnd('/'), dashboard.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+                TempData["DashboardEntry"] = true;
+
+            if (jsonResponse) return Json(new { success = true, redirectUrl = Url.Content(destination) });
+            return LocalRedirect(destination);
         }
 
         public async Task<IActionResult> Logout()
@@ -88,9 +94,12 @@ namespace QuanLySuCoMayTinh.Controllers
             // Xoá Cookie xác thực để thực sự thoát phiên làm việc
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
-            // Chuyển hướng về trang Landing (giới thiệu hệ thống)
-            return RedirectToAction("Landing", "Home");
+            return RedirectToAction("Welcome", "Home");
         }
+
+        [AllowAnonymous]
+        [Route("/Account/AccessDenied")]
+        public IActionResult AccessDenied() => View();
 
         // GET: /Auth/Profile
         [Authorize]

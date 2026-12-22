@@ -12,7 +12,7 @@
 .settings-page { color: var(--text); max-width: 860px; }
 
 .settings-hero {
-    background: linear-gradient(135deg, rgba(91,91,214,0.12) 0%, var(--surface) 70%);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 28px 32px;
@@ -26,18 +26,18 @@
     position: absolute; inset: 0;
     background-image:
         linear-gradient(rgba(91,91,214,0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(91,91,214,0.05) 1px, transparent 1px);
+        var(--surface2);
     background-size: 38px 38px;
     pointer-events: none;
 }
 
 .settings-hero-icon {
     width: 44px; height: 44px;
-    background: linear-gradient(135deg, var(--lav-deeper), var(--lav-deep));
+    background: var(--hd-brand, #006e9b);
     border-radius: 11px;
     display: flex; align-items: center; justify-content: center;
     font-size: 20px; color: #fff;
-    box-shadow: 0 6px 20px rgba(91,91,214,0.35);
+    box-shadow: none;
 }
 
 .settings-section {
@@ -124,21 +124,21 @@
 }
 .pwd-input:focus {
     border-color: var(--lav-mid);
-    box-shadow: 0 0 0 3px rgba(91,91,214,0.18);
+    box-shadow: none;
     background: var(--surface);
 }
 .pwd-input::placeholder { color: var(--text-light); }
 
 .btn-settings-save {
     display: inline-flex; align-items: center; gap: 7px;
-    background: linear-gradient(135deg, var(--lav-deeper), var(--lav-deep));
+    background: var(--hd-brand, #006e9b);
     color: #fff; padding: 9px 20px; border-radius: var(--radius-sm);
     font-size: 13px; font-weight: 600;
     border: none; cursor: pointer; font-family: 'Inter', system-ui, sans-serif;
     transition: all .2s;
-    box-shadow: 0 4px 14px rgba(91,91,214,0.3);
+    box-shadow: none;
 }
-.btn-settings-save:hover { box-shadow: 0 6px 20px rgba(91,91,214,0.45); transform: translateY(-1px); }
+.btn-settings-save:hover { box-shadow: none; transform: translateY(-1px); }
 
 /* Dark mode toggle row */
 .dark-toggle-row {
@@ -159,7 +159,7 @@
     border-color: var(--lav-deep);
 }
 .form-switch .form-check-input:focus {
-    box-shadow: 0 0 0 3px rgba(91,91,214,0.2);
+    box-shadow: none;
     border-color: var(--lav-mid);
 }
 
@@ -182,13 +182,13 @@
     @Html.AntiForgeryToken()
 
     <!-- Hero -->
-    <div class="settings-hero">
+    <div class="settings-hero admin-section-hero">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
-            <div class="settings-hero-icon"><i class="bi bi-gear-fill"></i></div>
+            <div class="settings-hero-icon admin-section-icon"><i class="bi bi-gear-fill"></i></div>
             <div>
-                <div style="font-size:20px;font-weight:700;color:var(--text);">Cài đặt hệ thống</div>
+                <h1 style="font-size:20px;font-weight:700;color:var(--text);margin:0;line-height:1.5;" data-ui-en="System settings">Cài đặt hệ thống</h1>
                 <div style="color:var(--text-muted);font-size:12.5px;margin-top:2px;">
-                    Quản lý thông tin hệ thống, đổi mật khẩu và kiểm tra trạng thái Database
+                    <span data-ui-en="View system information, change passwords and check database status">Quản lý thông tin hệ thống, đổi mật khẩu và kiểm tra trạng thái Database</span>
                 </div>
             </div>
         </div>
@@ -200,34 +200,34 @@
             <div class="sh-icon" style="background:var(--cyan-light);">
                 <i class="bi bi-info-circle-fill" style="color:var(--cyan);"></i>
             </div>
-            Thông tin hệ thống
+            <span data-ui-en="System information">Thông tin hệ thống</span>
         </div>
         <div class="settings-section-body">
             <div class="info-row">
-                <span class="info-label">Tên hệ thống</span>
+                <span class="info-label"><span data-ui-en="System name">Tên hệ thống</span></span>
                 <span class="info-value" style="font-family:'Sora',sans-serif;font-size:13px;">IT Helpdesk — Quản lý sự cố máy tính</span>
             </div>
             <div class="info-row">
-                <span class="info-label">Phiên bản</span>
+                <span class="info-label" data-ui-en="Version">Phiên bản</span>
                 <span class="info-badge version"><i class="bi bi-tag-fill"></i> v1.0.0 — 2026</span>
             </div>
             <div class="info-row">
                 <span class="info-label">Framework</span>
-                <span class="info-value">ASP.NET Core 10 MVC</span>
+                <span class="info-value">ASP.NET Core 8 MVC</span>
             </div>
             <div class="info-row">
                 <span class="info-label">Database</span>
                 <span class="info-badge online">
                     <span style="width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);display:inline-block;"></span>
-                    SQL Server — Đang kết nối
+                    <span data-ui-en="SQL Server — Connected">SQL Server — Đang kết nối</span>
                 </span>
             </div>
             <div class="info-row">
-                <span class="info-label">Đăng nhập hiện tại</span>
+                <span class="info-label"><span data-ui-en="Signed in as">Đăng nhập hiện tại</span></span>
                 <span class="info-value" style="font-family:'Sora',sans-serif;">@currentUser (Admin KTV)</span>
             </div>
             <div class="info-row">
-                <span class="info-label">Thời gian máy chủ</span>
+                <span class="info-label"><span data-ui-en="Server time">Thời gian máy chủ</span></span>
                 <span class="info-value" id="server-time">@DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")</span>
             </div>
         </div>
@@ -239,7 +239,7 @@
             <div class="sh-icon" style="background:var(--orange-light);">
                 <i class="bi bi-palette-fill" style="color:var(--orange-dark);"></i>
             </div>
-            Giao diện
+            <span data-ui-en="Appearance">Giao diện</span>
         </div>
         <div class="settings-section-body">
             <div class="dark-toggle-row">
@@ -248,13 +248,13 @@
                     <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">Chuyển đổi giữa giao diện sáng và tối</div>
                 </div>
                 <div class="form-check form-switch mb-0">
-                    <input class="form-check-input" type="checkbox" role="switch" id="darkModeToggle">
+                    <input class="form-check-input" type="checkbox" role="switch" id="darkModeToggle" aria-label="Chế độ tối" data-en-aria-label="Dark mode">
                 </div>
             </div>
             <div class="info-row" style="border-bottom:none;padding-bottom:0;">
                 <span class="info-label">Màu nhấn hiện tại</span>
                 <div style="display:flex;gap:6px;align-items:center;">
-                    <div style="width:16px;height:16px;border-radius:50%;background:#5B5BD6;box-shadow:0 2px 6px rgba(91,91,214,0.4);"></div>
+                    <div style="width:16px;height:16px;border-radius:50%;background:#5B5BD6;box-shadow: none;"></div>
                     <div style="width:16px;height:16px;border-radius:50%;background:#8585E8;"></div>
                     <div style="width:16px;height:16px;border-radius:50%;background:#B3B3F6;"></div>
                     <span style="font-size:11.5px;color:var(--text-muted);margin-left:4px;">Candy Blue</span>
@@ -309,16 +309,16 @@
                 Cập nhật mật khẩu đăng nhập của tài khoản <strong style="color:var(--text);">@currentUser</strong>
             </div>
             <div class="pwd-field">
-                <label class="pwd-label">Mật khẩu hiện tại *</label>
-                <input id="pwd-current" type="password" class="pwd-input" placeholder="Nhập mật khẩu hiện tại" />
+                <label class="pwd-label" for="pwd-current">Mật khẩu hiện tại *</label>
+                <input id="pwd-current" autocomplete="current-password" type="password" class="pwd-input" placeholder="Nhập mật khẩu hiện tại" />
             </div>
             <div class="pwd-field">
-                <label class="pwd-label">Mật khẩu mới * (tối thiểu 6 ký tự)</label>
-                <input id="pwd-new" type="password" class="pwd-input" placeholder="Nhập mật khẩu mới" />
+                <label class="pwd-label" for="pwd-new">Mật khẩu mới * (tối thiểu 6 ký tự)</label>
+                <input id="pwd-new" autocomplete="new-password" type="password" class="pwd-input" placeholder="Nhập mật khẩu mới" />
             </div>
             <div class="pwd-field">
-                <label class="pwd-label">Xác nhận mật khẩu mới *</label>
-                <input id="pwd-confirm" type="password" class="pwd-input" placeholder="Nhập lại mật khẩu mới" />
+                <label class="pwd-label" for="pwd-confirm">Xác nhận mật khẩu mới *</label>
+                <input id="pwd-confirm" autocomplete="new-password" type="password" class="pwd-input" placeholder="Nhập lại mật khẩu mới" />
             </div>
             <button class="btn-settings-save" onclick="changePassword()">
                 <i class="bi bi-shield-lock-fill"></i> Cập nhật mật khẩu
@@ -337,7 +337,7 @@
         <div class="settings-section-body">
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 <a href="@Url.Action("Users","Admin")" class="quick-link-btn">
-                    <i class="bi bi-people-fill"></i> Quản lý nhân sự
+                    <i class="bi bi-people-fill"></i> <span data-ui-en="User management"><span data-ui-en="User management">Quản lý nhân sự</span></span>
                 </a>
                 <a href="@Url.Action("Reports","Admin")" class="quick-link-btn">
                     <i class="bi bi-bar-chart-fill"></i> Báo cáo &amp; Thống kê

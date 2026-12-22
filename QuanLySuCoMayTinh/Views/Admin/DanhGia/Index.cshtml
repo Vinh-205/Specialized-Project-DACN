@@ -33,10 +33,10 @@
 
 .review-hero-icon {
     width: 44px; height: 44px;
-    background: linear-gradient(135deg, #f59e0b, #facc15);
+    background: var(--hd-brand, #006e9b);
     border-radius: 12px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 20px; box-shadow: 0 6px 20px rgba(245,158,11,0.4);
+    font-size: 20px; box-shadow: none;
     color: #fff;
 }
 
@@ -114,7 +114,7 @@
 .dist-bar-fill {
     height: 100%;
     border-radius: 4px;
-    background: linear-gradient(90deg, #f59e0b, #facc15);
+    background: var(--hd-brand, #006e9b);
     transition: width 0.6s ease;
 }
 
@@ -178,7 +178,7 @@
 
 .review-stars i {
     font-size: 14px;
-    color: #facc15;
+    color: #a4824d;
 }
 
 .review-stars i.empty {
@@ -222,19 +222,19 @@
 
 <div class="review-page">
     <!-- Hero -->
-    <div class="review-hero">
+    <div class="review-hero admin-section-hero">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
             <div>
                 <div style="font-size:22px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:12px;">
-                    <div class="review-hero-icon"><i class="bi bi-star-fill"></i></div>
-                    Đánh giá khách hàng
+                    <div class="review-hero-icon admin-section-icon"><i class="bi bi-star-fill"></i></div>
+                    <h1 class="hero-h1" data-ui-en="Customer ratings">Đánh giá khách hàng</h1>
                 </div>
                 <div style="color:var(--text-muted);font-size:13px;margin-top:6px;">
                     Tổng hợp phản hồi từ khách hàng sau khi hoàn thành sửa chữa — Dữ liệu trực tiếp từ QR trên hóa đơn
                 </div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);">
-                <span style="width:7px;height:7px;border-radius:50%;background:#facc15;display:inline-block;box-shadow:0 0 6px #facc15;"></span>
+                <span style="width:7px;height:7px;border-radius:50%;background:#a4824d;display:inline-block;box-shadow:0 0 6px #a4824d;"></span>
                 @totalReviews đánh giá
             </div>
         </div>
@@ -244,33 +244,33 @@
     <div class="review-stats">
         <!-- Tổng đánh giá -->
         <div class="review-stat-card">
-            <div class="stat-label">Tổng đánh giá</div>
+            <div class="stat-label"><span data-ui-en="Total ratings">Tổng đánh giá</span></div>
             <div class="stat-big" style="color:var(--c-info);">@totalReviews</div>
-            <div style="font-size:12px; color:var(--text-muted);">Từ khách hàng</div>
+            <div style="font-size:12px; color:var(--text-muted);"><span data-ui-en="From customers">Từ khách hàng</span></div>
         </div>
 
         <!-- Điểm trung bình -->
         <div class="review-stat-card">
-            <div class="stat-label">Điểm trung bình</div>
-            <div class="stat-big" style="color:#facc15;">@avgRating</div>
+            <div class="stat-label"><span data-ui-en="Average rating">Điểm trung bình</span></div>
+            <div class="stat-big" style="color:#a4824d;">@avgRating</div>
             <div style="display:flex;justify-content:center;gap:3px;margin-top:2px;">
                 @for (int i = 1; i <= 5; i++)
                 {
                     var filled = i <= Math.Round(avgRating);
-                    <i class="bi @(filled ? "bi-star-fill" : "bi-star")" style="color:@(filled ? "#facc15" : "rgba(255,255,255,0.15)");font-size:16px;"></i>
+                    <i class="bi @(filled ? "bi-star-fill" : "bi-star")" style="color:@(filled ? "#a4824d" : "rgba(255,255,255,0.15)");font-size:16px;"></i>
                 }
             </div>
         </div>
 
         <!-- Phân bổ sao -->
         <div class="star-dist-card">
-            <div class="dist-title"><i class="bi bi-bar-chart-line me-1"></i> Phân bổ đánh giá</div>
+            <div class="dist-title"><i class="bi bi-bar-chart-line me-1"></i> <span data-ui-en="Rating distribution">Phân bổ đánh giá</span></div>
             @for (int s = 5; s >= 1; s--)
             {
                 double pct = totalReviews > 0 ? (double)starDist[s - 1] / maxStar * 100 : 0;
                 <div class="dist-row">
                     <div class="dist-label">
-                        @s <i class="bi bi-star-fill" style="color:#facc15;font-size:11px;"></i>
+                        @s <i class="bi bi-star-fill" style="color:#a4824d;font-size:11px;"></i>
                     </div>
                     <div class="dist-bar-bg">
                         <div class="dist-bar-fill" style="width:@pct.ToString("F0")%;"></div>
@@ -283,8 +283,8 @@
 
     <!-- Danh sách đánh giá -->
     <div style="font-size:15px; font-weight:600; color:var(--text); margin-bottom:14px; display:flex; align-items:center; gap:8px;">
-        <i class="bi bi-chat-quote-fill" style="color:#facc15;"></i>
-        Tất cả đánh giá
+        <i class="bi bi-chat-quote-fill" style="color:#a4824d;"></i>
+        <span data-ui-en="All ratings">Tất cả đánh giá</span>
     </div>
 
     <div class="review-list">
@@ -292,15 +292,12 @@
         {
             @foreach (var dg in Model)
             {
-                var khachTen = dg.PhieuTiepNhan?.ThietBi?.KhachHang?.HoTen ?? "Khách hàng";
+                var khachTen = dg.PhieuTiepNhan?.KhachHang?.HoTen ?? "Khách hàng";
                 var ktvTen = dg.PhieuTiepNhan?.User_KTV?.FullName ?? "N/A";
                 var thietBiTen = dg.PhieuTiepNhan?.ThietBi?.TenTB ?? "—";
-                var bgGrad = dg.SoSao >= 4 ? "linear-gradient(135deg,#22c55e,#10b981)" :
-                             dg.SoSao == 3 ? "linear-gradient(135deg,#f59e0b,#eab308)" :
-                             "linear-gradient(135deg,#ef4444,#f87171)";
 
                 <a href="@Url.Action("Details", "PhieuTiepNhan", new { id = dg.MaPhieu })" class="review-card">
-                    <div class="review-avatar" style="background:@bgGrad;">
+                    <div class="review-avatar">
                         @khachTen.Substring(0, 1).ToUpper()
                     </div>
                     <div class="review-body">

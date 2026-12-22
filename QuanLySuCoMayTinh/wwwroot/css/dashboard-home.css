@@ -64,6 +64,7 @@ html[data-theme="dark"] .dh-badge-icon { color: var(--lav-deep); }
 /* ── Chip & số liệu ── */
 .dh-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
 .dh-chip-up { background: var(--dh-ok-bg); color: var(--c-ok); }
+html:not([data-theme="dark"]) .dh-chip-up { color: #1d5a3c; }
 .dh-chip-down { background: var(--dh-err-bg); color: var(--c-err); }
 .dh-chip-warn { background: var(--dh-warn-bg); color: var(--c-warn); }
 .dh-chip-muted { background: var(--surface2); color: var(--text-muted); }
@@ -111,10 +112,12 @@ html[data-theme="dark"] .dh-badge-icon { color: var(--lav-deep); }
 .dh-line-num { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; font-size: clamp(26px, 2.6vw, 34px); font-weight: 700; font-variant-numeric: tabular-nums; }
 .dh-line-num small { font-size: 13px; font-weight: 600; color: var(--text-muted); }
 .dh-line-num .dh-chip { align-self: center; }
+.dh-line-num .dh-chip > span { margin-inline-start: 4px; }
 .dh-spark { width: 100%; height: 150px; margin-top: auto; padding-top: 12px; color: var(--dh-accent); display: block; overflow: visible; }
 
 /* ── Bảng phiếu ── */
-.dh-table-scroll { overflow-x: auto; margin: 0 -8px; padding: 0 8px; }
+/* relative: giữ nhãn ẩn (.visually-hidden, absolute) nằm trong vùng cuộn, không đẩy rộng cả trang */
+.dh-table-scroll { position: relative; overflow-x: auto; margin: 0 -8px; padding: 0 8px; }
 .dh-table table { width: 100%; min-width: 640px; border-collapse: collapse; }
 .dh-table th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--text-muted); padding: 8px 12px 12px; white-space: nowrap; }
 .dh-table td { padding: 13px 12px; font-size: 13px; border-top: 1px solid var(--border-light); vertical-align: middle; }
@@ -167,5 +170,68 @@ html[data-theme="dark"] .dh-actions a:hover > span { color: var(--lav-deep); }
     .dh-head-actions .dh-btn, .dh-head-actions .dh-pill { flex: 1 1 auto; justify-content: center; }
     .dh-plot { gap: 6px; } .dh-bar { width: clamp(16px, 70%, 36px); }
     .dh-card { padding: 16px; }
+    .dh-status-row { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .dh-status-row a { padding-inline: 7px; overflow-wrap: anywhere; }
+}
+@media (max-width: 359px) {
+    .dh-status-row { gap: 4px; }
+    .dh-status-row a { padding: 10px 4px; }
+    .dh-status-row span { font-size: 11px; letter-spacing: -.02em; }
 }
 @media (prefers-reduced-motion: reduce) { .dh { animation: none; } .dh-bar, .dh-btn, .dh-status-row a { transition: none; } }
+
+.dh-greeting {
+    display: flex;
+    align-items: center;
+    gap: .35em;
+}
+#dashboardGreetingIcon {
+    position: relative;
+    flex: 0 0 1.25em;
+    height: 1.25em;
+    display: grid;
+    place-items: center;
+}
+.dh-head #dashboardGreetingIcon > span:first-child {
+    color: #9a672f;
+    font-size: .8em;
+}
+.dh-head #dashboardGreetingIcon[data-scene="night"] > span:first-child {
+    color: #708ca2;
+}
+.dh-greeting-animation { position: absolute; inset: 0; }
+
+/* Fade the sign-in scrim before the two sides meet. */
+html.sc-reveal:has(.dh-entry)::before { animation-duration: .28s; animation-delay: 0s; }
+
+/* Entrance runs once on the first dashboard response after sign-in. */
+.dh-entry, .reduce-motion .dh { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.reduce-motion) .dh-entry :is(.dh-head-text,.dh-head-actions,.dh-grid > *) {
+        --entry-x: clamp(-138px, -8vw, -60px);
+        animation: dh-converge .76s var(--entry-delay, 0s) cubic-bezier(.17,.83,.22,1) backwards;
+    }
+    html:not(.reduce-motion) .dh-entry :is(.dh-head-actions,.dh-line,.dh-rating,.dh-side) {
+        --entry-x: clamp(60px, 8vw, 138px);
+    }
+    .dh-entry .dh-grid > :is(.dh-hero,.dh-line) { --entry-delay: .04s; }
+    .dh-entry .dh-grid > :is(.dh-stat,.dh-side,.dh-table) { --entry-delay: .11s; }
+    html:not(.reduce-motion) .dh-entry .dh-grid > .dh-bars {
+        animation: dh-center .68s .12s cubic-bezier(.2,.8,.3,1) backwards;
+    }
+    .helpdesk-main:has(.dh-entry) { overflow-x: clip; }
+    @keyframes dh-converge {
+        from { opacity: 0; transform: translate3d(var(--entry-x), 10px, 0) scale(.97); }
+        75% { opacity: 1; }
+        to { transform: none; }
+    }
+    @keyframes dh-center {
+        from { opacity: .2; clip-path: inset(0 49% round 24px); transform: scale(.96); }
+        to { opacity: 1; clip-path: inset(-8% 0 round 18px); transform: none; }
+    }
+    @media (max-width: 760px) {
+        @keyframes dh-converge {
+            from { opacity: 0; transform: translate3d(calc(var(--entry-x) * .32), 6px, 0); }
+        }
+    }
+}

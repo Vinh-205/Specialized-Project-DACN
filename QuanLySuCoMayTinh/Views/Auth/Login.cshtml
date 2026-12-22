@@ -1,74 +1,113 @@
-@{
-    ViewData["Title"] = "Đăng nhập | IT Helpdesk";
-    Layout = null;
-}
+@{ Layout = null; }
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Đăng nhập vào không gian làm việc IT Helpdesk">
-    <title>@ViewData["Title"]</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <title data-ui-en="Sign in | IT Helpdesk">Đăng nhập | IT Helpdesk</title>
+    <link rel="icon" href="~/images/helpdesk-cat-32.png" asp-append-version="true">
+    <link rel="stylesheet" href="~/lib/welcome-fonts/fonts.css" asp-append-version="true">
+    <script>
+        try {
+            if (localStorage.getItem('helpdesk.reduceMotion') === 'true')
+                document.documentElement.classList.add('reduce-motion');
+        } catch {}
+    </script>
+    <script defer src="~/lib/lottie/lottie_light.min.js" asp-append-version="true"></script>
     <partial name="_SystemIcons" />
-    <link href="~/css/auth-login.css" rel="stylesheet" asp-append-version="true">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js" defer></script>
-    <script src="~/js/auth-login.js" defer asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/css/auth-login.css" asp-append-version="true">
+    <script defer src="~/js/ui-en.js" asp-append-version="true"></script>
+    <script defer src="~/js/site-language.js" asp-append-version="true"></script>
+    <script defer src="~/lib/gsap/gsap.min.js" asp-append-version="true"></script>
+    <script defer src="~/js/auth-login.js" asp-append-version="true"></script>
+    <script defer src="~/lib/three/three.min.js" asp-append-version="true"></script>
+    <script defer src="~/js/desk-renderer.js" asp-append-version="true"></script>
+    <script defer src="~/js/auth-deskai.js" asp-append-version="true"></script>
 </head>
 <body>
-    <header class="auth-header">
-        <a class="auth-brand" href="@Url.Action("Welcome", "Home")"><i class="bi bi-pc-display" aria-hidden="true"></i> IT HELPDESK</a>
-        <a href="@Url.Action("Landing", "Home")">Khám phá hệ thống <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+    <div class="sky" aria-hidden="true">
+        <svg viewBox="0 0 1600 240" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="ice"><stop stop-color="#91ffff" stop-opacity=".2"/><stop offset=".35" stop-color="white"/><stop offset=".68" stop-color="#92ffff"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+                <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#8fffff" stop-opacity=".68"/><stop offset=".73" stop-color="#92ddff" stop-opacity="0"/></linearGradient>
+            </defs>
+            <path fill="url(#mist)" d="M-50 22 C400 46 400 326 898 185 S1400 95 1700 230 V260 H-50Z"/>
+            <path stroke="url(#ice)" stroke-width="2" d="M-50 22 C400 46 400 326 898 185 S1400 95 1700 230"/>
+            <path fill="url(#mist)" opacity=".65" d="M-50 197 C300 3 595 333 1030 187 S1540 66 1700 125 V260 H-50Z"/>
+            <path stroke="url(#ice)" opacity=".7" d="M-50 197 C300 3 595 333 1030 187 S1540 66 1700 125"/>
+        </svg>
+    </div>
+    <header>
+        <a class="brand" asp-action="Welcome" asp-controller="Home">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2.5"/><path d="M12 17v4m-5 0h10"/></svg>IT Helpdesk
+        </a>
+        <nav>
+            <button id="siteLanguage" type="button" aria-label="Switch to English">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h13M8 2v3M12 5q-1 7-9 12M5 9q2 4 6 6M12 21l5-12 5 12m-8-4h6"/></svg>
+                <span class="site-language-code">VI</span>
+            </button>
+            <a class="home" asp-action="Welcome" asp-controller="Home" aria-label="Về trang chủ" data-en-aria-label="Back home">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M11 4l-8 8 8 8"/></svg><span data-ui-en="Back home">Về trang chủ</span>
+            </a>
+        </nav>
     </header>
-    <main class="auth-main">
-        <section class="auth-form" aria-labelledby="loginTitle">
-            <div class="auth-intro">
-                <div class="auth-mascot" role="img" aria-label="CRT chào mừng bạn"></div>
-                <div class="auth-anim" id="authPinAnim" data-src="@Url.Content("~/animations/pin-code-secure-login.json")" role="img" aria-label="Ổ khóa bảo mật và mã PIN"></div>
-                <p class="auth-eyebrow">KHÔNG GIAN LÀM VIỆC</p>
-                <h1 id="loginTitle">Chào mừng trở lại.</h1>
-                <p>Đăng nhập để tiếp tục công việc của bạn.</p>
+    <main>
+        <div class="guide">
+            <div class="stage" aria-hidden="true">
+                <div class="orbit"></div>
+                <div class="halo"></div>
+                <div class="bot">
+                    <div class="fallback"><span>◡</span></div>
+                </div>
+                <div class="tile gear"><svg viewBox="0 0 24 24"><path d="m10 2-.5 2.6-2.2 1.2L5 5l-2 3.5L5 10v4l-2 1.5L5 19l2.3-.8 2.2 1.2L10 22h4l.5-2.6 2.2-1.2 2.3.8 2-3.5-2-1.5v-4l2-1.5L19 5l-2.3.8-2.2-1.2L14 2Z"/><circle cx="12" cy="12" r="3.4"/></svg></div>
+                <div class="tile code"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg></div>
+                <div class="tile chip"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M8 2v3m4-3v3m4-3v3m3 3h3m-3 4h3m-3 4h3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3"/></svg></div>
             </div>
+            <div class="caption">
+                <strong>DeskAI</strong>
+                <p data-ui-en="Computer diagnostics assistant">Trợ lý chẩn đoán sự cố máy tính</p>
+            </div>
+        </div>
+        <section class="panel" aria-labelledby="welcome">
+            <div class="auth-anim" id="authPinAnim" aria-hidden="true"
+                 data-src="@Url.Content("~/animations/pin-code-secure-login.json")"></div>
+            <h1 id="welcome" data-ui-en="Welcome back">Chào mừng trở lại</h1>
+            <p data-ui-en="Sign in to your workspace.">Đăng nhập vào không gian làm việc.</p>
             @if (!ViewData.ModelState.IsValid)
             {
-                <div class="auth-alert error" role="alert">
-                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                    @Html.ValidationSummary(false, "")
-                </div>
+                <div class="message error" role="alert">@Html.ValidationSummary(false, "")</div>
             }
-            @if (TempData["Success"] != null)
+            @if (TempData["Success"] is string success)
             {
-                <div class="auth-alert success" role="status">
-                    <i class="bi bi-check-circle" aria-hidden="true"></i>
-                    <span>@TempData["Success"]</span>
-                </div>
+                <div class="message" role="status">@success</div>
             }
-            <form asp-action="Login" asp-controller="Auth" method="post" id="loginForm">
+            <form asp-controller="Auth" asp-action="Login" method="post" id="loginForm">
                 <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]">
-                <div class="field-group">
-                    <label for="username">Tên đăng nhập</label>
-                    <div class="field-wrap">
-                        <i class="bi bi-person field-icon" aria-hidden="true"></i>
-                        <input id="username" name="username" type="text" autocomplete="username" required placeholder="Tên tài khoản của bạn" autocapitalize="none" spellcheck="false">
-                    </div>
+                <label for="username" data-ui-en="Username">Tên đăng nhập</label>
+                <div class="input">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4.3"/><path d="M3.5 21a8.5 7 0 0 1 17 0"/></svg>
+                    <input id="username" name="username" type="text" required autocomplete="username" spellcheck="false" autocapitalize="none" placeholder="Nhập tên đăng nhập" data-en-placeholder="Enter your username">
                 </div>
-                <div class="field-group">
-                    <label for="password">Mật khẩu</label>
-                    <div class="field-wrap">
-                        <i class="bi bi-lock-fill field-icon" aria-hidden="true"></i>
-                        <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu">
-                        <button type="button" id="pwdToggle" class="pwd-toggle" aria-label="Hiện mật khẩu" title="Hiện mật khẩu" aria-pressed="false" aria-controls="password"><i class="bi bi-eye" id="pwdIcon" aria-hidden="true"></i></button>
-                    </div>
+                <label for="password" data-ui-en="Password">Mật khẩu</label>
+                <div class="input">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="12" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/></svg>
+                    <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu" data-en-placeholder="Enter your password">
+                    <button type="button" id="pwdToggle" aria-label="Hiện mật khẩu" aria-pressed="false" aria-controls="password">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+                    </button>
                 </div>
-                <button type="submit" id="submitBtn" class="auth-submit"><span class="login-loader" aria-hidden="true"></span><span id="submitText">Đăng nhập</span><i class="bi bi-arrow-right" id="submitIcon" aria-hidden="true"></i></button>
-                <p id="loginStatus" class="auth-status" role="status" aria-live="polite"></p>
+                <div class="caps" hidden data-ui-en="Caps Lock is on">Caps Lock đang bật</div>
+                <button type="submit" id="submitBtn">
+                    <span id="submitText" data-ui-en="Sign in">Đăng nhập</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="arrow" d="M3 12h18m-8-8 8 8-8 8"/><path class="check" d="m4 12 6 6L21 6"/></svg>
+                </button>
             </form>
-            <p class="auth-help">Tài khoản được cấp bởi quản trị viên.<br>Cần hỗ trợ truy cập? Liên hệ quản trị viên hệ thống.</p>
-            <a class="auth-back" href="@Url.Action("Welcome", "Home")"><i class="bi bi-arrow-left" aria-hidden="true"></i> Về trang chào mừng</a>
+            <div id="loginStatus" role="status" aria-live="polite" tabindex="-1"></div>
+            <div class="help">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2Q12 12 12 14m0 3v.05"/></svg>
+                <span data-ui-en="Need help? Contact your administrator.">Cần hỗ trợ? Liên hệ quản trị viên.</span>
+            </div>
         </section>
     </main>
-    <footer class="auth-footer"><span>IT Helpdesk · DeskAI</span><span><i class="bi bi-shield-check" aria-hidden="true"></i> Không gian hỗ trợ của bạn</span></footer>
 </body>
 </html>

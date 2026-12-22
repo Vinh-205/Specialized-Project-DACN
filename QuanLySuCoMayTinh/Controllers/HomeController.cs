@@ -18,16 +18,6 @@ public class HomeController : Controller
         _logger = logger;
     }
 
-    [AllowAnonymous]
-    public async Task<IActionResult> TriggerAI([FromServices] System.Threading.Channels.Channel<QuanLySuCoMayTinh.Services.AITrainingRequest> channel, [FromServices] QuanLySuCoMayTinh.Data.ApplicationDbContext dbContext)
-    {
-        var job = new QuanLySuCoMayTinh.Models.AITrainingJob { TrangThai = "Pending", NgayBatDau = System.DateTime.Now };
-        dbContext.AITrainingJobs.Add(job);
-        await dbContext.SaveChangesAsync();
-        await channel.Writer.WriteAsync(new QuanLySuCoMayTinh.Services.AITrainingRequest { JobId = job.MaTacVu, RequestedBy = "System" });
-        return Content("Triggered AI Training Job " + job.MaTacVu);
-    }
-
     [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetNotificationCounts()
@@ -37,17 +27,18 @@ public class HomeController : Controller
         return Json(new { tickets = countPhieu, reviews = countDanhGia });
     }
 
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetNotificationsHtml()
     {
         var recentPhieus = await _context.PhieuTiepNhans
-            .Include(p => p.ThietBi).ThenInclude(t => t.KhachHang)
+            .Include(p => p.ThietBi).Include(p => p.KhachHang)
             .Where(p => p.TrangThai == "Chờ khám")
             .OrderByDescending(p => p.NgayNhan)
             .Take(5).ToListAsync();
 
         var recentDanhGias = await _context.DanhGiaDichVus
-            .Include(d => d.PhieuTiepNhan).ThenInclude(p => p.ThietBi).ThenInclude(t => t.KhachHang)
+            .Include(d => d.PhieuTiepNhan).ThenInclude(p => p.KhachHang)
             .OrderByDescending(d => d.NgayDG)
             .Take(3).ToListAsync();
 
@@ -64,8 +55,8 @@ public class HomeController : Controller
 
         // Tìm trong PhieuTiepNhan: ID phiếu, Tên Thiết Bị, Tên Khách Hàng, Số điện thoại
         var query = _context.PhieuTiepNhans
-            .Include(p => p.ThietBi).ThenInclude(t => t.KhachHang)
-            .Include(p => p.MaLoiNavigation)
+            .Include(p => p.ThietBi).Include(p => p.KhachHang)
+            .Include(p => p.ChiTietLois).ThenInclude(c => c.MaLoiNavigation)
             .AsQueryable();
 
         bool isNumeric = int.TryParse(q.Replace("hd-", ""), out int maPhieu);
@@ -74,14 +65,14 @@ public class HomeController : Controller
             .Where(p => 
                 (isNumeric && p.MaPhieu == maPhieu) ||
                 (p.ThietBi != null && p.ThietBi.TenTB.ToLower().Contains(q)) ||
-                (p.ThietBi != null && p.ThietBi.KhachHang != null && (p.ThietBi.KhachHang.HoTen.ToLower().Contains(q) || p.ThietBi.KhachHang.SDT.Contains(q))) ||
-                (p.MaLoiNavigation != null && p.MaLoiNavigation.TenLoi.ToLower().Contains(q))
+                (p.ThietBi != null && p.KhachHang != null && (p.KhachHang.HoTen.ToLower().Contains(q) || p.KhachHang.SDT.Contains(q))) ||
+                p.ChiTietLois.Any(c=>c.MaLoiNavigation.TenLoi.ToLower().Contains(q))
             )
             .OrderByDescending(p => p.NgayNhan)
             .Take(5)
             .Select(p => new {
                 id = p.MaPhieu,
-                title = $"HD-{p.MaPhieu:D4} - {p.ThietBi!.KhachHang!.HoTen}",
+                title = $"HD-{p.MaPhieu:D4} - {p.KhachHang!.HoTen}",
                 subtitle = p.ThietBi.TenTB,
                 status = p.TrangThai,
                 url = Url.Action("Details", "PhieuTiepNhan", new { id = p.MaPhieu })
@@ -90,18 +81,9 @@ public class HomeController : Controller
 
         return Json(results);
     }
-    /// <summary>
-    /// Trang Landing — công khai, không cần đăng nhập.
-    /// Nếu đã đăng nhập thì chuyển thẳng vào Dashboard.
-    /// </summary>
+    // Giữ liên kết cũ của sổ tay cho các dấu trang đã lưu.
     [AllowAnonymous]
-    public IActionResult Landing()
-    {
-        if (User.Identity != null && User.Identity.IsAuthenticated)
-            return RedirectToAction("Index");
-
-        return View();
-    }
+    public IActionResult Landing() => RedirectToAction(nameof(Welcome));
 
     /// <summary>
     /// Trang Welcome — màn hình chào mừng đầu tiên khi mở app.
@@ -121,6 +103,11 @@ public class HomeController : Controller
         return View();
     }
 
+
+    /// <summary>Trang thông báo cho mã lỗi HTTP không có nội dung; mã trạng thái gốc được giữ nguyên.</summary>
+    [AllowAnonymous]
+    [IgnoreAntiforgeryToken]
+    public IActionResult TrangThai(int ma = 404) => View(ma);
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()

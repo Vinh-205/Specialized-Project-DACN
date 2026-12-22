@@ -4,8 +4,10 @@
     ViewData["Title"] = "Trợ lý Chẩn đoán AI";
 
     // Phân nhóm triệu chứng theo từ khóa đầu tiên trong tên
+    var daChon = ViewBag.DaChon as HashSet<int> ?? new();
     var nhomMap = new Dictionary<string, string>
     {
+        { "Màn hình xanh", "Bộ nhớ & Lưu trữ" },
         { "Màn hình", "Màn hình" },
         { "Phân giải", "Màn hình" },
         { "Dead pixel", "Màn hình" },
@@ -13,11 +15,15 @@
         { "Máy tự tắt", "Nguồn & Pin" },
         { "Máy bật lên", "Nguồn & Pin" },
         { "Pin", "Nguồn & Pin" },
+        { "Báo cắm sạc", "Nguồn & Pin" },
+        { "Cổng sạc", "Nguồn & Pin" },
+        { "Bấm nút nguồn", "Nguồn & Pin" },
+        { "Mất card WiFi", "Mạng & Kết nối" },
         { "Sạc", "Nguồn & Pin" },
         { "Máy bị nóng", "Nguồn & Pin" },
         { "Máy chạy", "Bộ nhớ & Lưu trữ" },
         { "Máy bị đơ", "Bộ nhớ & Lưu trữ" },
-        { "Màn hình xanh", "Bộ nhớ & Lưu trữ" },
+        { "BSOD", "Bộ nhớ & Lưu trữ" },
         { "Xuất hiện thông báo", "Bộ nhớ & Lưu trữ" },
         { "Ổ cứng", "Bộ nhớ & Lưu trữ" },
         { "File", "Bộ nhớ & Lưu trữ" },
@@ -78,7 +84,7 @@
     }
 
     .ai-hero {
-        background: linear-gradient(135deg, var(--orange-light) 0%, var(--surface) 70%);
+        background: var(--surface);
         border: 1px solid var(--border);
         border-radius: var(--radius);
         padding: 24px 28px;
@@ -89,18 +95,18 @@
     }
     .ai-hero::before {
         content: ''; position: absolute; inset: 0;
-        background-image: radial-gradient(circle at 100% 0%, rgba(255,122,69,0.08) 0%, transparent 50%);
+        background: none;
         pointer-events: none;
     }
     .ai-hero-icon {
         width: 46px; height: 46px;
-        background: linear-gradient(135deg, #FF7A45, #FFA53E);
+        background: var(--hd-brand, #006e9b);
         border-radius: 12px;
         display: flex; align-items: center; justify-content: center;
-        font-size: 22px; color: #fff; box-shadow: 0 6px 20px rgba(255,122,69,0.35);
+        font-size: 22px; color: #fff; box-shadow: none;
         margin-right: 14px; flex-shrink: 0;
     }
-    .ai-hero h3 { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .ai-hero h1 { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
     .ai-hero p { font-size: 13px; color: var(--text-muted); margin: 0; }
 
     .ai-card {
@@ -131,7 +137,7 @@
         font-size: 13px;
         transition: border-color .15s, box-shadow .15s;
     }
-    .ai-select:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255,165,62,0.15); }
+    .ai-select:focus { border-color: var(--orange); box-shadow: none; }
     .ai-select option { background: var(--surface); color: var(--text); }
 
     /* Search Box */
@@ -139,14 +145,14 @@
         display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
         background: var(--surface2);
         border: 1px solid var(--border);
-        border-radius: var(--radius-pill);
+        border-radius: 12px;
         padding: 7px 14px;
         margin-bottom: 14px;
         transition: border-color .15s, box-shadow .15s;
     }
     .tc-search-box:focus-within {
         border-color: var(--orange);
-        box-shadow: 0 0 0 3px rgba(255,165,62,0.15);
+        box-shadow: none;
     }
     .tc-search-box i { color: var(--text-light); font-size: 13px; }
     .tc-search-input {
@@ -156,7 +162,17 @@
     }
     .tc-search-input::placeholder { color: var(--text-light); }
 
-    /* Selected pills in search box */
+    .ai-page .tc-search-box { border-radius: 12px; }
+    .tc-description-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tc-description-row input { flex: 1 1 240px; min-width: 0; }
+    .tc-selected { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-bottom: 14px; }
+    .tc-selected[hidden] { display: none; }
+    .tc-selected .tc-search-pills-container { flex: 1 1 220px; min-width: 0; }
+    .tc-search-pill { max-width: 100%; overflow-wrap: anywhere; }
+    button.tc-search-pill-close { background: none; color: inherit; border: 0; padding: 4px; }
+    .tc-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tc-suggestions .btn { white-space: normal; text-align: left; max-width: 100%; }
+
     .tc-search-pills-container {
         display: flex; flex-wrap: wrap; gap: 5px;
     }
@@ -229,7 +245,19 @@
     /* Pill checkboxes */
     .tc-pill-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .tc-pill-wrapper { cursor: pointer; display: inline-block; }
-    .tc-pill-wrapper input { display: none; }
+    .tc-pill-wrapper input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .tc-pill-wrapper input:focus-visible + .tc-pill { outline: 2px solid var(--hd-brand); outline-offset: 2px; }
+    .tc-pill-wrapper { min-width: 0; max-width: 100%; }
+    .tc-pill-wrapper .tc-pill { white-space: normal; overflow-wrap: anywhere; }
+    .tc-group-header { width: 100%; text-align: start; gap: 6px; }
+    .tc-group-badge { white-space: nowrap; }
+    .tc-match { margin-bottom: 12px; }
+    .tc-match-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .tc-match-bar button { min-height: 34px; }
+    .tc-fault-preview { padding: 0; list-style: none; margin: 8px 0 0; }
+    .tc-fault-preview li { display: flex; gap: 8px; align-items: baseline; padding-block: 5px; }
+    .tc-fault-preview strong { color: var(--orange-dark); font-variant-numeric: tabular-nums; }
+    #ghiChuChanDoan { resize: vertical; min-height: 90px; }
     .tc-pill {
         display: inline-flex; align-items: center; gap: 5px;
         padding: 5px 13px;
@@ -253,7 +281,7 @@
         border-color: rgba(255,122,69,0.4);
         color: var(--orange-dark);
         font-weight: 600;
-        box-shadow: 0 2px 8px rgba(255,122,69,0.15);
+        box-shadow: none;
     }
     .tc-pill .pill-check { display: none; font-size: 10px; }
     .tc-pill-wrapper input:checked ~ .tc-pill .pill-check { display: inline; }
@@ -271,39 +299,15 @@
     }
     .btn-train:hover { background: var(--green); border-color: var(--green); color: #fff; }
 
-    /* Hiệu ứng chờ khi gửi chẩn đoán */
-    .cd-loading { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 16px;
-        background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-    .cd-loading[hidden] { display: none; }
-    .cd-loading-card { width: min(380px, 100%); text-align: center; padding: 28px 24px 22px; border-radius: 24px; background: var(--surface); box-shadow: 0 20px 60px rgba(0,0,0,.18); animation: cdPop .28s ease both; }
-    .cd-loading-card h3 { font-size: 17px; font-weight: 600; color: var(--text); margin: 14px 0 6px; }
-    .cd-step { min-height: 40px; font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
-    .cd-note { font-size: 11.5px; color: var(--text-light); margin: 14px 0 0; }
-    .cd-orbit { position: relative; width: 84px; height: 84px; margin: 0 auto; display: flex; align-items: center; justify-content: center; color: var(--primary, var(--lav-deep)); font-size: 30px; }
-    .cd-ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--primary, var(--lav-deep)) 18%, transparent); border-top-color: var(--primary, var(--lav-deep)); animation: cdSpin 1.1s linear infinite; }
-    .cd-ring-2 { inset: 10px; border-width: 2px; animation-duration: 1.7s; animation-direction: reverse; }
-    .cd-orbit > i { animation: cdPulse 1.4s ease-in-out infinite; }
-    .cd-dots { display: flex; justify-content: center; gap: 6px; }
-    .cd-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--primary, var(--lav-deep)); animation: cdBounce 1.2s ease-in-out infinite; }
-    .cd-dots i:nth-child(2) { animation-delay: .15s; } .cd-dots i:nth-child(3) { animation-delay: .3s; }
-    .cd-bar { height: 4px; border-radius: 999px; background: var(--surface2); margin-top: 16px; overflow: hidden; }
-    .cd-bar span { display: block; width: 40%; height: 100%; border-radius: 999px; background: var(--primary, var(--lav-deep)); animation: cdSlide 1.4s ease-in-out infinite; }
-    @@keyframes cdSpin { to { transform: rotate(360deg); } }
-    @@keyframes cdPulse { 0%,100% { transform: scale(1); opacity: .85; } 50% { transform: scale(1.12); opacity: 1; } }
-    @@keyframes cdBounce { 0%,80%,100% { transform: translateY(0); opacity: .45; } 40% { transform: translateY(-6px); opacity: 1; } }
-    @@keyframes cdSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
-    @@keyframes cdPop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
-    @@media (prefers-reduced-motion: reduce) { .cd-ring, .cd-orbit > i, .cd-dots i, .cd-bar span, .cd-loading-card { animation: none; } .cd-bar span { width: 100%; opacity: .5; } }
-
     .btn-submit {
-        background: linear-gradient(135deg, #FF7A45, #FFA53E);
+        background: var(--hd-brand, #006e9b);
         color: #fff; border: none; font-weight: 700; font-size: 15px;
         padding: 12px 36px; border-radius: var(--radius-pill);
-        box-shadow: 0 6px 20px rgba(255,122,69,0.3);
+        box-shadow: none;
         transition: all .22s; cursor: pointer;
         font-family: 'Sora', sans-serif;
     }
-    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(255,122,69,0.45); }
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: none; }
 
     .btn-clear {
         background: transparent; color: var(--text-muted);
@@ -327,36 +331,25 @@
     .form-label-text {
         font-size: 13px; color: var(--text-muted);
         font-family: 'Sora', sans-serif;
-        font-weight: 600; text-transform: uppercase; letter-spacing: .4px;
+        font-weight: 600;
         display: block; margin-bottom: 8px;
     }
 </style>
 
-<div class="ai-page">
+<div class="ai-page" data-diagnosis>
     <!-- Hero -->
     <div class="ai-hero">
         <div class="d-flex align-items-center">
             <div class="ai-hero-icon"><i class="bi bi-robot" style="color:var(--text);"></i></div>
             <div>
-                <h3>Trợ lý Chẩn đoán AI</h3>
-                <p>Chọn phiếu tiếp nhận và đánh dấu các triệu chứng để AI tự động nội suy mã lỗi &amp; giải pháp</p>
+                <h1 data-en="AI Diagnosis Assistant">Trợ lý Chẩn đoán AI</h1>
+                <p><span data-ui-en="Select a ticket and symptoms to get AI fault suggestions. The technician confirms the fault and solution.">Chọn phiếu và triệu chứng để AI gợi ý mã lỗi. Kỹ thuật viên chọn lỗi và giải pháp.</span></p>
             </div>
         </div>
-        <form id="frmHuanLuyen" asp-action="HuanLuyen" method="post">
-            <button type="submit" class="btn-train">
-                <i class="bi bi-cpu-fill me-1"></i> Cập nhật mô hình
-            </button>
-        </form>
     </div>
 
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show mb-4">
-            <i class="bi bi-check-circle-fill me-2"></i> @TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-
+    <div class="cd-workspace" id="cdWorkspace" role="region" aria-label="Khu vực chẩn đoán AI">
+    <partial name="_DiagnosisScan" model="null" />
     <form asp-action="XuLyChanDoan" method="post" id="frmChanDoan">
         @Html.AntiForgeryToken()
         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
@@ -366,32 +359,37 @@
             <div class="col-md-4">
                 <div class="ai-card">
                     <div class="ai-card-header">
-                        <i class="bi bi-1-circle" style="color:var(--orange-dark)"></i> Chọn Phiếu Khám
+                        <i class="bi bi-1-circle" style="color:var(--orange-dark)"></i> <span data-en="Select a ticket">Chọn Phiếu Khám</span>
                     </div>
                     <div class="ai-card-body">
-                        <span class="form-label-text">Phiếu đang chờ khám <span class="text-danger">*</span></span>
-                        <select name="MaPhieu" class="ai-select mb-3" required>
-                            <option value="">-- Chọn phiếu tiếp nhận --</option>
+                        <label for="cdTicketSelect" class="form-label-text"><span data-ui-en="Intake ticket">Phiếu tiếp nhận</span> <span class="text-danger">*</span></label>
+                        <select id="cdTicketSelect" name="MaPhieu" class="ai-select mb-3" required>
+                            <option value="" data-ui-en="-- Select an intake ticket --">-- Chọn phiếu tiếp nhận --</option>
                             @foreach (var phieu in ViewBag.DanhSachPhieu)
                             {
                                 if (ViewBag.SelectedMaPhieu != null && (int)ViewBag.SelectedMaPhieu == (int)phieu.MaPhieu)
                                 {
                                     <option value="@phieu.MaPhieu" selected="selected">
-                                        #@phieu.MaPhieu - @phieu.ThietBi?.KhachHang?.HoTen (@phieu.ThietBi?.TenTB)
+                                        #HD-@(((int)phieu.MaPhieu).ToString("D4")) - @phieu.KhachHang?.HoTen (@phieu.ThietBi?.TenTB)
                                     </option>
                                 }
                                 else
                                 {
                                     <option value="@phieu.MaPhieu">
-                                        #@phieu.MaPhieu - @phieu.ThietBi?.KhachHang?.HoTen (@phieu.ThietBi?.TenTB)
+                                        #HD-@(((int)phieu.MaPhieu).ToString("D4")) - @phieu.KhachHang?.HoTen (@phieu.ThietBi?.TenTB)
                                     </option>
                                 }
                             }
                         </select>
                         <div class="info-box">
                             <i class="bi bi-info-circle me-1"></i>
-                            Chỉ hiển thị các phiếu đang ở trạng thái <b>Chờ khám</b>.
+                            <span data-ui-en="Shows tickets awaiting diagnosis or under inspection.">Hiển thị các phiếu ở trạng thái Chờ khám hoặc Đang kiểm tra.</span>
                         </div>
+                        <label class="form-label fw-semibold mt-3" for="ghiChuChanDoan" data-ui-en="Diagnostic note">Ghi chú chẩn đoán</label>
+                        <textarea class="form-control" name="ghiChuChanDoan" id="ghiChuChanDoan" rows="4"
+                            aria-describedby="noteHelp" maxlength="1000" placeholder="VD: Wi-Fi chỉ hoạt động khi đứng sát bộ phát"
+                            data-en-placeholder="Example: Wi-Fi only works close to the router">@ViewBag.GhiChuChanDoan</textarea>
+                        <p class="small text-muted mt-2 mb-0" id="noteHelp" data-ui-en="Used to filter symptoms and faults. Added to internal notes when you confirm.">Dùng để lọc triệu chứng và mã lỗi. Ghi chú sẽ được lưu vào nội bộ phiếu khi chốt.</p>
                     </div>
                 </div>
             </div>
@@ -401,35 +399,44 @@
                 <div class="ai-card">
                     <div class="ai-card-header">
                         <i class="bi bi-2-circle" style="color:var(--orange-dark)"></i>
-                        Ghi nhận Triệu chứng
+                        <span data-ui-en="Record symptoms">Ghi nhận Triệu chứng</span>
                         <span id="selectedBadge" class="tc-selected-badge">
                             <i class="bi bi-check-circle-fill"></i>
-                            <span id="selectedNum">0</span> đã chọn
+                            <span id="selectedNum">0</span> <span data-ui-en="selected">đã chọn</span>
                         </span>
                     </div>
                     <div class="ai-card-body">
                         <!-- Mô tả tự do (Việt/Anh) -> gợi ý triệu chứng -->
                         <div class="mb-3" style="border:1px solid var(--border); border-radius:10px; padding:12px; background:var(--surface2);">
                             <label for="moTaTuDo" class="form-label fw-bold mb-1" style="font-size:13.5px; color:var(--text);">
-                                <i class="bi bi-chat-left-text me-1"></i>Mô tả sự cố bằng lời (tiếng Việt hoặc tiếng Anh)
+                                <i class="bi bi-chat-left-text me-1"></i><span data-ui-en="Describe the issue (Vietnamese or English)">Mô tả sự cố (tiếng Việt hoặc tiếng Anh)</span>
                             </label>
-                            <div class="d-flex gap-2">
-                                <input type="text" id="moTaTuDo" name="moTaTuDo" class="form-control" maxlength="2000"
-                                       placeholder="VD: máy tự tắt, quạt kêu to, rất nóng / laptop won't charge and drains fast">
+                            <div class="tc-description-row">
+                                <input type="text" id="moTaTuDo" name="moTaTuDo" value="@ViewBag.MoTaTuDo" class="form-control" maxlength="2000"
+                                       data-en-placeholder="For example: the computer shuts down and the fan is loud" placeholder="VD: máy tự tắt, quạt kêu to, rất nóng / laptop won't charge and drains fast">
                                 <button type="button" class="btn btn-outline-primary" style="white-space:nowrap" onclick="goiYTrieuChung()">
-                                    <i class="bi bi-magic me-1"></i>Gợi ý
+                                    <i class="bi bi-magic me-1"></i><span data-ui-en="Suggest">Gợi ý</span>
                                 </button>
                             </div>
-                            <div id="goiYKetQua" class="small mt-2" style="color:var(--text-muted); display:none;"></div>
+                            <div id="goiYKetQua" aria-live="polite" class="small mt-2" style="color:var(--text-muted); display:none;"></div>
+                        </div>
+                        <div id="tcMatch" class="tc-match small" hidden>
+                            <div class="tc-match-bar">
+                                <strong id="tcMatchStatus" role="status" translate="no"></strong>
+                                <button id="tcShowAll" type="button" class="btn btn-sm btn-outline-primary" translate="no"></button>
+                            </div>
+                            <ul class="tc-fault-preview" id="tcFaults" translate="no"></ul>
                         </div>
                         <!-- Search + Clear -->
                         <div class="tc-search-box">
                             <i class="bi bi-search"></i>
-                            <div class="tc-search-pills-container" id="tcSearchPills"></div>
-                            <input type="text" id="tcSearch" class="tc-search-input"
+                            <input type="text" id="tcSearch" class="tc-search-input" aria-label="Tìm triệu chứng" data-en-aria-label="Search symptoms"
                                    placeholder="Tìm nhanh triệu chứng... (VD: màn hình, wifi, pin...)">
+                        </div>
+                        <div class="tc-selected" id="tcSelected" hidden>
+                            <div class="tc-search-pills-container" id="tcSearchPills"></div>
                             <button type="button" class="btn-clear" onclick="clearAll()">
-                                <i class="bi bi-x-circle me-1"></i>Bỏ chọn tất cả
+                                <i class="bi bi-x-circle me-1"></i><span data-ui-en="Clear selection">Bỏ chọn tất cả</span>
                             </button>
                         </div>
 
@@ -438,26 +445,26 @@
                             @foreach (var group in grouped)
                             {
                                 <div class="tc-group">
-                                    <div class="tc-group-header" onclick="toggleTrieuChungGroup(this)">
+                                    <button type="button" class="tc-group-header" aria-expanded="false" onclick="toggleTrieuChungGroup(this)">
                                         <div class="d-flex align-items-center">
                                             @Html.Raw(iconMap.ContainsKey(group.Key) ? iconMap[group.Key] : iconMap["Khác"])
-                                            <span>@group.Key</span>
+                                            <span data-ui-en="@(group.Key switch { "Bộ nhớ & Lưu trữ" => "Memory & storage", "Hệ điều hành" => "Operating system", "Màn hình" => "Display", "Mạng & Kết nối" => "Network & connectivity", "Khác" => "Other", "Nguồn & Pin" => "Power & battery", "Phần cứng khác" => "Other hardware", _ => group.Key })">@group.Key</span>
                                         </div>
                                         <div class="d-flex align-items-center gap-2">
-                                            <span class="tc-group-badge">@group.Count() triệu chứng</span>
+                                            <span class="tc-group-badge"><span class="tc-visible-count">@group.Count()</span> <span data-ui-en="symptoms">triệu chứng</span></span>
                                             <i class="bi bi-chevron-down" style="font-size:11px;"></i>
                                         </div>
-                                    </div>
+                                    </button>
                                     <div class="tc-group-body">
                                         <div class="tc-pill-grid">
                                             @foreach (var tc in group)
                                             {
                                                 <label class="tc-pill-wrapper" data-tc-name="@tc.TenTC.ToLower()">
-                                                    <input type="checkbox" name="selectedTrieuChungs" value="@tc.MaTC"
+                                                    <input type="checkbox" id="tc-@tc.MaTC" name="selectedTrieuChungs" value="@tc.MaTC" checked="@daChon.Contains(tc.MaTC)"
                                                            onchange="updateCount()">
                                                     <span class="tc-pill" title="@tc.MoTa">
                                                         <i class="bi bi-check-lg pill-check"></i>
-                                                        @tc.TenTC
+                                                        <span data-kind="symptom" data-diagnosis-id="@tc.MaTC">@tc.TenTC</span>
                                                     </span>
                                                 </label>
                                             }
@@ -469,33 +476,29 @@
 
                         <div class="tc-no-result" id="tcNoResult">
                             <i class="bi bi-search" style="font-size:28px;display:block;margin-bottom:8px;opacity:0.4;"></i>
-                            Không tìm thấy triệu chứng phù hợp
+                            <span data-ui-en="No matching symptoms found">Không tìm thấy triệu chứng phù hợp</span>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="text-center mt-5 mb-4">
+        <div class="cd-actions mt-5 mb-4">
             <button type="submit" class="btn-submit">
-                <i class="bi bi-magic me-2"></i> Bắt đầu Chẩn đoán
+                <i class="bi bi-magic me-2"></i> <span data-en="Start diagnosis">Bắt đầu Chẩn đoán</span>
+            </button>
+            <button type="button" id="cdSound" aria-pressed="true" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9h4l5-4v14l-5-4H3z"/>
+                    <path class="cd-on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+                    <path class="cd-off" d="m16 10 5 5m0-5-5 5"/>
+                </svg>
+                <span data-ui-en="Sound">Âm báo</span>
             </button>
         </div>
     </form>
 
-    <!-- Hiệu ứng chờ khi AI đang chẩn đoán -->
-    <div class="cd-loading" id="cdLoading" role="alertdialog" aria-modal="true" aria-labelledby="cdLoadingTitle" aria-describedby="cdLoadingStep" hidden>
-        <div class="cd-loading-card">
-            <div class="cd-orbit" aria-hidden="true">
-                <span class="cd-ring"></span><span class="cd-ring cd-ring-2"></span>
-                <i class="bi bi-cpu"></i>
-            </div>
-            <h3 id="cdLoadingTitle">DeskAI đang chẩn đoán</h3>
-            <p class="cd-step" id="cdLoadingStep" aria-live="polite">Đang đọc triệu chứng và mô tả sự cố…</p>
-            <div class="cd-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-            <div class="cd-bar" aria-hidden="true"><span></span></div>
-            <p class="cd-note">Vui lòng không đóng trang, kết quả sẽ hiện ngay sau khi xong.</p>
-        </div>
+
     </div>
 </div>
 
@@ -505,22 +508,29 @@
         const icon = header.querySelector('.bi-chevron-down, .bi-chevron-up');
         header.classList.toggle('active');
         body.classList.toggle('open');
+        header.setAttribute('aria-expanded', body.classList.contains('open'));
         if (icon) icon.className = body.classList.contains('open') ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
     }
 
     function updateCount() {
         const checkedBoxes = document.querySelectorAll('input[name="selectedTrieuChungs"]:checked');
         const count = checkedBoxes.length;
+        window.refreshDiagnosisFilter?.();
         const badge = document.getElementById('selectedBadge');
         document.getElementById('selectedNum').textContent = count;
         badge.style.display = count > 0 ? 'inline-flex' : 'none';
 
         // Cập nhật các pill vào ô tìm kiếm
         const pillsContainer = document.getElementById('tcSearchPills');
+        document.querySelectorAll('.tc-suggestions button').forEach(button => {
+            const checkbox = document.getElementById(button.dataset.symptom);
+            button.setAttribute('aria-pressed', Boolean(checkbox?.checked));
+        });
         const searchInput = document.getElementById('tcSearch');
         
         if (pillsContainer) {
-            pillsContainer.innerHTML = '';
+            document.getElementById('tcSelected').hidden = count === 0;
+            pillsContainer.replaceChildren();
             
             checkedBoxes.forEach(cb => {
                 const pillSpan = cb.nextElementSibling;
@@ -530,16 +540,26 @@
                     
                     const pillTag = document.createElement('span');
                     pillTag.className = 'tc-search-pill';
-                    pillTag.innerHTML = `
-                        <span>${name}</span>
-                        <span class="tc-search-pill-close" onclick="deselectPill('${maTC}')">&times;</span>
-                    `;
+                    const label = document.createElement('span');
+                    label.textContent = name;
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'tc-search-pill-close';
+                    remove.textContent = '×';
+                    remove.setAttribute('aria-label', (document.documentElement.lang === 'en' ? 'Remove ' : 'Bỏ chọn ') + name);
+                    remove.addEventListener('click', () => {
+                        deselectPill(maTC);
+                        searchInput.focus();
+                    });
+                    pillTag.append(label, remove);
                     pillsContainer.appendChild(pillTag);
                 }
             });
             
             if (searchInput) {
-                searchInput.placeholder = count > 0 ? 'Tìm thêm...' : 'Tìm nhanh triệu chứng... (VD: màn hình, wifi, pin...)';
+                searchInput.placeholder = document.documentElement.lang === 'en'
+                    ? (count > 0 ? 'Find more symptoms…' : 'Search symptoms (e.g. screen, Wi-Fi, battery)…')
+                    : (count > 0 ? 'Tìm thêm...' : 'Tìm nhanh triệu chứng... (VD: màn hình, wifi, pin...)');
             }
         }
     }
@@ -552,25 +572,60 @@
         }
     }
 
+    let requestId = 0;
+    const descriptionInput = document.getElementById('moTaTuDo');
+    const noteInput = document.getElementById('ghiChuChanDoan');
+    function diagnosticText() {
+        return [descriptionInput.value.trim(), noteInput.value.trim()].filter(Boolean).join('\n');
+    }
+    function clearSuggestions() {
+        requestId++;
+        document.getElementById('goiYKetQua').style.display = 'none';
+    }
+    descriptionInput.addEventListener('input', clearSuggestions);
+    noteInput.addEventListener('input', clearSuggestions);
+
     async function goiYTrieuChung() {
         const box = document.getElementById('goiYKetQua');
-        const q = document.getElementById('moTaTuDo').value.trim();
+        const q = diagnosticText();
+        const currentRequest = ++requestId;
         if (q.length < 3) { box.style.display = 'none'; return; }
-        box.style.display = 'block'; box.textContent = 'Đang phân tích...';
+        box.style.display = 'block'; box.textContent = (document.documentElement.lang === 'en' ? 'Analyzing…' : 'Đang phân tích...');
         try {
-            const r = await fetch('@Url.Action("GoiYTrieuChung", "TroLyChanDoan")?moTa=' + encodeURIComponent(q));
-            if (!r.ok) { box.textContent = 'Không phân tích được mô tả này.'; return; }
-            const d = await r.json();
-            if (!d.sanSang) { box.textContent = 'Mô hình song ngữ chưa sẵn sàng; hãy chọn triệu chứng thủ công.'; return; }
-            const names = [];
-            d.ketQua.forEach(k => {
-                const cb = document.querySelector(`input[name="selectedTrieuChungs"][value="${k.ma}"]`);
-                if (cb) { cb.checked = true; names.push(k.ten + ' (' + Math.round(k.doTuongDong * 100) + '%)'); }
+            const token = document.querySelector('#frmChanDoan [name="__RequestVerificationToken"]').value;
+            const r = await fetch('@Url.Action("GoiYTuGhiChu", "TroLyChanDoan")', {
+                method: 'POST', body: new URLSearchParams({ moTa: q, __RequestVerificationToken: token })
             });
-            updateCount();
-            const nhom = (d.nhomLoi || []).map(n => n.ten + ' ' + Math.round(n.xacSuat * 100) + '%').join(', ');
-            box.textContent = (nhom ? 'AI dự đoán nhóm lỗi: ' + nhom + '. ' : '') + (names.length ? 'Đã tích gợi ý: ' + names.join('; ') + '. Hãy kiểm tra và bỏ chọn mục không đúng trước khi chẩn đoán.' : 'Không tìm thấy triệu chứng phù hợp.');
-        } catch (e) { box.textContent = 'Không phân tích được mô tả này.'; }
+            if (currentRequest !== requestId) return;
+            if (!r.ok) { box.textContent = (document.documentElement.lang === 'en' ? 'Could not analyze this description.' : 'Không phân tích được mô tả này.'); return; }
+            const d = await r.json();
+            if (currentRequest !== requestId) return;
+            if (!d.sanSang) { box.textContent = document.documentElement.lang === 'en' ? 'The bilingual model is unavailable. Select symptoms manually.' : 'Mô hình song ngữ chưa sẵn sàng. Hãy chọn triệu chứng thủ công.'; return; }
+            const suggestions = document.createElement('div');
+            suggestions.className = 'tc-suggestions';
+            for (const item of d.ketQua || []) {
+                const checkbox = document.querySelector(`input[name="selectedTrieuChungs"][value="${Number(item.ma)}"]`);
+                if (!checkbox) continue;
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-sm btn-outline-primary';
+                button.textContent = window.diagnosisLabel?.('symptom', item.ma, item.ten) ?? item.ten;
+                button.dataset.symptom = checkbox.id;
+                button.setAttribute('aria-pressed', checkbox.checked);
+                button.addEventListener('click', () => {
+                    checkbox.checked = !checkbox.checked;
+                    updateCount();
+                });
+                suggestions.append(button);
+            }
+            box.textContent = suggestions.childElementCount
+                ? (document.documentElement.lang === 'en' ? 'Select the symptoms you observed.' : 'Chọn các triệu chứng bạn đã quan sát.')
+                : (document.documentElement.lang === 'en' ? 'No matching symptoms found.' : 'Chưa tìm thấy triệu chứng phù hợp.');
+            if (suggestions.childElementCount) box.append(suggestions);
+        } catch {
+            if (currentRequest === requestId) box.textContent = (document.documentElement.lang === 'en' ? 'Could not analyze this description.' : 'Không phân tích được mô tả này.');
+        }
     }
     document.getElementById('moTaTuDo').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); goiYTrieuChung(); } });
 
@@ -579,100 +634,8 @@
         updateCount();
     }
 
-    document.getElementById('tcSearch').addEventListener('input', function () {
-        const q = this.value.trim().toLowerCase();
-        const groups = document.querySelectorAll('.tc-group');
-        let anyVisible = false;
-
-        groups.forEach(group => {
-            const pills = group.querySelectorAll('.tc-pill-wrapper');
-            let groupHasVisible = false;
-            pills.forEach(pill => {
-                const show = !q || (pill.dataset.tcName || '').includes(q);
-                pill.classList.toggle('tc-hidden', !show);
-                if (show) groupHasVisible = true;
-            });
-            group.classList.toggle('tc-hidden', !groupHasVisible);
-            if (groupHasVisible) {
-                anyVisible = true;
-                // Auto-open groups when searching
-                if (q) {
-                    const header = group.querySelector('.tc-group-header');
-                    const body = group.querySelector('.tc-group-body');
-                    const icon = header.querySelector('i:last-child');
-                    header.classList.add('active');
-                    body.classList.add('open');
-                    if (icon) icon.className = 'bi bi-chevron-up';
-                }
-            }
-        });
-
-        document.getElementById('tcNoResult').style.display = anyVisible ? 'none' : 'block';
-    });
-
-    (function () {
-        const form = document.getElementById('frmChanDoan');
-        const overlay = document.getElementById('cdLoading');
-        const stepEl = document.getElementById('cdLoadingStep');
-        if (!form || !overlay) return;
-        document.body.appendChild(overlay); // đưa ra ngoài vùng nội dung để phủ kín cả thanh trên/thanh bên
-        const steps = [
-            'Đang đọc triệu chứng và mô tả sự cố…',
-            'Đối chiếu với kho tri thức và luật chẩn đoán…',
-            'Mô hình AI đang dự đoán nhóm lỗi và mã lỗi…',
-            'Xếp hạng kết quả và tính độ tin cậy…'
-        ];
-        let timer = null, busy = false;
-        function show() {
-            overlay.hidden = false;
-            document.body.style.overflow = 'hidden';
-            let i = 0; stepEl.textContent = steps[0];
-            timer = setInterval(function () { i = Math.min(i + 1, steps.length - 1); stepEl.textContent = steps[i]; }, 600);
-        }
-        function hide() {
-            overlay.hidden = true; busy = false;
-            document.body.style.overflow = '';
-            if (timer) { clearInterval(timer); timer = null; }
-            const btn = form.querySelector('.btn-submit'); if (btn) btn.disabled = false;
-        }
-        // Hiệu ứng chờ hiển thị tối thiểu ~2,2 giây rồi mới gửi thật; cộng thời gian xử lý của server thì tổng khoảng 2–3 giây.
-        const MIN_LOADING_MS = 2200;
-        form.addEventListener('submit', function (e) {
-            e.preventDefault();
-            if (busy) return;
-            busy = true;
-            const btn = form.querySelector('.btn-submit'); if (btn) btn.disabled = true;
-            show();
-            setTimeout(function () { form.submit(); }, MIN_LOADING_MS);
-        });
-        window.addEventListener('pageshow', function (e) { if (e.persisted) hide(); });
-    })();
-
-    document.getElementById('frmHuanLuyen').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const form = this;
-        const formData = new FormData(form);
-        
-        showToast('🤖 Đang nạp dữ liệu tri thức...', 'info', 2000);
-        
-        fetch(form.action, {
-            method: 'POST',
-            body: formData,
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-        })
-        .then(res => {
-            if (res.ok) {
-                setTimeout(() => {
-                    showToast('Cập nhật tiến trình huấn luyện thành công!', 'success', 4000);
-                }, 1000);
-            } else {
-                showToast('Có lỗi xảy ra khi huấn luyện.', 'error', 4000);
-            }
-        })
-        .catch(err => {
-            showToast('Có lỗi kết nối.', 'error', 4000);
-        });
-    });
 </script>
+<script id="diagnosisCatalog" type="application/json">@Json.Serialize(ViewBag.DanhMucLoi)</script>
+<script src="~/js/diagnosis-language.js" asp-append-version="true"></script>
+<script src="~/js/diagnosis-filter.js" asp-append-version="true"></script>
+<script src="~/js/diagnosis-input.js" asp-append-version="true"></script>

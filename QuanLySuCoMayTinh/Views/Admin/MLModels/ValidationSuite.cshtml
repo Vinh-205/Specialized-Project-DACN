@@ -17,15 +17,15 @@
     /* Header */
     .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; flex-wrap: wrap; gap: 16px; }
     .page-title { font-size: 22px; font-weight: 700; color: var(--text); margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
-    .icon-wrap { width: 38px; height: 38px; background: linear-gradient(135deg, var(--lav-deeper), var(--lav-deep)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; color: var(--lav); flex-shrink: 0; }
+    .icon-wrap { width: 38px; height: 38px; background: var(--hd-brand, #006e9b); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; color: var(--lav); flex-shrink: 0; }
     .page-subtitle { font-size: 13px; color: var(--text-muted); margin: 0; }
     .header-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
     .btn-ghost { display: inline-flex; align-items: center; gap: 7px; padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; border: 1.5px solid var(--border); color: var(--text-muted); background: transparent; cursor: pointer; text-decoration: none; transition: all .2s; }
     .btn-ghost:hover { border-color: var(--lav-mid); color: var(--lav); background: rgba(91,91,214,.12); }
     
-    .btn-primary-ai { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 700; background: linear-gradient(135deg, var(--lav-deeper), var(--lav-deep)); border: 1.5px solid var(--lav-deep); color: #fff; cursor: pointer; text-decoration: none; transition: all .2s; box-shadow: 0 4px 16px rgba(91,91,214,.3); width: 100%; justify-content: center; }
-    .btn-primary-ai:hover { background: linear-gradient(135deg, var(--lav-deep), var(--lav-mid)); color: #fff; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(91,91,214,.45); }
+    .btn-primary-ai { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 700; background: var(--hd-brand, #006e9b); border: 1.5px solid var(--lav-deep); color: #fff; cursor: pointer; text-decoration: none; transition: all .2s; box-shadow: none; width: 100%; justify-content: center; }
+    .btn-primary-ai:hover { background: var(--hd-brand, #006e9b); color: #fff; transform: translateY(-1px); box-shadow: none; }
 
     /* Alert */
     .ai-alert { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 13.5px; font-weight: 500; border: 1.5px solid; }
@@ -91,7 +91,7 @@
         </div>
         <div class="header-actions">
             <a href="@Url.Action("MLModels", "Admin")" class="btn-ghost">
-                <i class="bi bi-arrow-left"></i> Quay lại
+                <i class="bi bi-arrow-left"></i> <span data-ui-en="Back">Quay lại</span>
             </a>
             <div class="version-badge">
                 <i class="bi bi-cpu" style="color:var(--accent);"></i>
@@ -140,8 +140,8 @@
                         </div>
 
                         <div class="mb-4">
-                            <label class="form-label-ai">Lỗi mong đợi (Expected Fault):</label>
-                            <select class="form-select-ai mb-2" name="expectedFault" required>
+                            <label class="form-label-ai" for="expectedFault">Lỗi mong đợi (Expected Fault):</label>
+                            <select class="form-select-ai mb-2" id="expectedFault" name="expectedFault" required>
                                 <option value="">-- Chọn lỗi thực tế mong muốn --</option>
                                 @if (maLois != null)
                                 {
@@ -184,7 +184,7 @@
             <div class="ai-card" style="border-left: 3px solid var(--accent);">
                 <div class="ai-card-header">
                     <div><i class="bi bi-cpu header-icon"></i> 3. Kết quả từ Hybrid AI Model</div>
-                    <span class="version-badge" style="padding: 4px 10px; font-size: 11px; background: var(--accent-glow); color: #7cb9f5; border: none;">ML.NET Multi-Hot</span>
+                    <span class="version-badge" style="padding: 4px 10px; font-size: 11px; background: var(--accent-glow); color: var(--text); border: none;">ML.NET Multi-Hot</span>
                 </div>
                 <div class="ai-card-body">
                     <div class="row g-4">
@@ -193,7 +193,7 @@
                             <div class="result-block" style="border-color: var(--border-hi);">
                                 <div class="result-icon icon-brain"><i class="bi bi-stars"></i></div>
                                 <div class="result-content">
-                                    <div class="result-title" style="color: var(--accent);">Top 1 Prediction</div>
+                                    <div class="result-title" style="color: var(--text);">Top 1 Prediction</div>
                                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                         <h4 class="result-value">@(aiTop1 ?? "N/A")</h4>
                                         @if (isCorrect == true)

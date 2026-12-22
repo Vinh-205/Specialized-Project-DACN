@@ -6,6 +6,7 @@ using QuanLySuCoMayTinh.Models;
 
 namespace QuanLySuCoMayTinh.Controllers
 {
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles="Admin KTV")]
     public class GiaiPhapController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -21,7 +22,7 @@ namespace QuanLySuCoMayTinh.Controllers
 
             if (!string.IsNullOrEmpty(searchString))
             {
-                query = query.Where(gp => gp.NoiDungStepByStep.Contains(searchString) || gp.MaLoi.ToString().Contains(searchString));
+                query = query.Where(gp => gp.NoiDungStepByStep.Contains(searchString) || gp.MaGP.ToString().Contains(searchString));
             }
             
             ViewData["CurrentSearch"] = searchString;
@@ -32,14 +33,13 @@ namespace QuanLySuCoMayTinh.Controllers
         public IActionResult Create()
         {
             // Dropdown chọn Mã Lỗi (lấy MaLoiID làm value, TenLoi làm chữ hiển thị)
-            ViewData["DanhSachMaLoi"] = new SelectList(_context.MaLois, "MaLoiID", "TenLoi");
             return View();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         // Đổi tên biến cho khớp với Model của Vĩnh: MaLoi, NoiDungStepByStep
-        public async Task<IActionResult> Create([Bind("MaLoi,NoiDungStepByStep")] GiaiPhap giaiPhap)
+        public async Task<IActionResult> Create([Bind("NoiDungStepByStep,MucDoKho,Status")] GiaiPhap giaiPhap)
         {
             // Bỏ qua kiểm tra property liên kết
             ModelState.Remove("MaLoiNavigation");
@@ -50,7 +50,6 @@ namespace QuanLySuCoMayTinh.Controllers
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["DanhSachMaLoi"] = new SelectList(_context.MaLois, "MaLoiID", "TenLoi", giaiPhap.MaLoi);
             return View(giaiPhap);
         }
 
@@ -63,14 +62,13 @@ namespace QuanLySuCoMayTinh.Controllers
             if (giaiPhap == null) return NotFound();
 
             // Nạp lại danh sách Mã lỗi để hiển thị lên Dropdown
-            ViewData["DanhSachMaLoi"] = new SelectList(_context.MaLois, "MaLoiID", "TenLoi", giaiPhap.MaLoi);
             return View(giaiPhap);
         }
 
         // POST: Nhận dữ liệu sửa đổi và lưu vào DB
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("MaGP,MaLoi,NoiDungStepByStep,MucDoKho,Status")] GiaiPhap giaiPhap)
+        public async Task<IActionResult> Edit(int id, [Bind("MaGP,NoiDungStepByStep,MucDoKho,Status")] GiaiPhap giaiPhap)
         {
             if (id != giaiPhap.MaGP) return NotFound();
 
@@ -88,7 +86,6 @@ namespace QuanLySuCoMayTinh.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
-            ViewData["DanhSachMaLoi"] = new SelectList(_context.MaLois, "MaLoiID", "TenLoi", giaiPhap.MaLoi);
             return View(giaiPhap);
         }
 
@@ -97,6 +94,7 @@ namespace QuanLySuCoMayTinh.Controllers
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var gp = await _context.GiaiPhaps.FindAsync(id);
+            if (await _context.ChiTietLois.AnyAsync(x=>x.MaGiaiPhap==id)) return Conflict("Giải pháp đã được sử dụng.");
             if (gp != null)
             {
                 _context.GiaiPhaps.Remove(gp);

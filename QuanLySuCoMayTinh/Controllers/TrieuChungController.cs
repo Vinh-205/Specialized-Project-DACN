@@ -33,6 +33,7 @@ namespace QuanLySuCoMayTinh.Controllers
         }
 
         // 1. GET: Hiển thị giao diện Form thêm mới
+        [Authorize(Roles = "Admin KTV")]
         public IActionResult Create()
         {
             return View();
@@ -41,6 +42,7 @@ namespace QuanLySuCoMayTinh.Controllers
         // 2. POST: Xử lý dữ liệu từ Form gửi lên và lưu vào DB
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin KTV")]
         public async Task<IActionResult> Create([Bind("TenTC,MoTa")] TrieuChung trieuChung)
         {
             // Bỏ qua kiểm tra các property liên kết để tránh lỗi ngầm
@@ -62,6 +64,7 @@ namespace QuanLySuCoMayTinh.Controllers
         // ----------------- CHỨC NĂNG SỬA (EDIT) -----------------
 
         // 3. GET: Lấy dữ liệu cũ hiển thị lên Form Sửa
+        [Authorize(Roles = "Admin KTV")]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
@@ -75,6 +78,7 @@ namespace QuanLySuCoMayTinh.Controllers
         // 4. POST: Nhận dữ liệu mới và cập nhật xuống Database
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin KTV")]
         public async Task<IActionResult> Edit(int id, [Bind("MaTC,TenTC,MoTa")] TrieuChung trieuChung)
         {
             if (id != trieuChung.MaTC) return NotFound();
@@ -101,11 +105,18 @@ namespace QuanLySuCoMayTinh.Controllers
         // 5. POST: Thực thi xóa dữ liệu (Dùng POST để bảo mật, tránh bị xóa nhầm qua đường link GET)
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin KTV")]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var trieuChung = await _context.TrieuChungs.FindAsync(id);
             if (trieuChung != null)
             {
+                // Khóa ngoại xóa dây chuyền: xóa triệu chứng đã dùng sẽ làm mất dòng trong lịch sử chẩn đoán.
+                if (await _context.LichSuChanDoanTrieuChungs.AnyAsync(x => x.MaTrieuChung == id))
+                {
+                    TempData["ErrorMsg"] = $"Không thể xóa \"{trieuChung.TenTC}\" vì đã có trong lịch sử chẩn đoán.";
+                    return RedirectToAction(nameof(Index));
+                }
                 _context.TrieuChungs.Remove(trieuChung);
                 await _context.SaveChangesAsync();
             }

@@ -16,9 +16,11 @@ namespace QuanLySuCoMayTinh.Controllers
         private readonly Services.SongNguClassifier _songNgu;
 
         private readonly Services.KetQuaSuaClassifier _ketQuaSua;
+        private readonly Services.MaTaiAnh _maTaiAnh;
 
-        public PhieuTiepNhanController(ApplicationDbContext context, Services.SongNguClassifier songNgu, Services.KetQuaSuaClassifier ketQuaSua)
+        public PhieuTiepNhanController(ApplicationDbContext context, Services.SongNguClassifier songNgu, Services.KetQuaSuaClassifier ketQuaSua, Services.MaTaiAnh maTaiAnh)
         {
+            _maTaiAnh = maTaiAnh;
             _ketQuaSua = ketQuaSua;
             _context = context;
             _songNgu = songNgu;
@@ -31,8 +33,7 @@ namespace QuanLySuCoMayTinh.Controllers
         public async Task<IActionResult> Index(string searchString, string trangThai)
         {
             var query = _context.PhieuTiepNhans
-                .Include(p => p.ThietBi)
-                    .ThenInclude(t => t.KhachHang)
+                .Include(p => p.ThietBi).Include(p => p.KhachHang)
                 .Include(p => p.User_KTV)
                 .AsQueryable();
 
@@ -41,7 +42,7 @@ namespace QuanLySuCoMayTinh.Controllers
             {
                 query = query.Where(p => p.MaPhieu.ToString().Contains(searchString) ||
                                          (p.ThietBi != null && p.ThietBi.TenTB.Contains(searchString)) ||
-                                         (p.ThietBi != null && p.ThietBi.KhachHang != null && p.ThietBi.KhachHang.HoTen.Contains(searchString)));
+                                         (p.ThietBi != null && p.KhachHang != null && p.KhachHang.HoTen.Contains(searchString)));
             }
 
             // Lọc theo trạng thái thả xuống
@@ -65,6 +66,7 @@ namespace QuanLySuCoMayTinh.Controllers
 
         // GET: gợi ý phân loại/ưu tiên từ mô tả sự cố (luật từ khóa, chỉ để KTV tham khảo)
         [HttpGet]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(Services.BaoMat.GoiAI)]
         public IActionResult GoiYYeuCau(string? moTa)
         {
             if ((moTa?.Length ?? 0) > 4000) return BadRequest();
@@ -79,14 +81,29 @@ namespace QuanLySuCoMayTinh.Controllers
         {
             if (string.IsNullOrWhiteSpace(tenKhachHang) || string.IsNullOrWhiteSpace(soDienThoai) || string.IsNullOrWhiteSpace(tenThietBi))
             {
-                ModelState.AddModelError(string.Empty, "Vui lòng nhập đầy đủ thông tin Khách hàng và Thiết bị.");
+                ModelState.AddModelError(string.Empty, QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Vui lòng nhập đầy đủ thông tin Khách hàng và Thiết bị.", "Enter all required customer and device details."));
                 return View();
             }
 
             if ((moTaSuCo?.Length ?? 0) > 4000 || (phanLoaiYeuCau?.Length ?? 0) > 100 || (mucDoUuTien?.Length ?? 0) > 30) {
-                ModelState.AddModelError(string.Empty, "Thông tin sự cố vượt giới hạn cho phép."); return View();
+                ModelState.AddModelError(string.Empty, QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Thông tin sự cố vượt giới hạn cho phép.", "The issue details exceed the allowed length.")); return View();
             }
 
+            tenKhachHang = tenKhachHang.Trim();
+            tenThietBi = tenThietBi.Trim();
+            if (tenKhachHang.Length > 100 || tenThietBi.Length > 100 || (cauHinh?.Trim().Length ?? 0) > 255 || (ngoaiQuan?.Trim().Length ?? 0) > 500)
+            {
+                ModelState.AddModelError(string.Empty, QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Họ tên và thiết bị tối đa 100 ký tự, cấu hình 255 ký tự, ngoại quan 500 ký tự.", "Names are limited to 100 characters, configuration to 255 and appearance to 500."));
+                return View();
+            }
+
+            soDienThoai = System.Text.RegularExpressions.Regex.Replace(soDienThoai, @"[\s.\-]", "");
+            if (!System.Text.RegularExpressions.Regex.IsMatch(soDienThoai, @"^(\+84|0)[0-9]{8,10}$"))
+            {
+                ModelState.AddModelError(string.Empty, QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Số điện thoại không hợp lệ. Nhập số bắt đầu bằng 0 hoặc +84.", "Enter a valid phone number starting with 0 or +84."));
+                return View();
+            }
+            await using var intakeTransaction = await _context.Database.BeginTransactionAsync();
             // 1. Tìm hoặc tạo mới Khách Hàng theo Số điện thoại
             var khachHang = await _context.KhachHangs.FirstOrDefaultAsync(k => k.SDT == soDienThoai);
             if (khachHang == null)
@@ -100,7 +117,7 @@ namespace QuanLySuCoMayTinh.Controllers
             var thietBi = new ThietBi
             {
                 TenTB = tenThietBi,
-                MaKH = khachHang.MaKH,
+
                 CauHinh = string.IsNullOrWhiteSpace(cauHinh) ? null : cauHinh.Trim(),
                 NgoaiQuan = string.IsNullOrWhiteSpace(ngoaiQuan) ? null : ngoaiQuan.Trim()
             };
@@ -115,6 +132,7 @@ namespace QuanLySuCoMayTinh.Controllers
             var phieu = new PhieuTiepNhan
             {
                 MaTB = thietBi.MaTB,
+                SoDienThoai = khachHang.SDT,
                 NgayNhan = DateTime.Now,
                 TrangThai = "Chờ khám",
                 MoTaSuCo = moTaSuCo,
@@ -127,7 +145,8 @@ namespace QuanLySuCoMayTinh.Controllers
             _context.Add(phieu);
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = $"Đã lập phiếu tiếp nhận #{phieu.MaPhieu.ToString("D4")} thành công!";
+            await intakeTransaction.CommitAsync();
+            TempData["Success"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, $"Đã lập phiếu tiếp nhận #HD-{phieu.MaPhieu:D4} thành công!", $"Intake ticket #HD-{phieu.MaPhieu:D4} created.");
             TempData["PlayTicketSound"] = true;
 
             if (submitAction == "diagnose")
@@ -144,10 +163,10 @@ namespace QuanLySuCoMayTinh.Controllers
             if (id == null) return NotFound();
 
             var phieu = await _context.PhieuTiepNhans
-                .Include(p => p.ThietBi)
-                    .ThenInclude(t => t.KhachHang)
+                .Include(p => p.ThietBi).Include(p => p.KhachHang)
                 .Include(p => p.User_KTV)
-                .Include(p => p.MaLoiNavigation)
+                .Include(p => p.ChiTietLois).ThenInclude(c => c.MaLoiNavigation)
+                .Include(p => p.ChiTietLois).ThenInclude(c => c.GiaiPhap)
                 .Include(p => p.ChiTietSuaChuas)
                     .ThenInclude(ct => ct.SuDungLinhKiens)
                         .ThenInclude(s => s.LinhKien)
@@ -156,6 +175,8 @@ namespace QuanLySuCoMayTinh.Controllers
 
             if (phieu == null) return NotFound();
 
+            ViewBag.DuocSua = User.DuocSua(phieu);
+            ViewBag.MaTaiAnh = User.DuocSua(phieu) && phieu.TrangThai != "Hoàn thành" ? _maTaiAnh.Tao(phieu.MaPhieu) : null;
             ViewBag.KhaNangSua = _ketQuaSua.DuDoan(phieu.MoTaSuCo);   // gợi ý học máy, không lưu vào database
             ViewBag.MaLoiXacMinh = await _context.MaLois.Where(x => x.Status).OrderBy(x => x.TenLoi).ToListAsync();
             ViewBag.LichSuChanDoan = await _context.LichSuChanDoans.Where(x => x.MaPhieu == id).OrderByDescending(x => x.ThoiGian).ToListAsync();
@@ -227,11 +248,7 @@ namespace QuanLySuCoMayTinh.Controllers
             ViewBag.GoiYLinhKienIds = goiYIds;
 
             // Load lịch sử chuyển trạng thái để hiển thị timeline
-            ViewBag.LichSuTrangThai = await _context.LichSuTrangThais
-                .Include(ls => ls.KTV)
-                .Where(ls => ls.MaPhieu == id)
-                .OrderByDescending(ls => ls.ThoiGian)
-                .ToListAsync();
+
 
             // Lấy IP LAN của máy chủ để điện thoại quét QR có thể kết nối được
             string localIp = "localhost";
@@ -263,25 +280,25 @@ namespace QuanLySuCoMayTinh.Controllers
         {
             var phieu = await _context.PhieuTiepNhans.FindAsync(id);
             if (phieu == null) return NotFound();
+            if (!User.DuocSua(phieu)) return Forbid();
 
             phieu.GhiChuNoiBo = ghiChu;
             _context.Update(phieu);
             await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Đã cập nhật ghi chú nội bộ thành công.";
+            TempData["Success"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Đã cập nhật ghi chú nội bộ thành công.", "Internal notes saved.");
             return RedirectToAction(nameof(Details), new { id = phieu.MaPhieu });
         }
 
-        [AllowAnonymous]
         public async Task<IActionResult> Print(int? id, string type = "all")
         {
             if (id == null) return NotFound();
 
             var phieu = await _context.PhieuTiepNhans
-                .Include(p => p.ThietBi)
-                    .ThenInclude(t => t.KhachHang)
+                .Include(p => p.ThietBi).Include(p => p.KhachHang)
                 .Include(p => p.User_KTV)
-                .Include(p => p.MaLoiNavigation)
+                .Include(p => p.ChiTietLois).ThenInclude(c => c.MaLoiNavigation)
+                .Include(p => p.ChiTietLois).ThenInclude(c => c.GiaiPhap)
                 .Include(p => p.ChiTietSuaChuas)
                     .ThenInclude(ct => ct.SuDungLinhKiens)
                         .ThenInclude(s => s.LinhKien)
@@ -322,17 +339,18 @@ namespace QuanLySuCoMayTinh.Controllers
                 .FirstOrDefaultAsync(p => p.MaPhieu == id);
                 
             if (phieu == null) return NotFound();
+            if (!User.DuocSua(phieu)) return Forbid();
 
             // Khóa cứng: Không cho sửa phiếu đã Hoàn thành (Bước 5 - Bảo toàn kế toán)
             if (phieu.TrangThai == "Hoàn thành")
             {
-                TempData["ErrorMsg"] = "Đơn này đã được thanh toán và khóa cứng. Không được phép chỉnh sửa.";
+                TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Đơn này đã được thanh toán và khóa cứng. Không được phép chỉnh sửa.", "This ticket has been paid and locked. It cannot be edited.");
                 return RedirectToAction("Details", new { id });
             }
 
             var thietBiList = _context.ThietBis
-                .Include(t => t.KhachHang)
-                .Select(t => new { MaTB = t.MaTB, HienThi = t.KhachHang.HoTen + " - " + t.TenTB }).ToList();
+                
+                .Select(t => new { MaTB = t.MaTB, HienThi = t.TenTB }).ToList();
 
             ViewData["MaTB"] = new SelectList(thietBiList, "MaTB", "HienThi", phieu.MaTB);
             return View(phieu);
@@ -346,6 +364,7 @@ namespace QuanLySuCoMayTinh.Controllers
             if (id != phieu.MaPhieu) return NotFound();
 
             // Bỏ qua kiểm tra các property liên kết (navigation properties)
+            ModelState.Remove("SoDienThoai");
             ModelState.Remove("ThietBi");
             ModelState.Remove("User_KTV");
             ModelState.Remove("MaLoiNavigation");
@@ -353,79 +372,92 @@ namespace QuanLySuCoMayTinh.Controllers
 
             if (ModelState.IsValid)
             {
-                var existingPhieu = await _context.PhieuTiepNhans.AsNoTracking().FirstOrDefaultAsync(p => p.MaPhieu == id);
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                var existingPhieu = await _context.KhoaPhieuAsync(id);
                 if (existingPhieu == null) return NotFound();
+                if (!User.DuocSua(existingPhieu)) return Forbid();
 
                 // 1. Không cho sửa phiếu đã Hoàn thành
                 if (existingPhieu.TrangThai == "Hoàn thành")
                 {
-                    TempData["ErrorMsg"] = "Phiếu đã hoàn thành, không thể chỉnh sửa.";
+                    TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Phiếu đã hoàn thành, không thể chỉnh sửa.", "Completed tickets cannot be edited.");
                     return RedirectToAction("Details", new { id });
                 }
 
                 // 2. Không được chọn Hoàn thành thủ công (phải qua form Chốt Phí)
                 if (phieu.TrangThai == "Hoàn thành")
                 {
-                    ModelState.AddModelError("TrangThai", "Vui lòng sử dụng nút [Chốt Phí] trong chi tiết phiếu để Hoàn thành.");
+                    ModelState.AddModelError("TrangThai", QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Vui lòng sử dụng nút [Chốt Phí] trong chi tiết phiếu để Hoàn thành.", "Use Finalize charges on the ticket details page to complete the ticket."));
+                }
+                else if (phieu.TrangThai is not ("Chờ khám" or "Đang kiểm tra" or "Đang sửa chữa"))
+                {
+                    ModelState.AddModelError("TrangThai", QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Trạng thái không hợp lệ.", "Invalid status."));
                 }
                 // 3. Logic: Chờ khám không nhảy cóc sang Đang sửa chữa
                 else if (existingPhieu.TrangThai == "Chờ khám" && phieu.TrangThai == "Đang sửa chữa")
                 {
-                    ModelState.AddModelError("TrangThai", "Phải qua bước 'Đang kiểm tra' trước khi 'Đang sửa chữa'.");
+                    ModelState.AddModelError("TrangThai", QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Phải qua bước 'Đang kiểm tra' trước khi 'Đang sửa chữa'.", "Move the ticket to Under inspection before moving it to In repair."));
                 }
                 // 4. Logic: Không lùi từ Đang sửa chữa về Chờ khám
                 else if (existingPhieu.TrangThai == "Đang sửa chữa" && phieu.TrangThai == "Chờ khám")
                 {
-                    ModelState.AddModelError("TrangThai", "Không thể lùi từ 'Đang sửa chữa' về 'Chờ khám'.");
+                    ModelState.AddModelError("TrangThai", QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Không thể lùi từ 'Đang sửa chữa' về 'Chờ khám'.", "A ticket in repair cannot return to Awaiting diagnosis."));
                 }
+
+                if (existingPhieu.NgayTra_DK < phieu.NgayNhan)
+                    ModelState.AddModelError("NgayNhan", QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Ngày nhận không được sau ngày trả dự kiến.", "The intake date cannot be after the expected return date."));
+                if (!await _context.ThietBis.AnyAsync(t => t.MaTB == phieu.MaTB))
+                    ModelState.AddModelError("MaTB", QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Thiết bị không tồn tại.", "The device was not found."));
+                // Chỉ Admin KTV được chuyển người phụ trách, và chỉ chuyển cho tài khoản đang hoạt động.
+                if (phieu.MaUser_KTV != existingPhieu.MaUser_KTV &&
+                    (!User.IsInRole("Admin KTV") || !await _context.Users.AnyAsync(u => u.USERID == phieu.MaUser_KTV && u.Status)))
+                    ModelState.AddModelError("MaUser_KTV", QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Không thể chuyển phiếu cho người phụ trách này.", "The ticket cannot be reassigned to this technician."));
 
                 if (ModelState.IsValid)
                 {
-                    _context.Update(phieu);
-
-                    // 5. Tự động ghi Log Lịch sử nếu có thay đổi trạng thái
-                    if (existingPhieu.TrangThai != phieu.TrangThai)
-                    {
-                        var ktvId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                        _context.LichSuTrangThais.Add(new LichSuTrangThai
-                        {
-                            MaPhieu = id,
-                            TrangThaiCu = existingPhieu.TrangThai,
-                            TrangThaiMoi = phieu.TrangThai,
-                            ThoiGian = DateTime.Now,
-                            Ma_KTV = string.IsNullOrEmpty(ktvId) ? null : int.Parse(ktvId)
-                        });
-                    }
+                    existingPhieu.MaTB = phieu.MaTB;
+                    existingPhieu.NgayNhan = phieu.NgayNhan;
+                    existingPhieu.MaUser_KTV = phieu.MaUser_KTV;
+                    existingPhieu.TrangThai = phieu.TrangThai;
 
                     await _context.SaveChangesAsync();
-                    TempData["Success"] = $"Đã cập nhật thông tin phiếu #{phieu.MaPhieu.ToString("D4")} thành công!";
+                    await transaction.CommitAsync();
+                    TempData["Success"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, $"Đã cập nhật thông tin phiếu #HD-{phieu.MaPhieu:D4} thành công!", $"Ticket #HD-{phieu.MaPhieu:D4} updated.");
                     return RedirectToAction(nameof(Index));
                 }
             }
 
-            var thietBiList = _context.ThietBis.Include(t => t.KhachHang).Select(t => new { MaTB = t.MaTB, HienThi = t.KhachHang.HoTen + " - " + t.TenTB }).ToList();
+            var thietBiList = _context.ThietBis.Select(t => new { MaTB = t.MaTB, HienThi = t.TenTB }).ToList();
             ViewData["MaTB"] = new SelectList(thietBiList, "MaTB", "HienThi", phieu.MaTB);
             return View(phieu);
         }
 
-        // POST: Xoá phiếu tiếp nhận (chặn nếu đã Hoàn thành)
+        // POST: Xoá phiếu tiếp nhận (chặn nếu đã Hoàn thành hoặc còn linh kiện đã xuất)
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var phieu = await _context.PhieuTiepNhans.FindAsync(id);
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var phieu = await _context.KhoaPhieuAsync(id);
             if (phieu != null)
             {
+                if (!User.DuocSua(phieu)) return Forbid();
                 // Khóa cứng: Không cho xóa phiếu đã Hoàn thành
                 if (phieu.TrangThai == "Hoàn thành")
                 {
-                    TempData["ErrorMsg"] = "Không thể xóa phiếu đã thanh toán và khóa cứng.";
+                    TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Không thể xóa phiếu đã thanh toán và khóa cứng.", "Paid and locked tickets cannot be deleted.");
+                    return RedirectToAction("Details", new { id });
+                }
+                if (await _context.SuDungLinhKiens.AnyAsync(s => s.ChiTietSuaChua!.MaPhieu == id && s.HinhThuc == "Thay thế"))
+                {
+                    TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Phiếu đã xuất linh kiện. Hãy hoàn kho trước khi xóa phiếu.", "Parts were issued to this ticket. Return them to inventory before deleting it.");
                     return RedirectToAction("Details", new { id });
                 }
 
                 _context.PhieuTiepNhans.Remove(phieu);
                 await _context.SaveChangesAsync();
-                TempData["Success"] = $"Đã xóa phiếu #{id.ToString("D4")} thành công!";
+                await transaction.CommitAsync();
+                TempData["Success"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, $"Đã xóa phiếu #HD-{id:D4} thành công!", $"Ticket #HD-{id:D4} deleted.");
             }
             return RedirectToAction(nameof(Index));
         }
@@ -436,20 +468,38 @@ namespace QuanLySuCoMayTinh.Controllers
             if (id == null) return NotFound();
 
             var phieu = await _context.PhieuTiepNhans
-                .Include(p => p.ThietBi)
-                    .ThenInclude(t => t.KhachHang)
+                .Include(p => p.ThietBi).Include(p => p.KhachHang)
                 .Include(p => p.ChiTietSuaChuas)
                     .ThenInclude(ct => ct.SuDungLinhKiens)
                         .ThenInclude(s => s.LinhKien)
                 .FirstOrDefaultAsync(p => p.MaPhieu == id);
 
             if (phieu == null) return NotFound();
+            if (!User.DuocSua(phieu)) return Forbid();
+            if (phieu.TrangThai != "Đang sửa chữa")
+            {
+                TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Chỉ chốt phí được khi phiếu đang sửa chữa.", "Charges can only be finalized while the ticket is in repair.");
+                return RedirectToAction("Details", new { id });
+            }
 
             // Tính tổng chi phí linh kiện đã xuất kho
-            var tongLinhKien = phieu.ChiTietSuaChuas?.Sum(ct => ct.ChiPhi) ?? 0;
-            ViewBag.TongLinhKien = tongLinhKien;
+            ViewBag.TongLinhKien = phieu.ChiTietSuaChuas?.Sum(ct => ct.ChiPhi) ?? 0;
 
             return View(phieu);
+        }
+
+        private async Task<IActionResult> TraLaiFormChotPhi(int id, string? tenCongViec, decimal tienCong, string loi)
+        {
+            var phieu = await _context.PhieuTiepNhans
+                .Include(p => p.ThietBi).Include(p => p.KhachHang)
+                .Include(p => p.ChiTietSuaChuas).ThenInclude(ct => ct.SuDungLinhKiens).ThenInclude(s => s.LinhKien)
+                .FirstAsync(p => p.MaPhieu == id);
+            ModelState.AddModelError(string.Empty, loi);
+            ViewBag.TongLinhKien = phieu.ChiTietSuaChuas.Sum(ct => ct.ChiPhi);
+            ViewBag.TenCongViec = tenCongViec;
+            ViewBag.TienCong = tienCong;
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+            return View("ChotPhi", phieu);
         }
 
         // POST: Cập nhật phí sửa chữa và đổi trạng thái
@@ -457,45 +507,38 @@ namespace QuanLySuCoMayTinh.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ChotPhi(int id, string? tenCongViec, decimal tienCong)
         {
-            var phieu = await _context.PhieuTiepNhans
-                .Include(p => p.ChiTietSuaChuas)
-                    .ThenInclude(ct => ct.SuDungLinhKiens)
-                        .ThenInclude(s => s.LinhKien)
-                .FirstOrDefaultAsync(p => p.MaPhieu == id);
+            // Khóa phiếu trước khi đọc trạng thái để các lần chốt gửi cùng lúc không cùng ghi tiền công (R29).
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var phieu = await _context.KhoaPhieuAsync(id);
 
             if (phieu == null) return NotFound();
-
-            // Cập nhật trạng thái Hoàn thành (Bước 5)
-            var trangThaiCu = phieu.TrangThai;
-            phieu.TrangThai = "Hoàn thành";
-            _context.Update(phieu);
-
-            // Chốt phí không xác minh nguyên nhân hoặc tự nâng nguồn nhãn.
-
-            // Ghi nhật ký chuyển trạng thái
-            var ktvId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            _context.LichSuTrangThais.Add(new LichSuTrangThai
+            if (!User.DuocSua(phieu)) return Forbid();
+            if (phieu.TrangThai == "Hoàn thành")
             {
-                MaPhieu = id,
-                TrangThaiCu = trangThaiCu,
-                TrangThaiMoi = "Hoàn thành",
-                ThoiGian = DateTime.Now,
-                Ma_KTV = string.IsNullOrEmpty(ktvId) ? null : int.Parse(ktvId)
-            });
+                Response.StatusCode = StatusCodes.Status409Conflict;
+                ViewBag.ThongBao = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Phiếu đã hoàn thành, phí không được chốt lại.", "This ticket is already complete. Charges were not finalized again.");
+                return View("~/Views/Home/TrangThai.cshtml", StatusCodes.Status409Conflict);
+            }
+
+            tenCongViec = string.IsNullOrWhiteSpace(tenCongViec) ? null : tenCongViec.Trim();
+            var loi = phieu.TrangThai != "Đang sửa chữa" ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Chỉ chốt phí được khi phiếu đang sửa chữa.", "Charges can only be finalized while the ticket is in repair.")
+                : !ModelState.IsValid || tienCong < 0 ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Tiền công phải là số từ 0 trở lên.", "Labor cost must be 0 or more.")
+                : tenCongViec?.Length > 255 ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Tên công việc tối đa 255 ký tự.", "The labor description is limited to 255 characters.")
+                : null;
+            if (loi != null) return await TraLaiFormChotPhi(id, tenCongViec, tienCong, loi);
+
+            // Cập nhật trạng thái Hoàn thành (Bước 5). Chốt phí không xác minh nguyên nhân hoặc tự nâng nguồn nhãn.
+            phieu.TrangThai = "Hoàn thành";
 
             // Chỉ thêm dòng tiền công nếu có giá trị > 0
             if (tienCong > 0)
             {
-                var hangMucCong = string.IsNullOrWhiteSpace(tenCongViec)
-                    ? "Tiền công sửa chữa"
-                    : tenCongViec.Trim();
-
-                var ct = new ChiTietSuaChua {
-                    MaPhieu   = id,
-                    TenHangMuc = hangMucCong,
-                    ChiPhi    = tienCong
-                };
-                _context.Add(ct);
+                _context.Add(new ChiTietSuaChua
+                {
+                    MaPhieu = id,
+                    TenHangMuc = tenCongViec ?? "Tiền công sửa chữa",
+                    ChiPhi = tienCong
+                });
             }
 
             await _context.SaveChangesAsync();
@@ -504,8 +547,9 @@ namespace QuanLySuCoMayTinh.Controllers
             var tongPhi = await _context.ChiTietSuaChuas
                 .Where(ct => ct.MaPhieu == id)
                 .SumAsync(ct => ct.ChiPhi);
+            await transaction.CommitAsync();
 
-            TempData["Success"] = $"Đã chốt phí {tongPhi:N0}đ và hoàn thành phiếu #{id.ToString("D4")}!";
+            TempData["Success"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, $"Đã chốt phí {tongPhi:N0}đ và hoàn thành phiếu #HD-{id:D4}!", $"Charges of {tongPhi:N0} VND finalized. Ticket #HD-{id:D4} is complete.");
             TempData["PlayCompletedSound"] = true;
             return RedirectToAction("Details", new { id = id });
         }
@@ -514,8 +558,7 @@ namespace QuanLySuCoMayTinh.Controllers
         public async Task<IActionResult> ExportExcel(string searchString, string trangThai)
         {
             var query = _context.PhieuTiepNhans
-                .Include(p => p.ThietBi)
-                    .ThenInclude(t => t.KhachHang)
+                .Include(p => p.ThietBi).Include(p => p.KhachHang)
                 .Include(p => p.User_KTV)
                 .AsQueryable();
 
@@ -524,7 +567,7 @@ namespace QuanLySuCoMayTinh.Controllers
             {
                 query = query.Where(p => p.MaPhieu.ToString().Contains(searchString) ||
                                          (p.ThietBi != null && p.ThietBi.TenTB.Contains(searchString)) ||
-                                         (p.ThietBi != null && p.ThietBi.KhachHang != null && p.ThietBi.KhachHang.HoTen.Contains(searchString)));
+                                         (p.ThietBi != null && p.KhachHang != null && p.KhachHang.HoTen.Contains(searchString)));
             }
 
             if (!string.IsNullOrEmpty(trangThai) && trangThai != "Tất cả trạng thái")
@@ -540,8 +583,8 @@ namespace QuanLySuCoMayTinh.Controllers
             foreach (var item in danhSachPhieu)
             {
                 var maPhieu = $"HD-{item.MaPhieu:D4}";
-                var tenKhachHang = item.ThietBi?.KhachHang?.HoTen ?? "Khách lẻ";
-                var sdt = item.ThietBi?.KhachHang?.SDT ?? "";
+                var tenKhachHang = item.KhachHang?.HoTen ?? "Khách lẻ";
+                var sdt = item.KhachHang?.SDT ?? "";
                 var thietBi = item.ThietBi?.TenTB ?? "";
                 var ktv = item.User_KTV?.FullName ?? "N/A";
                 var ngayNhan = item.NgayNhan.ToString("dd/MM/yyyy HH:mm");
@@ -564,7 +607,8 @@ namespace QuanLySuCoMayTinh.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> NhanCa(int id)
         {
-            var phieu = await _context.PhieuTiepNhans.FindAsync(id);
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var phieu = await _context.KhoaPhieuAsync(id);
             if (phieu == null) return NotFound();
 
             // Chỉ cho nhận ca khi phiếu đang "Chờ khám"
@@ -581,19 +625,10 @@ namespace QuanLySuCoMayTinh.Controllers
             phieu.MaUser_KTV = int.Parse(ktvId!);
             _context.Update(phieu);
 
-            // Ghi nhật ký chuyển trạng thái (Bước 2)
-            _context.LichSuTrangThais.Add(new LichSuTrangThai
-            {
-                MaPhieu = id,
-                TrangThaiCu = "Chờ khám",
-                TrangThaiMoi = "Đang kiểm tra",
-                ThoiGian = DateTime.Now,
-                Ma_KTV = int.Parse(ktvId!)
-            });
-
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
-            TempData["Success"] = $"Bạn đã nhận ca kiểm tra phiếu #{id.ToString("D4")} thành công!";
+            TempData["Success"] = $"Bạn đã nhận ca kiểm tra phiếu #HD-{id:D4} thành công!";
             return RedirectToAction("Index", "TroLyChanDoan", new { maPhieu = id });
         }
 
@@ -613,36 +648,36 @@ namespace QuanLySuCoMayTinh.Controllers
             // Chỉ cho đánh giá khi phiếu đã "Hoàn thành"
             if (phieu.TrangThai != "Hoàn thành")
             {
-                TempData["ErrorMsg"] = "Chỉ có thể đánh giá phiếu đã hoàn thành.";
+                TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Chỉ có thể đánh giá phiếu đã hoàn thành.", "Only completed tickets can be rated.");
                 return RedirectToAction("Details", new { id });
             }
 
             // Ràng buộc 1:1: Mỗi phiếu chỉ được đánh giá 1 lần
             if (phieu.DanhGiaDichVu != null)
             {
-                TempData["ErrorMsg"] = "Phiếu này đã được đánh giá trước đó.";
+                TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Phiếu này đã được đánh giá trước đó.", "This ticket has already been rated.");
                 return RedirectToAction("Details", new { id });
             }
 
             // Validate số sao
             if (soSao < 1 || soSao > 5)
             {
-                TempData["ErrorMsg"] = "Số sao phải từ 1 đến 5.";
+                TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Số sao phải từ 1 đến 5.", "Choose a rating from 1 to 5 stars.");
                 return RedirectToAction("Details", new { id });
             }
 
-            var danhGia = new DanhGiaDichVu
+            if (binhLuan?.Trim().Length > 1000)
             {
-                MaPhieu = id,
-                SoSao = soSao,
-                BinhLuan = string.IsNullOrWhiteSpace(binhLuan) ? null : binhLuan.Trim(),
-                NgayDG = DateTime.Now
-            };
+                TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Nhận xét tối đa 1.000 ký tự.", "Comments are limited to 1,000 characters.");
+                return RedirectToAction("Details", new { id });
+            }
+            if (!await LuuDanhGia(id, soSao, binhLuan))
+            {
+                TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Phiếu này đã được đánh giá trước đó.", "This ticket has already been rated.");
+                return RedirectToAction("Details", new { id });
+            }
 
-            _context.DanhGiaDichVus.Add(danhGia);
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = $"Cảm ơn bạn đã đánh giá {soSao} sao cho phiếu #{id.ToString("D4")}!";
+            TempData["Success"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, $"Cảm ơn bạn đã đánh giá {soSao} sao cho phiếu #HD-{id:D4}!", $"Thank you for rating ticket #HD-{id:D4} ({soSao}/5).");
             return RedirectToAction("Details", new { id });
         }
 
@@ -655,27 +690,66 @@ namespace QuanLySuCoMayTinh.Controllers
             if (id == null) return NotFound();
 
             var phieu = await _context.PhieuTiepNhans
-                .Include(p => p.ThietBi)
-                    .ThenInclude(t => t.KhachHang)
+                .Include(p => p.ThietBi).Include(p => p.KhachHang)
                 .Include(p => p.User_KTV)
                 .Include(p => p.DanhGiaDichVu)
                 .FirstOrDefaultAsync(p => p.MaPhieu == id);
 
             if (phieu == null) return NotFound();
 
+            ViewBag.TenKhachRutGon = RutGonTen(phieu.KhachHang?.HoTen);
             return View(phieu);
+        }
+
+        /// <summary>Trang đánh giá mở không cần đăng nhập và mã phiếu tăng dần, nên chỉ hiện tên gọi và chữ cái đầu của các phần còn lại.</summary>
+        private static string RutGonTen(string? hoTen)
+        {
+            var tu = (hoTen ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return tu.Length switch
+            {
+                0 => "Khách lẻ",
+                1 => tu[0][..1] + "***",
+                _ => string.Join(" ", tu[..^1].Select(t => t[..1] + ".")) + " " + tu[^1]
+            };
+        }
+
+        /// <summary>Lưu đánh giá; trả về false khi phiếu đã có đánh giá, kể cả khi hai yêu cầu đến cùng lúc.</summary>
+        private async Task<bool> LuuDanhGia(int id, int soSao, string? binhLuan)
+        {
+            _context.DanhGiaDichVus.Add(new DanhGiaDichVu
+            {
+                MaPhieu = id,
+                SoSao = soSao,
+                BinhLuan = string.IsNullOrWhiteSpace(binhLuan) ? null : binhLuan.Trim(),
+                NgayDG = DateTime.Now
+            });
+            try
+            {
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+            {
+                _context.ChangeTracker.Clear();
+                return false;
+            }
         }
 
         [HttpPost]
         [AllowAnonymous]
         [ValidateAntiForgeryToken]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(Services.BaoMat.CongKhai)]
         public async Task<IActionResult> DanhGiaPublic(int id, int soSao, string? binhLuan)
         {
-            var phieu = await _context.PhieuTiepNhans
+            Task<PhieuTiepNhan?> Nap() => _context.PhieuTiepNhans
+                .Include(p => p.ThietBi).Include(p => p.KhachHang)
+                .Include(p => p.User_KTV)
                 .Include(p => p.DanhGiaDichVu)
                 .FirstOrDefaultAsync(p => p.MaPhieu == id);
 
+            var phieu = await Nap();
             if (phieu == null) return NotFound();
+            ViewBag.TenKhachRutGon = RutGonTen(phieu.KhachHang?.HoTen);
 
             if (phieu.TrangThai != "Hoàn thành")
             {
@@ -689,24 +763,19 @@ namespace QuanLySuCoMayTinh.Controllers
                 return View(phieu);
             }
 
-            if (soSao < 1 || soSao > 5) soSao = 5;
-
-            var danhGia = new DanhGiaDichVu
+            if (soSao < 1 || soSao > 5 || binhLuan?.Trim().Length > 1000)
             {
-                MaPhieu = id,
-                SoSao = soSao,
-                BinhLuan = string.IsNullOrWhiteSpace(binhLuan) ? null : binhLuan.Trim(),
-                NgayDG = DateTime.Now
-            };
+                ViewBag.ErrorMsg = soSao < 1 || soSao > 5 ? "Số sao phải từ 1 đến 5." : "Nhận xét tối đa 1.000 ký tự.";
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+                return View(phieu);
+            }
 
-            _context.DanhGiaDichVus.Add(danhGia);
-            await _context.SaveChangesAsync();
-
-            ViewBag.ThankYou = true;
-            // Reload to get the review attached
-            phieu = await _context.PhieuTiepNhans
-                .Include(p => p.DanhGiaDichVu)
-                .FirstOrDefaultAsync(p => p.MaPhieu == id);
+            if (await LuuDanhGia(id, soSao, binhLuan)) ViewBag.ThankYou = true;
+            else
+            {
+                ViewBag.AlreadyRated = true;
+                phieu = await Nap();
+            }
 
             return View(phieu);
         }

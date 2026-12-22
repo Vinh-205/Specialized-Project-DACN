@@ -8,7 +8,7 @@
             <div class="notif-icon"><i class="bi bi-file-earmark-plus-fill"></i></div>
             <div class="notif-content">
                 <div class="notif-title">
-                    Khách hàng <b>@(p.ThietBi?.KhachHang?.HoTen ?? "Khách lẻ")</b> vừa tạo đơn sửa chữa thiết bị <b>@(p.ThietBi?.TenTB ?? "—")</b>.
+                    Khách hàng <b translate="no">@(p.KhachHang?.HoTen ?? "Khách lẻ")</b> vừa tạo đơn sửa chữa thiết bị <b translate="no">@(p.ThietBi?.TenTB ?? "—")</b>.
                 </div>
                 <div class="notif-time">@p.NgayNhan.ToString("dd/MM/yyyy HH:mm")</div>
             </div>
@@ -18,18 +18,18 @@
 @if (Model.Item2 != null && Model.Item2.Any())
 {
     <div style="padding:10px 16px 4px; font-size:11px; color:var(--text-light); font-weight:600; text-transform:uppercase; letter-spacing:.5px; border-top:1px solid var(--border);">
-        <i class="bi bi-star-fill" style="color:#facc15;"></i> Đánh giá từ khách hàng
+        <i class="bi bi-star-fill" style="color:#a4824d;"></i> Đánh giá từ khách hàng
     </div>
     foreach (var dg in Model.Item2)
     {
         <a href="@Url.Action("Details", "PhieuTiepNhan", new { id = dg.MaPhieu })" class="notif-item">
-            <div class="notif-icon" style="background:rgba(250,204,21,0.15); color:#facc15;">
+            <div class="notif-icon" style="background:rgba(250,204,21,0.15); color:#a4824d;">
                 <i class="bi bi-star-fill"></i>
             </div>
             <div class="notif-content">
                 <div class="notif-title">
-                    <b>@(dg.PhieuTiepNhan?.ThietBi?.KhachHang?.HoTen ?? "Khách hàng")</b> đánh giá
-                    @for (int s = 0; s < dg.SoSao; s++) { <i class="bi bi-star-fill" style="color:#facc15;font-size:10px;"></i> }
+                    <b translate="no">@(dg.PhieuTiepNhan?.KhachHang?.HoTen ?? "Khách hàng")</b> đánh giá
+                    @for (int s = 0; s < dg.SoSao; s++) { <i class="bi bi-star-fill" style="color:#a4824d;font-size:10px;"></i> }
                 </div>
                 @if (!string.IsNullOrEmpty(dg.BinhLuan))
                 {

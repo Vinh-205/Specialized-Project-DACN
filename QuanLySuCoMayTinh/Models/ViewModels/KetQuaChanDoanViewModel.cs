@@ -9,6 +9,10 @@ namespace QuanLySuCoMayTinh.Models.ViewModels
         public List<TrieuChung> TrieuChungs { get; set; } = new();
         public List<GoiYLoiViewModel> GoiYLoi { get; set; } = new();
         public List<Services.NhomLoiDuDoan> NhomLoiAI { get; set; } = new();
+        public List<MaLoi> DanhMucLoi { get; set; } = new();
+        public HashSet<int> MaLoiLienQuan { get; set; } = new();
+        public int? MaLoiGoiY { get; set; }
+        public string? GhiChuChanDoan { get; set; }
         public string? MoTaTuDo { get; set; }
     }
 
@@ -23,6 +27,7 @@ namespace QuanLySuCoMayTinh.Models.ViewModels
         public double? BienDiemAI { get; set; }
         public double? XacSuatDungAI { get; set; } // Xác suất mã lỗi đứng đầu là đúng, do bộ ước lượng tin cậy tính
         public double? XacSuatMaLoiAI { get; set; } // Xác suất mô hình học máy dự đoán trực tiếp mã lỗi (nhãn yếu, chỉ gợi ý)
+        public bool KhopMaDung { get; set; }
         public double? DoTuongDongNhomAI { get; set; } // Độ tương đồng nhóm lỗi do mô hình học máy dự đoán (chỉ có khi KTV nhập mô tả)
         public int? SoTrieuChungKhop { get; set; }
         public List<GiaiPhap> GiaiPhaps { get; set; } = new();

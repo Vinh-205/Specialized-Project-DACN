@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Quản lý Kho Linh Kiện";
+    bool laAdmin = User.IsInRole("Admin KTV");
 }
 
 <style>
@@ -14,13 +15,13 @@
     border-radius: var(--radius);
     padding: 20px 24px;
     margin-bottom: 24px;
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
     position: relative; overflow: hidden;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 .lk-hero::before {
     content: ''; position: absolute; inset: 0;
-    background: radial-gradient(circle at 100% 0%, rgba(168,85,247,0.1) 0%, transparent 50%);
+    background: none;
     pointer-events: none;
 }
 
@@ -31,12 +32,12 @@
     border-radius: 12px;
     display: flex; align-items: center; justify-content: center;
     font-size: 22px; flex-shrink: 0;
-    box-shadow: 0 6px 20px rgba(168,85,247,0.35);
+    box-shadow: none;
 }
 .lk-hero-title { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
 .lk-hero-sub { font-size: 12.5px; color:var(--text-muted); }
 
-.lk-stats { display: flex; gap: 16px; }
+.lk-stats { display: flex; flex-wrap: wrap; gap: 16px; }
 .lk-stat {
     text-align: center;
     padding: 10px 20px;
@@ -146,10 +147,10 @@
     padding: 9px 18px; border-radius: 8px;
     font-size: 13.5px; font-weight: 600;
     text-decoration: none; white-space: nowrap;
-    box-shadow: 0 4px 15px rgba(168,85,247,0.3);
+    box-shadow: none;
     transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
 }
-.lk-btn-add:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(168,85,247,0.45); color:var(--text); }
+.lk-btn-add:hover { transform: translateY(-2px); box-shadow: none; color:var(--text); }
 
 .lk-btn-icon {
     width: 30px; height: 30px; border-radius: 6px;
@@ -174,22 +175,22 @@
         <div class="lk-hero-left">
             <div class="lk-hero-icon"><i class="bi bi-boxes"></i></div>
             <div>
-                <div class="lk-hero-title">Kho Linh Kiện</div>
-                <div class="lk-hero-sub">Quản lý tồn kho và xuất linh kiện cho phiếu sửa chữa</div>
+                <h1 class="lk-hero-title" data-ui-en="Parts inventory">Kho Linh Kiện</h1>
+                <div class="lk-hero-sub" data-ui-en="Manage stock and issue parts for repairs">Quản lý tồn kho và xuất linh kiện cho phiếu sửa chữa</div>
             </div>
         </div>
         <div class="lk-stats">
             <div class="lk-stat">
                 <div class="lk-stat-val" style="color:var(--primary)">@Model.Count()</div>
-                <div class="lk-stat-label">Tổng mặt hàng</div>
+                <div class="lk-stat-label" data-ui-en="Total items">Tổng mặt hàng</div>
             </div>
             <div class="lk-stat">
                 <div class="lk-stat-val" style="color:var(--c-ok)">@Model.Count(lk => lk.CoTrangThai)</div>
-                <div class="lk-stat-label">Đang kinh doanh</div>
+                <div class="lk-stat-label" data-ui-en="Active">Đang kinh doanh</div>
             </div>
             <div class="lk-stat">
                 <div class="lk-stat-val" style="color:var(--c-err)">@Model.Count(lk => lk.SoLuongTon <= 5)</div>
-                <div class="lk-stat-label">Sắp hết hàng</div>
+                <div class="lk-stat-label" data-ui-en="Low stock">Sắp hết hàng</div>
             </div>
         </div>
     </div>
@@ -198,23 +199,26 @@
     <div class="lk-toolbar">
         <div class="lk-search-wrap">
             <i class="bi bi-search"></i>
-            <input type="text" class="lk-search" id="lkSearch" placeholder="Tìm linh kiện theo tên..." />
+            <input type="text" class="lk-search" id="lkSearch" aria-label="Tìm linh kiện" data-en-aria-label="Search parts" data-en-placeholder="Search parts by name…" placeholder="Tìm linh kiện theo tên..." />
         </div>
-        <select class="lk-filter-select" id="lkFilterLoai">
-            <option value="">Tất cả loại</option>
+        <select class="lk-filter-select" id="lkFilterLoai" aria-label="Lọc theo loại" data-en-aria-label="Filter by category">
+            <option value="" data-ui-en="All categories">Tất cả loại</option>
             @foreach (var loai in Model.Select(lk => lk.LoaiLK).Distinct().OrderBy(x => x))
             {
-                <option value="@loai">@loai</option>
+                <option value="@loai" data-ui-en="@QuanLySuCoMayTinh.Services.UiLanguage.PartCategoryEnglish(loai)">@loai</option>
             }
         </select>
-        <select class="lk-filter-select" id="lkFilterStatus">
-            <option value="">Tất cả trạng thái</option>
-            <option value="active">Đang kinh doanh</option>
-            <option value="inactive">Ngừng kinh doanh</option>
+        <select class="lk-filter-select" id="lkFilterStatus" aria-label="Lọc theo trạng thái" data-en-aria-label="Filter by status">
+            <option value="" data-ui-en="All statuses">Tất cả trạng thái</option>
+            <option value="active" data-ui-en="Active">Đang kinh doanh</option>
+            <option value="inactive" data-ui-en="Inactive">Ngừng kinh doanh</option>
         </select>
-        <a asp-action="Create" class="lk-btn-add">
-            <i class="bi bi-plus-lg"></i> Thêm linh kiện
-        </a>
+        @if (laAdmin)
+        {
+            <a asp-action="Create" class="lk-btn-add">
+                <i class="bi bi-plus-lg"></i> <span data-ui-en="Add part">Thêm linh kiện</span>
+            </a>
+        }
     </div>
 
     <!-- TABLE -->
@@ -224,21 +228,22 @@
             <div class="lk-empty">
                 <div class="lk-empty-icon"><i class="bi bi-box-seam"></i></div>
                 <div style="font-size:15px; font-weight:600; color:var(--text-muted); margin-bottom:6px;">Kho đang trống</div>
-                <div style="font-size:13px;">Nhấn <strong>"Thêm linh kiện"</strong> để bắt đầu quản lý tồn kho</div>
+                @if (laAdmin) { <div style="font-size:13px;">Nhấn <strong>"Thêm linh kiện"</strong> để bắt đầu quản lý tồn kho</div> }
             </div>
         }
         else
         {
+            <div class="table-responsive">
             <table class="lk-table" id="lkTable">
                 <thead>
                     <tr>
                         <th>#</th>
-                        <th>Tên linh kiện</th>
-                        <th>Loại</th>
-                        <th>Tồn kho</th>
-                        <th>Đơn giá</th>
-                        <th>Trạng thái</th>
-                        <th style="text-align:right">Thao tác</th>
+                        <th data-ui-en="Part name">Tên linh kiện</th>
+                        <th data-ui-en="Category">Loại</th>
+                        <th data-ui-en="In stock">Tồn kho</th>
+                        <th data-ui-en="Unit price">Đơn giá</th>
+                        <th data-ui-en="Status">Trạng thái</th>
+                        @if (laAdmin) { <th style="text-align:right" data-ui-en="Actions">Thao tác</th> }
                     </tr>
                 </thead>
                 <tbody id="lkTbody">
@@ -250,10 +255,10 @@
                             <td>
                                 <div class="lk-name">@lk.TenLK</div>
                             </td>
-                            <td><span class="lk-loai-tag">@lk.LoaiLK</span></td>
+                            <td><span class="lk-loai-tag" data-ui-en="@QuanLySuCoMayTinh.Services.UiLanguage.PartCategoryEnglish(lk.LoaiLK)">@lk.LoaiLK</span></td>
                             <td>
                                 <span class="lk-qty @qtyClass">@lk.SoLuongTon</span>
-                                <small style="color:var(--text-muted); font-size:11px;"> cái</small>
+                                <small style="color:var(--text-muted); font-size:11px;" data-ui-en="units"> cái</small>
                                 @if (lk.SoLuongTon <= 5 && lk.SoLuongTon > 0)
                                 {
                                     <span title="Sắp hết hàng" style="color:var(--c-warn); margin-left:4px; font-size:11px;">⚠</span>
@@ -268,7 +273,7 @@
                                 @if (lk.CoTrangThai)
                                 {
                                     <span class="lk-badge lk-badge-active">
-                                        <span class="lk-badge-dot"></span> Kinh doanh
+                                        <span class="lk-badge-dot"></span> <span data-ui-en="Active">Kinh doanh</span>
                                     </span>
                                 }
                                 else
@@ -278,21 +283,25 @@
                                     </span>
                                 }
                             </td>
+                            @if (laAdmin)
+                            {
                             <td>
                                 <div style="display:flex; gap:6px; justify-content:flex-end;">
                                     <a asp-action="Edit" asp-route-id="@lk.MaLK" class="lk-btn-icon lk-btn-edit" title="Chỉnh sửa">
                                         <i class="bi bi-pencil"></i>
                                     </a>
                                     <button class="lk-btn-icon lk-btn-delete" title="Xóa"
-                                            onclick="confirmDelete(@lk.MaLK, '@lk.TenLK')">
+                                            data-ten="@lk.TenLK" onclick="confirmDelete(@lk.MaLK, this.dataset.ten)">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </div>
                             </td>
+                            }
                         </tr>
                     }
                 </tbody>
             </table>
+            </div>
         }
     </div>
 </div>

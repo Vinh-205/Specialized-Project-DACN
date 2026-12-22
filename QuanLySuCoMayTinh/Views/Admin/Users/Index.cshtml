@@ -40,11 +40,11 @@
 
 .admin-hero-icon {
     width: 44px; height: 44px;
-    background: linear-gradient(135deg, var(--lav-deeper), var(--lav-deep));
+    background: var(--hd-brand, #006e9b);
     border-radius: 12px;
     display: flex; align-items: center; justify-content: center;
     font-size: 20px;
-    box-shadow: 0 6px 20px rgba(91,91,214,0.4);
+    box-shadow: none;
 }
 
 .admin-stat-row {
@@ -117,7 +117,7 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    background: linear-gradient(135deg, var(--lav-deeper), var(--lav-deep));
+    background: var(--hd-brand, #006e9b);
     color: #fff;
     padding: 8px 18px;
     border-radius: 8px;
@@ -127,11 +127,11 @@
     cursor: pointer;
     font-family: 'Inter', system-ui, sans-serif;
     transition: all .2s;
-    box-shadow: 0 4px 14px rgba(91,91,214,0.35);
+    box-shadow: none;
     text-decoration: none;
 }
 
-.btn-admin-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(91,91,214,0.5); color:var(--text); }
+.btn-admin-primary:hover { transform: translateY(-1px); box-shadow: none; color:var(--text); }
 
 /* User table */
 .user-table { width: 100%; border-collapse: collapse; }
@@ -179,7 +179,7 @@
     font-size: 11.5px; font-weight: 600;
 }
 
-.role-admin { background: linear-gradient(135deg, rgba(91,91,214,0.25), rgba(133,133,232,0.15)); color: var(--lav); border: 1px solid rgba(91,91,214,0.35); }
+.role-admin { background: var(--surface2); color: var(--lav); border: 1px solid rgba(91,91,214,0.35); }
 .role-ktv   { background: rgba(58, 184, 201, 0.12); color: var(--cyan); border: 1px solid rgba(58,184,201,0.25); }
 
 /* Status toggle */
@@ -211,7 +211,7 @@
     transition: all .25s;
 }
 
-.status-toggle input:checked ~ .toggle-thumb { left: 22px; background: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.6); }
+.status-toggle input:checked ~ .toggle-thumb { left: 22px; background: #397862; box-shadow: none; }
 
 /* Action buttons */
 .u-action-btn {
@@ -297,14 +297,14 @@ select.admin-form-select option { background: var(--surface-solid); color: var(-
 
 .btn-modal-submit {
     padding: 8px 22px; border-radius: 8px;
-    background: linear-gradient(135deg, #7c3aed, #0284c7);
+    background: var(--hd-brand, #006e9b);
     border: none; color: #fff;
     font-family: 'Be Vietnam Pro', sans-serif; font-size: 13px; font-weight: 600;
     cursor: pointer; transition: all .2s;
-    box-shadow: 0 4px 14px rgba(124,58,237,0.4);
+    box-shadow: none;
 }
 
-.btn-modal-submit:hover { box-shadow: 0 6px 20px rgba(124,58,237,0.6); transform: translateY(-1px); }
+.btn-modal-submit:hover { box-shadow: none; transform: translateY(-1px); }
 
 /* Toast */
 .admin-toast {
@@ -337,14 +337,14 @@ select.admin-form-select option { background: var(--surface-solid); color: var(-
             <div>
                 <div class="admin-hero-title">
                     <div class="admin-hero-icon"><i class="bi bi-people-fill"></i></div>
-                    Quản lý nhân sự
+                    <h1 class="hero-h1" data-ui-en="User management">Quản lý nhân sự</h1>
                 </div>
                 <div style="color:var(--text-muted);font-size:13px;margin-top:6px;">
                     Quản lý toàn bộ tài khoản kỹ thuật viên và quản trị viên trong hệ thống
                 </div>
             </div>
             <button class="btn-admin-primary" onclick="openAdminModal('modal-create-user')">
-                <i class="bi bi-person-plus-fill"></i> Thêm tài khoản
+                <i class="bi bi-person-plus-fill"></i> <span data-ui-en="Add account">Thêm tài khoản</span>
             </button>
         </div>
     </div>
@@ -352,31 +352,31 @@ select.admin-form-select option { background: var(--surface-solid); color: var(-
     <!-- Stat Cards -->
     <div class="admin-stat-row">
         <div class="admin-stat">
-            <div class="admin-stat-accent" style="background: linear-gradient(180deg,#7c3aed,#0284c7)"></div>
-            <div class="admin-stat-label">Tổng tài khoản</div>
+            <div class="admin-stat-accent" style="background: var(--hd-brand, #006e9b)"></div>
+            <div class="admin-stat-label"><span data-ui-en="Total accounts">Tổng tài khoản</span></div>
             <div class="admin-stat-value">@totalUsers</div>
-            <div class="admin-stat-sub">Toàn bộ hệ thống</div>
+            <div class="admin-stat-sub" data-ui-en="All accounts">Toàn bộ hệ thống</div>
             <i class="bi bi-people-fill admin-stat-bg-icon" style="color:#0284c7; filter:drop-shadow(0 0 10px rgba(2,132,199,0.5));"></i>
         </div>
         <div class="admin-stat">
-            <div class="admin-stat-accent" style="background:#22c55e"></div>
-            <div class="admin-stat-label">Đang hoạt động</div>
+            <div class="admin-stat-accent" style="background:#397862"></div>
+            <div class="admin-stat-label" data-ui-en="Active">Đang hoạt động</div>
             <div class="admin-stat-value" style="color:var(--c-ok)">@activeUsers</div>
-            <div class="admin-stat-sub">Tài khoản kích hoạt</div>
+            <div class="admin-stat-sub"><span data-ui-en="Active accounts">Tài khoản kích hoạt</span></div>
             <i class="bi bi-person-check-fill admin-stat-bg-icon" style="color:var(--c-ok); filter:drop-shadow(0 0 10px rgba(34,197,94,0.5));"></i>
         </div>
         <div class="admin-stat">
             <div class="admin-stat-accent" style="background:#ef4444"></div>
-            <div class="admin-stat-label">Bị khóa</div>
+            <div class="admin-stat-label"><span data-ui-en="Locked">Bị khóa</span></div>
             <div class="admin-stat-value" style="color:var(--c-err)">@lockedUsers</div>
-            <div class="admin-stat-sub">Tài khoản vô hiệu hóa</div>
+            <div class="admin-stat-sub"><span data-ui-en="Disabled accounts">Tài khoản vô hiệu hóa</span></div>
             <i class="bi bi-person-x-fill admin-stat-bg-icon" style="color:var(--c-err); filter:drop-shadow(0 0 10px rgba(239,68,68,0.5));"></i>
         </div>
         <div class="admin-stat">
             <div class="admin-stat-accent" style="background:#a78bfa"></div>
             <div class="admin-stat-label">Admin KTV</div>
             <div class="admin-stat-value" style="color:var(--c-purple)">@adminCount</div>
-            <div class="admin-stat-sub">Quản trị viên</div>
+            <div class="admin-stat-sub"><span data-ui-en="Administrators">Quản trị viên</span></div>
             <i class="bi bi-shield-lock-fill admin-stat-bg-icon" style="color:var(--c-purple); filter:drop-shadow(0 0 10px rgba(167,139,250,0.5));"></i>
         </div>
     </div>
@@ -387,10 +387,10 @@ select.admin-form-select option { background: var(--surface-solid); color: var(-
             <form method="get" action="@Url.Action("Users", "Admin")" style="display:flex;gap:8px;align-items:center;">
                 <div class="admin-search-wrap">
                     <i class="bi bi-search"></i>
-                    <input name="search" type="text" class="admin-search-input" placeholder="Tìm theo tên, username..." value="@search">
+                    <input name="search" type="text" class="admin-search-input" aria-label="Tìm nhân sự" data-en-aria-label="Search staff" data-en-placeholder="Search by name or username…" placeholder="Tìm theo tên, username..." value="@search">
                 </div>
                 <button type="submit" class="btn-admin-primary" style="padding: 8px 14px;">
-                    <i class="bi bi-search"></i> Tìm
+                    <i class="bi bi-search"></i> <span data-ui-en="Search">Tìm</span>
                 </button>
                 @if (!string.IsNullOrEmpty(search))
                 {
@@ -408,19 +408,19 @@ select.admin-form-select option { background: var(--surface-solid); color: var(-
             <table class="user-table">
                 <thead>
                     <tr>
-                        <th>Nhân sự</th>
-                        <th>Tên đăng nhập</th>
-                        <th>Vai trò</th>
-                        <th>Trạng thái</th>
-                        <th>Phiếu xử lý</th>
-                        <th style="text-align:center">Thao tác</th>
+                        <th data-ui-en="Staff member">Nhân sự</th>
+                        <th data-ui-en="Username">Tên đăng nhập</th>
+                        <th data-ui-en="Role">Vai trò</th>
+                        <th data-ui-en="Status">Trạng thái</th>
+                        <th data-ui-en="Assigned tickets">Phiếu xử lý</th>
+                        <th style="text-align:center" data-ui-en="Actions">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var user in Model)
                     {
                         var isAdmin = user.Role == "Admin KTV";
-                        var avatarColor = isAdmin ? "linear-gradient(135deg,#7c3aed,#0284c7)" : "linear-gradient(135deg,#0284c7,#22d3ee)";
+                        var avatarColor = isAdmin ? "var(--hd-brand, #006e9b)" : "var(--hd-brand, #006e9b)";
                         var phieuCounts = ViewData["PhieuCounts"] as System.Collections.Generic.Dictionary<int, Tuple<int, int>>;
                         var userPhieu = phieuCounts != null && phieuCounts.ContainsKey(user.USERID) ? phieuCounts[user.USERID] : null;
                         
@@ -434,7 +434,7 @@ select.admin-form-select option { background: var(--surface-solid); color: var(-
                                         @user.FullName.Substring(0, 1).ToUpper()
                                     </div>
                                     <div>
-                                        <div class="u-name">@user.FullName</div>
+                                        <div class="u-name" translate="no">@user.FullName</div>
                                         <div class="u-username">ID: @user.USERID.ToString("D3")</div>
                                     </div>
                                 </div>
@@ -466,11 +466,11 @@ select.admin-form-select option { background: var(--surface-solid); color: var(-
                             <td style="text-align:center;">
                                 <div class="d-flex justify-content-center gap-2">
                                     <button class="u-action-btn edit" title="Chỉnh sửa"
-                                            onclick="openEditModal(@user.USERID, '@user.FullName', '@user.Role')">
+                                            data-ten="@user.FullName" data-vai-tro="@user.Role" onclick="openEditModal(@user.USERID, this.dataset.ten, this.dataset.vaiTro)">
                                         <i class="bi bi-pencil-fill"></i>
                                     </button>
                                     <button class="u-action-btn del" title="Xóa tài khoản"
-                                            onclick="confirmDeleteUser(@user.USERID, '@user.FullName')">
+                                            data-ten="@user.FullName" onclick="confirmDeleteUser(@user.USERID, this.dataset.ten)">
                                         <i class="bi bi-trash3-fill"></i>
                                     </button>
                                 </div>
@@ -501,19 +501,19 @@ select.admin-form-select option { background: var(--surface-solid); color: var(-
             Tạo tài khoản mới
         </div>
         <div class="admin-form-group">
-            <label class="admin-form-label">Họ và tên *</label>
+            <label class="admin-form-label" for="create-fullname">Họ và tên *</label>
             <input id="create-fullname" class="admin-form-input" placeholder="VD: Nguyễn Văn A" />
         </div>
         <div class="admin-form-group">
-            <label class="admin-form-label">Tên đăng nhập *</label>
+            <label class="admin-form-label" for="create-username">Tên đăng nhập *</label>
             <input id="create-username" class="admin-form-input" placeholder="VD: nguyenvana (viết thường, không dấu)" />
         </div>
         <div class="admin-form-group">
-            <label class="admin-form-label">Mật khẩu *</label>
-            <input id="create-password" class="admin-form-input" type="password" placeholder="Tối thiểu 6 ký tự" />
+            <label class="admin-form-label" for="create-password">Mật khẩu *</label>
+            <input id="create-password" class="admin-form-input" type="password" placeholder="Tối thiểu 8 ký tự" />
         </div>
         <div class="admin-form-group">
-            <label class="admin-form-label">Vai trò</label>
+            <label class="admin-form-label" for="create-role" data-ui-en="Role">Vai trò</label>
             <select id="create-role" class="admin-form-select" disabled style="appearance: none; -webkit-appearance: none; -moz-appearance: none; background-image: none;">
                 <option value="KTV" selected>KTV — Kỹ thuật viên</option>
             </select>
@@ -531,20 +531,20 @@ select.admin-form-select option { background: var(--surface-solid); color: var(-
 <div class="admin-modal-overlay" id="modal-edit-user">
     <div class="admin-modal">
         <div class="admin-modal-title">
-            <div class="admin-hero-icon" style="width:36px;height:36px;font-size:16px;background:linear-gradient(135deg,#0284c7,#22d3ee);"><i class="bi bi-pencil-fill"></i></div>
+            <div class="admin-hero-icon" style="width:36px;height:36px;font-size:16px;background:var(--hd-brand, #006e9b);"><i class="bi bi-pencil-fill"></i></div>
             Chỉnh sửa tài khoản
         </div>
         <input type="hidden" id="edit-userid" />
         <div class="admin-form-group">
-            <label class="admin-form-label">Họ và tên *</label>
+            <label class="admin-form-label" for="edit-fullname">Họ và tên *</label>
             <input id="edit-fullname" class="admin-form-input" placeholder="Họ và tên đầy đủ" />
         </div>
         <div class="admin-form-group">
-            <label class="admin-form-label">Mật khẩu mới <span style="color:var(--text-light)">(để trống = không thay đổi)</span></label>
+            <label class="admin-form-label" for="edit-password">Mật khẩu mới <span style="color:var(--text-light)">(để trống = không thay đổi)</span></label>
             <input id="edit-password" class="admin-form-input" type="password" placeholder="Nhập mật khẩu mới nếu cần đổi" />
         </div>
         <div class="admin-form-group">
-            <label class="admin-form-label">Vai trò</label>
+            <label class="admin-form-label" for="edit-role" data-ui-en="Role">Vai trò</label>
             <select id="edit-role" class="admin-form-select">
                 <option value="KTV">KTV — Kỹ thuật viên</option>
                 <option value="Admin KTV">Admin KTV — Quản trị viên</option>
@@ -552,8 +552,8 @@ select.admin-form-select option { background: var(--surface-solid); color: var(-
         </div>
         <div class="admin-modal-footer">
             <button class="btn-modal-cancel" onclick="closeAdminModal('modal-edit-user')">Huỷ</button>
-            <button class="btn-modal-submit" onclick="submitEditUser()" style="background:linear-gradient(135deg,#0284c7,#22d3ee);">
-                <i class="bi bi-check-lg"></i> Lưu thay đổi
+            <button class="btn-modal-submit" onclick="submitEditUser()" style="background:var(--hd-brand, #006e9b);">
+                <i class="bi bi-check-lg"></i> <span data-ui-en="Save changes">Lưu thay đổi</span>
             </button>
         </div>
     </div>
@@ -576,7 +576,8 @@ document.querySelectorAll('.admin-modal-overlay').forEach(el => {
 
 function showAdminToast(msg, isSuccess = true) {
     const t = document.getElementById('admin-toast');
-    t.innerHTML = `<i class="bi ${isSuccess ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'}" style="color:${isSuccess ? '#4ade80' : '#f87171'}"></i> ${msg}`;
+    t.innerHTML = `<i class="bi ${isSuccess ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'}" style="color:${isSuccess ? '#8ab7a4' : '#d59b99'}"></i>`;
+    t.append(document.createTextNode(' ' + msg));
     t.className = 'admin-toast show ' + (isSuccess ? 'success' : 'error');
     clearTimeout(t._t);
     t._t = setTimeout(() => t.className = 'admin-toast', 3500);

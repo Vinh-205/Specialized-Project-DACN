@@ -63,7 +63,7 @@ html[data-theme="light"] .helpdesk-workspace {
     --surface3: #e5f0f5;
     --surface-solid: #ffffff;
     --text: #183c4b;
-    --text-muted: #557181;
+    --text-muted: #4f6b7a;
     --text-light: #617d8c;
     --border: #d6e5eb;
     --border-light: #e5eef2;
@@ -99,17 +99,17 @@ html[data-theme="dark"] .helpdesk-workspace {
     --text-light: #a7bec1;
     --border: #3c5154;
     --border-light: #304346;
-    --lav-deep: #76cced;
-    --lav-mid: #76cced;
+    --lav-deep: #91b7cb;
+    --lav-mid: #91b7cb;
     --lav: #b6dce8;
     --sidebar-bg: #1e2a2b;
     --sidebar-text: #c2d7db;
     --sidebar-active-bg: #29434b;
     --sidebar-active-color: #a0e0f7;
-    --c-ok: #4ade80;
-    --c-warn: #fbbf24;
-    --c-err: #f87171;
-    --c-info: #76cced;
+    --c-ok: #8ab7a4;
+    --c-warn: #cfad75;
+    --c-err: #d59b99;
+    --c-info: #91b7cb;
     --c-purple: #a78bfa;
     background: var(--bg);
 }

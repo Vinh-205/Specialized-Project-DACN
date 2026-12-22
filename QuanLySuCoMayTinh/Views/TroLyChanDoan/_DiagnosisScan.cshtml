@@ -1,0 +1,83 @@
+@model QuanLySuCoMayTinh.Models.ViewModels.KetQuaChanDoanViewModel?
+<link rel="stylesheet" href="~/css/diagnosis-scan.css" asp-append-version="true" />
+<dialog id="cdLoading" aria-labelledby="cdState" aria-describedby="cdContext"
+        data-result-ticket="@Model?.MaPhieu" data-matched="@(Model?.GoiYLoi?.Any() == true ? "yes" : "no")">
+    <div class="cd-visual" aria-hidden="true">
+        @if (Model == null)
+        {
+            <div class="cd-dots" data-src="@Url.Content("~/animations/deskai-dots.json")"></div>
+        }
+        <svg class="cd-board" viewBox="0 0 600 216" fill="none" aria-hidden="true">
+            <defs>
+                <linearGradient id="cdRail" gradientUnits="userSpaceOnUse" x2="252">
+                    <stop stop-color="#059eea" stop-opacity="0"/><stop offset=".54" stop-color="#389be9"/><stop offset="1" stop-color="#02ccc9"/>
+                </linearGradient>
+                <linearGradient id="cdMetal" x2=".6" y2="1">
+                    <stop stop-color="#acfcff"/><stop offset=".25" stop-color="#6fd6ff"/><stop offset=".6" stop-color="#0074ef"/><stop offset="1" stop-color="#073da7"/>
+                </linearGradient>
+                <linearGradient id="cdGlass" x2=".5" y2="1">
+                    <stop stop-color="#104eb3"/><stop offset=".52" stop-color="#002663"/><stop offset="1" stop-color="#02173e"/>
+                </linearGradient>
+                <g id="cdLanes" stroke-linecap="round" stroke-linejoin="round">
+                    <path pathLength="100" d="M8 57h114l24 24h106"/>
+                    <path pathLength="100" d="M64 15h88l52 52h48"/>
+                    <path pathLength="100" d="M0 108h252"/>
+                    <path pathLength="100" d="M26 162h82l30-30h114"/>
+                    <path pathLength="100" d="M68 196h96l48-48h40"/>
+                </g>
+                <g id="cdSide">
+                    <use href="#cdLanes" stroke="url(#cdRail)" stroke-width="1.6" opacity=".45"/>
+                    <g stroke="#53b9ed" stroke-width="1.5" fill="var(--cd-base)">
+                        <circle cx="122" cy="57" r="3.5"/><circle cx="184" cy="47" r="3"/>
+                        <circle cx="68" cy="108" r="3"/><circle cx="203" cy="108" r="3.5"/>
+                        <circle cx="138" cy="132" r="3.5"/><circle cx="164" cy="196" r="3"/>
+                    </g>
+                </g>
+                <path id="cdPins" stroke="#86ceff" stroke-width="5" stroke-linecap="round"
+                      d="M273 55v10m13-10v10m14-10v10m14-10v10m13-10v10"/>
+            </defs>
+            <use href="#cdSide"/><use href="#cdSide" transform="translate(600) scale(-1 1)"/>
+            <g class="cd-spark" stroke="#1687ff" stroke-width="3.2">
+                <use href="#cdLanes"/><use href="#cdLanes" transform="translate(600) scale(-1 1)"/>
+            </g>
+            <g class="cd-spark cd-echo" stroke="#00cbbf" stroke-width="2.2">
+                <use href="#cdLanes"/><use href="#cdLanes" transform="translate(600) scale(-1 1)"/>
+            </g>
+            <g class="cd-orbit" stroke="currentColor">
+                <circle cx="300" cy="108" r="93" opacity=".34" stroke-dasharray="1 6" stroke-width="3"/>
+                <circle cx="300" cy="108" r="80" opacity=".23"/>
+                <circle cx="300" cy="108" r="80" stroke-dasharray="52 199.33" stroke-linecap="round" stroke-width="2.5"/>
+                <circle cx="380" cy="108" r="4" fill="currentColor"/>
+                <circle cx="220" cy="108" r="4" fill="currentColor"/>
+            </g>
+            <circle class="cd-ripple" cx="300" cy="108" r="64" stroke="currentColor" stroke-width="2"/>
+            <g class="cd-chip">
+                <use href="#cdPins"/><use href="#cdPins" transform="rotate(90 300 108)"/>
+                <use href="#cdPins" transform="rotate(180 300 108)"/><use href="#cdPins" transform="rotate(270 300 108)"/>
+                <rect x="253" y="63" width="94" height="94" rx="23" fill="#0046ad"/>
+                <rect x="253" y="60" width="94" height="94" rx="23" fill="url(#cdMetal)" stroke="#92f8ff" stroke-width="1.5"/>
+                <rect x="260" y="67" width="80" height="80" rx="17" fill="url(#cdGlass)" stroke="#4ca8ff" stroke-width="2"/>
+                <path d="M266 99V85q0-12 12-12h44q8 0 11 6Z" fill="white" opacity=".08"/>
+                <g class="cd-face" stroke="#7fffff" stroke-linecap="round">
+                    <path class="cd-eyes" stroke-width="7" d="M283 94v11m34-11v11"/>
+                    <path stroke-width="4" d="M292 118q8 9 16 0"/>
+                </g>
+                <path class="cd-check" pathLength="1" d="m280 107 13 13 27-28" stroke="#73ffe0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+        </svg>
+    </div>
+    <div id="cdState" role="status" aria-live="polite" aria-atomic="true">
+        <span class="cd-pending" data-ui-en="DeskAI is analyzing">DeskAI đang phân tích</span>
+        <span class="cd-unmatched" data-ui-en="No matching fault found">Chưa có mã lỗi phù hợp</span>
+        <span class="cd-ready" data-ui-en="Diagnosis results are ready">Đã có kết quả chẩn đoán</span>
+    </div>
+    <div id="cdContext">
+        <span><span data-ui-en="Ticket">Phiếu</span> <b id="cdTicket"></b></span>
+        <span><b id="cdSymptomCount"></b> <span id="cdSymptomLabel" data-ui-en="symptoms">triệu chứng</span></span>
+    </div>
+</dialog>
+@if (Model == null)
+{
+    <script defer src="~/lib/lottie/lottie_light.min.js" asp-append-version="true"></script>
+}
+<script src="~/js/diagnosis-scan.js" asp-append-version="true" defer="@(Model == null)"></script>

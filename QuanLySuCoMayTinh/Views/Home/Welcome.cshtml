@@ -1,157 +1,198 @@
 @{
-    Layout = null;
-    ViewData["PublicNavItems"] = new List<string[]>
-    {
-        new[] { "Tiếp nhận", "#", "1", "0" },
-        new[] { "Chẩn đoán", "#", "2", "0" },
-        new[] { "Sửa chữa", "#", "3", "0" },
-        new[] { "Khám phá", Url.Action("Landing", "Home")!, "", "0" },
-    };
+  Layout = null;
+  var signedIn = User.Identity?.IsAuthenticated == true;
 }
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="IT Helpdesk - kết nối tiếp nhận sự cố, chẩn đoán cùng DeskAI và quản lý sửa chữa máy tính.">
-    <title>IT Helpdesk | Chào mừng</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="~/css/public-nav.css" rel="stylesheet" asp-append-version="true">
-    <link href="~/css/welcome-cartoon.css" rel="stylesheet" asp-append-version="true">
-    <script src="~/js/welcome-mascot.bundle.js" defer asp-append-version="true"></script>
-    <script src="~/js/welcome-cartoon.js" defer asp-append-version="true"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT Helpdesk — Chẩn đoán và sửa chữa máy tính</title>
+<meta name="description" content="Khám phá bên trong laptop và theo dõi từng bước chẩn đoán, sửa chữa cùng IT Helpdesk.">
+<link rel="icon" href="~/images/helpdesk-cat-32.png" asp-append-version="true">
+<link rel="stylesheet" href="~/lib/welcome-fonts/fonts.css" asp-append-version="true">
+<link rel="stylesheet" href="~/css/ui-consistency.css" asp-append-version="true">
+<link rel="stylesheet" href="~/css/iso-figures.css" asp-append-version="true">
+<link rel="stylesheet" href="~/css/welcome.css" asp-append-version="true">
+<script defer src="~/lib/gsap/gsap.min.js" asp-append-version="true"></script>
+<script defer src="~/js/welcome/sound.js" asp-append-version="true"></script>
+<script defer src="~/lib/three/three.min.js" asp-append-version="true"></script>
+<script defer src="~/js/desk-renderer.js" asp-append-version="true"></script>
+<script defer src="~/js/site-language.js" asp-append-version="true"></script>
+<script defer src="~/js/welcome-mascot.bundle.js" asp-append-version="true"></script>
+<script defer src="~/js/welcome/keycaps.js" asp-append-version="true"></script>
+<script defer src="~/js/welcome/ribbon.js" asp-append-version="true"></script>
+<script defer src="~/js/welcome/home.js" asp-append-version="true"></script>
 </head>
-<body>
-    <partial name="_PublicNav" />
-    <main>
-        <section class="track" id="track" aria-label="Hành trình tiếp nhận, chẩn đoán, sửa chữa">
-            <div class="stick" id="stick">
-                <div class="glow" id="glow"></div>
-                <div class="wc-marquee" aria-hidden="true"><div class="wc-mq-track"><span>Chào mừng</span><i>✦</i><span class="o">Welcome</span><i>✦</i><span>Bienvenue</span><i>✦</i><span class="o">Willkommen</span><i>✦</i><span>Bem-vindo</span><i>✦</i><span class="o">Bienvenido</span><i>✦</i><span>Chào mừng</span><i>✦</i><span class="o">Welcome</span><i>✦</i><span>Bienvenue</span><i>✦</i><span class="o">Willkommen</span><i>✦</i><span>Bem-vindo</span><i>✦</i><span class="o">Bienvenido</span><i>✦</i></div></div>
-                <div class="rig" id="rig">
-            <div class="lapt" role="img" aria-label="Laptop minh họa">
-                <img class="base" src="~/images/welcome-cartoon/cartoon-laptop-cut.webp" alt="" draggable="false">
-                <div class="lid" id="lid"><img class="lf" src="~/images/welcome-cartoon/cartoon-laptop-cut.webp" alt="" draggable="false"><div class="lc" id="lc"><i></i><i></i></div></div>
-            </div>
+<body id="top">
+<a class="skip" href="#main" data-ui-en="Skip to content">Đến nội dung</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+ <defs>
+  <filter id="glass-rim" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+   <feImage id="lens-map" width="100%" height="100%" preserveAspectRatio="none" result="lens"/>
+   <feDisplacementMap in="SourceGraphic" in2="lens" scale="28" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+ </defs>
+</svg>
+<header>
+ <div class="identity">
+  <div id="welcomeMascot" data-directions="@Url.Content("~/mascots/crt-directions.webp")" data-reactions="@Url.Content("~/mascots/crt-reactions.webp")"></div>
+  <a href="#top" class="wordmark" aria-label="IT Helpdesk, về đầu trang" data-en-aria-label="IT Helpdesk, back to top"><i>IT</i> Helpdesk</a>
+ </div>
+ <nav id="nav" aria-label="Điều hướng" data-en-aria-label="Navigation">
+  <a href="#inside" data-ui-en="Inside a laptop">Bên trong máy</a>
+  <a href="#quy-trinh" data-ui-en="Workflow">Quy trình</a>
+  <a href="#journey" data-ui-en="Ticket journey">Hành trình</a>
+  <a href="#nhat-ky" data-ui-en="Case log">Nhật ký</a>
+ </nav>
+ <div class="actions">
+  <div id="sound" data-track="@Url.Content("~/audio/ghibli-moonlight-oboe.mp3")">
+   <button id="sound-switch" aria-pressed="false" aria-label="Bật âm thanh">
+    <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
+     <path d="M3 9h4l5-5v16l-5-5H3z"/><path class="muted" d="m16 10 5 5m-5 0 5-5"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
+    </svg>
+    <span>Âm thanh</span>
+   </button>
+   <button id="mixer-switch" aria-expanded="false" aria-controls="mixer" aria-label="Tùy chỉnh âm thanh" data-en-aria-label="Sound settings">
+    <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none" aria-hidden="true"><path d="m3 5 4 4 4-4"/></svg>
+   </button>
+   <div id="mixer" hidden>
+    <div class="song"><b aria-hidden="true">♫</b><div><strong id="song-name">Tuyển tập Ghibli OST</strong><small id="song-kind">Moonlight Oboe</small></div></div>
+    <div class="timeline">
+     <input id="playhead" type="range" min="0" max="3626" value="0" disabled aria-label="Tua nhạc nền" data-en-aria-label="Seek music">
+     <div><span id="elapsed">0:00</span><span id="duration">–:––</span></div>
+    </div>
+    <input id="song-file" type="file" accept="audio/*" hidden>
+    <div class="source-row">
+     <button id="pick-song" data-ui-en="Choose audio">Chọn nhạc từ máy</button>
+     <button id="restore-song" hidden data-ui-en="Reset">Mặc định</button>
+    </div>
+    <label><span data-ui-en="Music">Nhạc nền</span><input id="score-level" type="range" min="0" max="100" value="30"><output>30%</output></label>
+    <label><span data-ui-en="Effects">Hiệu ứng</span><input id="fx-level" type="range" min="0" max="100" value="80"><output>80%</output></label>
+    <button id="sound-action"></button>
+    <p role="status" id="audio-status"></p>
+   </div>
+  </div>
+  <button id="siteLanguage" type="button" aria-label="Switch to English">
+   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h13M8 2v3M12 5q-1 7-9 12M5 9q2 4 6 6M12 21l5-12 5 12m-8-4h6"/></svg>
+   <span class="site-language-code">VI</span>
+  </button>
+  <a asp-controller="@(signedIn ? "Home" : "Auth")" asp-action="@(signedIn ? "Index" : "Login")" class="sign" aria-label="@(signedIn ? "Bàn làm việc" : "Đăng nhập")" data-en-aria-label="@(signedIn ? "Workspace" : "Sign in")">
+   <span data-ui-en="@(signedIn ? "Workspace" : "Sign in")">@(signedIn ? "Bàn làm việc" : "Đăng nhập")</span> <span aria-hidden="true">↗</span></a>
+  <button id="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false"><span></span><span></span></button>
+ </div>
+ <div id="progress"></div>
+</header>
+<canvas id="keys" aria-hidden="true"></canvas>
+<main id="main">
+ <section id="intro" aria-labelledby="hero-title">
+  <div class="opening">
+  <div class="sky" aria-hidden="true"></div>
 
-            <!-- 01 Tiếp nhận: phiếu tiếp nhận + thẻ ghi lỗi -->
-            <div class="prop" data-a=".17" data-b=".34" style="left:-6%;top:15%;width:24%;--z:90px">
-                <svg class="fl1" viewBox="0 0 200 260" aria-hidden="true">
-                    <rect x="20" y="22" width="160" height="220" rx="14" fill="#f7b03d" stroke="#1a2157" stroke-width="5"/>
-                    <rect x="36" y="46" width="128" height="180" rx="6" fill="#fff" stroke="#1a2157" stroke-width="4"/>
-                    <rect x="68" y="8" width="64" height="32" rx="11" fill="#cfd6ee" stroke="#1a2157" stroke-width="5"/>
-                    <text x="100" y="72" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-weight="700" font-size="15" fill="#1a2157">PTN-0031</text>
-                    <g stroke="#1a2157" stroke-width="3.5" fill="#fff"><rect x="50" y="94" width="18" height="18" rx="4"/><rect x="50" y="134" width="18" height="18" rx="4"/><rect x="50" y="174" width="18" height="18" rx="4"/></g>
-                    <path d="M53 104l5 5 9-12M53 144l5 5 9-12" stroke="#2d9fd4" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                    <g fill="#bfe6f7" stroke="#1a2157" stroke-width="2.5"><rect x="78" y="98" width="70" height="9" rx="4.5"/><rect x="78" y="138" width="60" height="9" rx="4.5"/><rect x="78" y="178" width="76" height="9" rx="4.5"/></g>
-                </svg>
-            </div>
-            <div class="prop" data-a=".17" data-b=".34" style="left:0%;top:65%;width:25%;--z:60px">
-                <svg class="fl2" viewBox="0 0 190 150" aria-hidden="true">
-                    <path d="M176 76 L138 28 H34 a12 12 0 0 0 -12 12 V112 a12 12 0 0 0 12 12 H138 Z" fill="#fcd34d" stroke="#1a2157" stroke-width="5" stroke-linejoin="round"/>
-                    <text x="80" y="68" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-weight="700" font-size="17" fill="#1a2157">Không lên</text>
-                    <text x="80" y="92" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-weight="700" font-size="17" fill="#f2705a">nguồn</text>
-                    <circle cx="140" cy="76" r="8" fill="#fff" stroke="#1a2157" stroke-width="4"/>
-                    <path d="M140 68 C146 50 132 34 140 18" fill="none" stroke="#1a2157" stroke-width="4" stroke-linecap="round"/>
-                    <circle cx="140" cy="15" r="6" fill="#fff" stroke="#1a2157" stroke-width="4"/>
-                </svg>
-            </div>
+  <div class="intro-copy">
+   <h1 id="hero-title"><span data-ui-en="Diagnose">Chẩn đoán</span><em data-ui-en="computer faults.">sự cố máy tính.</em></h1>
+   <p data-ui-en="Follow a laptop from the first sign of trouble to the final check.">Theo dấu một chiếc laptop từ lúc gặp sự cố đến khi được bàn giao.</p>
+   <a class="explore" href="#inside"><span data-ui-en="Explore the laptop">Khám phá bên trong</span> <span aria-hidden="true">↓</span></a>
+  </div>
+  <div class="scene-foot">
+   <button id="motion" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="motion-text">Giảm chuyển động</span></button>
+   <a class="scroll-cue" href="#inside"><span data-ui-en="Scroll to explore">Cuộn để khám phá</span><i></i></a>
 
-            <!-- 02 Chẩn đoán: kính lúp + bảng gợi ý mã lỗi + triệu chứng -->
-            <div class="prop" data-a=".5" data-b=".65" style="left:22%;top:14%;width:34%;--z:110px">
-                <svg class="fl1" viewBox="0 0 240 260" aria-hidden="true">
-                    <circle cx="100" cy="100" r="74" fill="#ffffff55" stroke="#1a2157" stroke-width="9"/>
-                    <path d="M52 70 A56 56 0 0 1 96 44" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
-                    <path d="M152 152 L212 222" stroke="#1a2157" stroke-width="30" stroke-linecap="round"/>
-                    <path d="M152 152 L212 222" stroke="#f7b03d" stroke-width="15" stroke-linecap="round"/>
-                    <path d="M100 66 L134 126 H66 Z" fill="#f2705a" stroke="#1a2157" stroke-width="5" stroke-linejoin="round"/>
-                    <path d="M100 86 V106" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="100" cy="116" r="4.5" fill="#fff"/>
-                </svg>
-            </div>
-            <div class="prop" data-a=".5" data-b=".65" style="left:62%;top:58%;width:32%;--z:70px">
-                <svg class="fl2" viewBox="0 0 270 210" aria-hidden="true">
-                    <rect x="6" y="6" width="258" height="198" rx="18" fill="#fff" stroke="#1a2157" stroke-width="5"/>
-                    <text x="24" y="40" font-family="Be Vietnam Pro, sans-serif" font-weight="700" font-size="16" fill="#1a2157">DeskAI · Gợi ý mã lỗi</text>
-                    <g font-family="Be Vietnam Pro, sans-serif" font-size="13" font-weight="600" fill="#1a2157">
-                        <text x="24" y="74">Lỗi nguồn</text><text x="24" y="116">Lỗi RAM</text><text x="24" y="158">Lỗi pin</text>
-                        <text x="246" y="74" text-anchor="end">82%</text><text x="246" y="116" text-anchor="end">11%</text><text x="246" y="158" text-anchor="end">5%</text>
-                    </g>
-                    <g stroke="#1a2157" stroke-width="3" fill="#e4e8f7"><rect x="24" y="82" width="222" height="14" rx="7"/><rect x="24" y="124" width="222" height="14" rx="7"/><rect x="24" y="166" width="222" height="14" rx="7"/></g>
-                    <g stroke="#1a2157" stroke-width="3"><rect x="24" y="82" width="182" height="14" rx="7" fill="#4fc3e8"/><rect x="24" y="124" width="26" height="14" rx="7" fill="#f7b03d"/><rect x="24" y="166" width="14" height="14" rx="7" fill="#f2705a"/></g>
-                </svg>
-            </div>
-            <div class="prop" data-a=".5" data-b=".65" style="left:6%;top:68%;width:30%;--z:80px">
-                <svg class="fl3" viewBox="0 0 250 100" aria-hidden="true">
-                    <g font-family="Be Vietnam Pro, sans-serif" font-weight="600" font-size="13" fill="#1a2157" stroke="#1a2157" stroke-width="3.5">
-                        <rect x="4" y="8" width="150" height="38" rx="19" fill="#fcd34d"/><rect x="40" y="54" width="170" height="38" rx="19" fill="#bfe6f7"/>
-                    </g>
-                    <path d="M18 27l6 6 10-13M54 73l6 6 10-13" stroke="#1a2157" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                    <g font-family="Be Vietnam Pro, sans-serif" font-weight="600" font-size="13" fill="#1a2157"><text x="42" y="32">Không lên nguồn</text><text x="78" y="78">Quạt kêu to</text></g>
-                </svg>
-            </div>
+  </div>
+  </div>
+ </section>
+ <section id="inside" class="tour" aria-labelledby="machine-title">
+  <div class="pin">
+   <div class="brief">
+    <div class="kicker" data-ui-en="Inside a laptop">Bên trong chiếc máy</div>
+    <h2 id="machine-title"><span data-ui-en="Layer by">Khám phá</span> <em data-ui-en="layer.">từng lớp.</em></h2>
+    <div class="steps"><article class="stage" >
+<h3 data-ui-en="Visual inspection">Kiểm tra bên ngoài</h3><p data-ui-en="The technician compares the reported symptoms with the condition of the ports and casing.">Kỹ thuật viên đối chiếu mô tả của khách với tình trạng máy, kiểm tra cổng kết nối và dấu hiệu va đập.</p></article>
+<article class="stage" aria-hidden="true">
+<h3 data-ui-en="Display and keyboard">Màn hình và bàn phím</h3><p data-ui-en="If the laptop powers on with a black screen, the technician tests an external display to narrow down the cause.">Nếu máy lên nguồn nhưng màn hình đen, kỹ thuật viên thử màn hình ngoài để khoanh vùng lỗi.</p></article>
+<article class="stage" aria-hidden="true">
+<h3 data-ui-en="Fan, memory and SSD">Quạt, RAM và SSD</h3><p data-ui-en="Heat, freezes or a failed boot guide the checks of the cooling fan, memory and storage.">Quạt tản nhiệt, bộ nhớ và ổ lưu trữ được kiểm tra theo triệu chứng như máy nóng, treo hoặc không khởi động.</p></article>
+<article class="stage" aria-hidden="true">
+<h3 data-ui-en="Motherboard">Bo mạch chủ</h3><p data-ui-en="The technician checks power and connectors to isolate faults on the board or in removable components.">Kỹ thuật viên kiểm tra đường nguồn và các khe cắm để xác định lỗi nằm ở bo mạch hay linh kiện rời.</p></article>
+<article class="stage" aria-hidden="true">
+<h3 data-ui-en="Battery and base">Pin và vỏ đáy</h3><p data-ui-en="Before reassembly, the technician checks the battery, connectors and mounting points.">Trước khi lắp lại máy, kỹ thuật viên kiểm tra tình trạng pin, đầu nối và các điểm cố định trên vỏ.</p></article></div>
+    <div class="rail"></div>
+   </div>
+   <div class="visual">
+    <partial name="_WelcomeLaptop" />
+    <button class="wide" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4H9M15 4H20V9M4 15V20H9M15 20H20V15"/></svg><span></span></button>
+   </div>
+  </div>
+ </section>
+ <div class="ribbon" id="quy-trinh" aria-hidden="true">
+  <div class="ribbon-stage">
+   <div class="ribbon-line"><b data-en="Intake">Tiếp nhận</b><i>✳</i><em data-en="Diagnosis">Chẩn đoán</em><i>✳</i><b data-en="Repair">Sửa chữa</b><i>✳</i><em data-en="Handover">Bàn giao</em></div>
+   <div class="ribbon-meter">
+    <span>01</span><span>02</span><span>03</span><span>04</span>
+    <div class="ribbon-marker"><canvas width="112" height="112"></canvas></div>
+   </div>
+  </div>
+ </div>
+ <section class="gallery wrap" aria-labelledby="workflow-title">
+  <figure>
+   <div class="photos">
+    <img src="~/images/welcome/overview-large.webp" asp-append-version="true" width="1536" height="1024" alt="Bàn tiếp nhận thiết bị" loading="lazy" decoding="async">
+    <img src="~/images/welcome/deskai-large.webp" asp-append-version="true" width="1536" height="1024" alt="Không gian chẩn đoán DeskAI" loading="lazy" decoding="async">
+    <img src="~/images/welcome/repair-large.webp" asp-append-version="true" width="1536" height="1024" alt="Bàn sửa chữa" loading="lazy" decoding="async">
+    <img src="~/images/welcome/knowledge-large.webp" asp-append-version="true" width="1536" height="1024" alt="Kho tri thức" loading="lazy" decoding="async">
+   </div>
+   <figcaption><div id="caption"></div><div class="switches"></div></figcaption>
+  </figure>
+  <div class="process">
+   <div class="kicker" data-ui-en="Service workflow">Quy trình nghiệp vụ</div>
+   <h2 id="workflow-title"><span data-ui-en="One record,">Một hồ sơ,</span> <em data-ui-en="every step.">trọn quy trình.</em></h2>
+   <p data-ui-en="Follow the original symptoms, the technician’s diagnosis and the results of the repair in one place.">Từ mô tả ban đầu của khách đến kết quả kiểm tra sau sửa chữa, mọi cập nhật đều nằm trên cùng một phiếu.</p>
+   <div class="links">
+    <a href="#log-intake"><span data-ui-en="Incident intake">Tiếp nhận sự cố</span>↗</a>
+    <a href="#log-diagnosis"><span data-ui-en="Assisted diagnosis">Hỗ trợ chẩn đoán</span>↗</a>
+    <a href="#log-repair"><span data-ui-en="Repair tracking">Theo dõi sửa chữa</span>↗</a>
+   </div>
+  </div>
+ </section>
+ <section id="journey" class="tour" aria-labelledby="journey-title">
+  <div class="pin">
+   <div class="brief">
+    <div class="kicker" data-ui-en="Ticket journey">Hành trình của một phiếu</div>
+    <h2 id="journey-title"><span data-ui-en="Four stops,">Bốn trạm,</span> <em data-ui-en="one ticket.">một phiếu.</em></h2>
+    <div class="steps"><article class="stage" >
+<h3 data-ui-en="Awaiting diagnosis">Chờ khám</h3><p data-ui-en="The ticket records the device, reported symptoms and priority.">Phiếu tiếp nhận ghi lại thiết bị, mô tả sự cố của khách hàng và mức độ ưu tiên.</p></article>
+<article class="stage" aria-hidden="true">
+<h3 data-ui-en="Under inspection">Đang kiểm tra</h3><p data-ui-en="The technician compares the suggested fault codes with test results.">Kỹ thuật viên ghi nhận triệu chứng, đối chiếu mã lỗi DeskAI gợi ý với kết quả kiểm tra.</p></article>
+<article class="stage" aria-hidden="true">
+<h3 data-ui-en="In repair">Đang sửa chữa</h3><p data-ui-en="After confirming the fault, the technician records the repair, replacement parts and costs.">Khi đã xác nhận lỗi, kỹ thuật viên ghi giải pháp, linh kiện thay thế và chi phí vào phiếu.</p></article>
+<article class="stage" aria-hidden="true">
+<h3 data-ui-en="Completed">Hoàn thành</h3><p data-ui-en="After a final check, the customer receives the device and can rate the service through the ticket link.">Máy được kiểm tra lại trước khi bàn giao. Khách hàng có thể đánh giá dịch vụ qua liên kết trên phiếu.</p></article></div>
+    <div class="rail"></div>
+   </div>
+   <div class="visual"><partial name="_WelcomeJourney" /></div>
+  </div>
+ </section>
+ <section class="principle">
+  <img src="~/images/welcome/workbench.webp" asp-append-version="true" alt="" loading="lazy" decoding="async">
+  <div>
+   <h2><span data-ui-en="DeskAI suggests.">DeskAI gợi ý.</span> <em data-ui-en="Technicians verify.">Kỹ thuật viên xác minh.</em></h2>
+   <p data-ui-en="The technician checks each suggestion against the device before confirming a fault and choosing a solution.">Kỹ thuật viên đối chiếu từng gợi ý với tình trạng thực tế của máy trước khi xác nhận mã lỗi và chọn giải pháp.</p>
+  </div>
+ </section>
+ <section id="nhat-ky" class="wrap journal">
+  <div class="kicker" data-ui-en="Sample ticket / Laptop with a black screen">Phiếu minh họa / Laptop bị đen màn hình</div>
+  <h2><span data-ui-en="Case">Nhật ký</span> <em data-ui-en="log.">xử lý.</em></h2>
+  <div class="journal-grid">
+        <article tabindex="-1" id="log-intake"><span class="micro" data-ui-en="01 / Intake">01 / Tiếp nhận</span><h3 data-ui-en="Record initial symptoms">Ghi biểu hiện ban đầu</h3><p data-ui-en="The power light turns on, but the screen stays black. The technician records this when opening the ticket.">Máy có đèn nguồn nhưng màn hình đen sau khi bật. Kỹ thuật viên lưu mô tả khi lập phiếu.</p></article>
+        <article tabindex="-1" id="log-diagnosis"><span class="micro" data-ui-en="02 / Diagnosis">02 / Chẩn đoán</span><h3 data-ui-en="Test the hypothesis">Kiểm tra giả thuyết</h3><p data-ui-en="DeskAI suggests checking the memory. The technician verifies the suggestion with a known-good RAM module.">DeskAI gợi ý kiểm tra bộ nhớ. Kỹ thuật viên chạy thử với thanh RAM đối chứng để xác minh.</p></article>
+        <article tabindex="-1" id="log-repair"><span class="micro" data-ui-en="03 / Repair">03 / Sửa chữa</span><h3 data-ui-en="Record the retest result">Lưu kết quả kiểm tra lại</h3><p data-ui-en="After replacing the faulty RAM, the laptop boots normally. The technician records the part and the outcome.">Sau khi thay thanh RAM lỗi, máy khởi động bình thường. Kỹ thuật viên ghi linh kiện đã dùng và kết quả vào hồ sơ.</p></article>
+      </div>
+    </section>
 
-            <!-- 03 Sửa chữa: cánh tay cầm tua vít + linh kiện -->
-            <div class="prop" data-a=".8" data-b=".91" style="left:36%;top:50%;width:35%;--z:100px">
-                <div class="arm"><img src="~/images/welcome-cartoon/hand-screwdriver.webp" alt="" draggable="false" style="display:block;width:100%;height:auto;filter:drop-shadow(0 12px 12px #1a215733)"></div>
-                <svg class="spark" viewBox="0 0 60 50" style="position:absolute;left:-9%;top:-6%;width:16%" aria-hidden="true"><g stroke="#f7b03d" stroke-width="5" stroke-linecap="round"><path d="M8 40l-6 -10M24 44v-14M42 36l8 -10"/></g></svg>
-            </div>
-            <div class="prop" data-a=".8" data-b=".91" style="left:-1%;top:16%;width:14%;--z:60px">
-                <svg class="fl2" viewBox="0 0 120 120" aria-hidden="true">
-                    <g class="spin" fill="#f7b03d" stroke="#1a2157" stroke-width="5" stroke-linejoin="round">
-                        <rect x="49" y="4" width="22" height="26" rx="4"/><rect x="49" y="90" width="22" height="26" rx="4"/><rect x="4" y="49" width="26" height="22" rx="4"/><rect x="90" y="49" width="26" height="22" rx="4"/>
-                        <rect x="49" y="4" width="22" height="26" rx="4" transform="rotate(45 60 60)"/><rect x="49" y="90" width="22" height="26" rx="4" transform="rotate(45 60 60)"/><rect x="4" y="49" width="26" height="22" rx="4" transform="rotate(45 60 60)"/><rect x="90" y="49" width="26" height="22" rx="4" transform="rotate(45 60 60)"/>
-                        <circle cx="60" cy="60" r="38"/><circle cx="60" cy="60" r="14" fill="#fff"/>
-                    </g>
-                </svg>
-            </div>
-            <div class="prop" data-a=".8" data-b=".91" style="left:0%;top:72%;width:28%;--z:80px">
-                <img class="fl3" src="~/images/welcome-cartoon/ram.webp" alt="" draggable="false" style="display:block;width:100%;height:auto;filter:drop-shadow(0 10px 10px #1a215726)">
-            </div>
-        </div>
-
-                <div class="welcome-mascot" id="welcomeMascot" data-directions="@Url.Content("~/mascots/crt-directions.webp")" data-reactions="@Url.Content("~/mascots/crt-reactions.webp")">
-                    <div class="mascot-fallback" role="img" aria-label="Nhân vật CRT chào mừng bạn"></div>
-                </div>
-                <div class="mascot-say" id="mascotSay" aria-live="polite">Xin chào! Mình là CRT.</div>
-
-                <div class="copy c0" data-a="0" data-b=".2">
-                    <p class="kicker">IT HELPDESK · CÔNG NGHỆ KẾT NỐI. HỖ TRỢ LIỀN MẠCH.</p>
-                    <h1 id="welcomeTitle">Mọi sự cố.<br><em>Một hướng giải quyết.</em></h1>
-                    <p class="lead">Từ tiếp nhận đến sửa chữa, DeskAI đồng hành cùng kỹ thuật viên: kết nối thông tin và tìm hướng xử lý.</p>
-                    <div class="wc-actions">
-                        <a class="wc-primary" href="@Url.Action("Landing", "Home")"><span>Khám phá hệ thống</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-                    </div>
-                </div>
-                <div class="copy c1 right" data-a=".17" data-b=".34"><span class="no">01</span><h2>Tiếp nhận</h2><p>Thiết bị, khách hàng và mô tả sự cố nằm trong một phiếu duy nhất, theo dõi từ đầu đến cuối.</p></div>
-                <div class="copy c2" data-a=".5" data-b=".65"><span class="no">02</span><h2>Chẩn đoán</h2><p>Kỹ thuật viên chọn triệu chứng; DeskAI xếp hạng mã lỗi kèm mức tin cậy. Quyết định cuối cùng vẫn là của con người.</p></div>
-                <div class="copy c3 right" data-a=".8" data-b=".91"><span class="no">03</span><h2>Sửa chữa</h2><p>Hạng mục, linh kiện xuất kho và chi phí gắn vào từng phiếu; mọi thay đổi trạng thái đều có lịch sử.</p></div>
-                <div class="copy c4 center" data-a=".93" data-b="1.01"><h2>Sẵn sàng bắt đầu?</h2><a class="cta" href="@Url.Action("Login", "Auth")">Vào không gian làm việc <span>→</span></a></div>
-
-                <div class="wc-caps" id="wcCaps">
-                    <span><i class="bi bi-ticket-detailed" aria-hidden="true"></i> Phiếu tiếp nhận</span>
-                    <span><i class="bi bi-stars" aria-hidden="true"></i> Chẩn đoán AI</span>
-                    <span><i class="bi bi-tools" aria-hidden="true"></i> Quản lý sửa chữa</span>
-                </div>
-                <div class="wc-stepper" role="group" aria-label="Chuyển bước">
-                    <button type="button" id="stepUp" aria-label="Bước trước" title="Bước trước"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
-                    <button type="button" id="stepDown" aria-label="Bước tiếp theo" title="Bước tiếp theo"><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
-                </div>
-                <div class="rail" id="rail" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-            </div>
-        </section>
-        <section class="welcome-next" id="welcomeNext" aria-labelledby="nextTitle">
-            <p class="wn-kicker">IT HELPDESK PLATFORM</p>
-            <h2 id="nextTitle">Muốn biết hệ thống<br><span>vận hành thế nào?</span></h2>
-            <div class="wn-grid">
-                <a class="wn-card" href="@Url.Action("Landing", "Home")#sketchbook"><i class="bi bi-journal-richtext" aria-hidden="true"></i><h3>Sổ tay hệ thống</h3><p>Vai trò, DeskAI, kho tri thức, linh kiện và chi phí.</p><span>Mở sổ tay <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a>
-                <a class="wn-card" href="@Url.Action("Landing", "Home")#inside"><i class="bi bi-laptop" aria-hidden="true"></i><h3>Bên trong chiếc máy</h3><p>Mổ xẻ laptop từng lớp: màn hình, quạt, RAM, bo mạch, pin.</p><span>Xem từng lớp <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a>
-                <a class="wn-card" href="@Url.Action("Landing", "Home")#journey"><i class="bi bi-signpost-split" aria-hidden="true"></i><h3>Hành trình một phiếu</h3><p>Bốn trạng thái từ chờ khám đến hoàn thành.</p><span>Theo dõi phiếu <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span></a>
-            </div>
-            <a class="wn-login" href="@Url.Action("Login", "Auth")">Vào không gian làm việc <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-            <p class="wn-foot">IT HELPDESK · Quản lý sự cố máy tính · DeskAI</p>
-        </section>
-    </main>
+</main>
+<footer>
+ <div><a asp-controller="@(signedIn ? "Home" : "Auth")" asp-action="@(signedIn ? "Index" : "Login")"><span data-ui-en="Enter workspace">Vào không gian làm việc</span> ↗</a><a href="#top"><span data-ui-en="Back to top">Về đầu trang</span> ↑</a></div>
+ <div class="signature" aria-hidden="true"><i>IT</i> Helpdesk</div>
+</footer>
 </body>
 </html>

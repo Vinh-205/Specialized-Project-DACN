@@ -5,7 +5,7 @@
 
 <div class="helpdesk-page-header mb-4">
     <div>
-        <h2 class="page-title">Hồ sơ cá nhân</h2>
+        <h1 class="page-title">Hồ sơ cá nhân</h1>
         <div class="page-subtitle">Thông tin chi tiết về tài khoản của bạn trên hệ thống IT Helpdesk</div>
     </div>
 </div>
@@ -14,10 +14,10 @@
     <!-- Cột trái: Avatar và thông tin tổng quan -->
     <div class="col-md-4 mb-4">
         <div class="hd-card text-center p-4 h-100 d-flex flex-column align-items-center justify-content-center">
-            <div class="profile-avatar-lg mx-auto mb-3" style="width: 110px; height: 110px; font-size: 45px; border-radius: 24px; background: linear-gradient(135deg, var(--accent), var(--purple)); color: white; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 28px rgba(124,58,237,0.35);">
+            <div class="profile-avatar-lg mx-auto mb-3" style="width: 110px; height: 110px; font-size: 45px; border-radius: 24px; background: var(--hd-brand, #006e9b); color: white; display: flex; align-items: center; justify-content: center; box-shadow: none;">
                 @Model.Username?.Substring(0, 1).ToUpper()
             </div>
-            <h4 class="mb-1" style="color:var(--text); font-weight: 700; letter-spacing: -0.5px;">@Model.FullName</h4>
+            <h4 class="mb-1" style="color:var(--text); font-weight: 700; letter-spacing: -0.5px;" translate="no">@Model.FullName</h4>
             <div class="mb-4" style="font-size: 14.5px; color:var(--text-muted);">@@@Model.Username</div>
             
             <div class="d-flex justify-content-center gap-2 mb-3">
@@ -32,18 +32,18 @@
     <div class="col-md-8 mb-4">
         <div class="hd-card h-100">
             <div class="hd-card-header">
-                <h5 class="hd-card-title mb-0"><i class="bi bi-person-vcard me-2 text-primary"></i>Thông tin định danh</h5>
+                <h5 class="hd-card-title mb-0"><i class="bi bi-person-vcard me-2 text-primary"></i><span data-ui-en="Account details">Thông tin định danh</span></h5>
             </div>
             <div class="hd-card-body p-4">
                 <div class="row align-items-center mb-3">
-                    <div class="col-sm-4 fw-medium" style="color:var(--text-muted);">Tên đăng nhập</div>
-                    <div class="col-sm-8" style="color:var(--text); font-family: var(--mono); font-size: 14.5px;">@Model.Username</div>
+                    <div class="col-sm-4 fw-medium" style="color:var(--text-muted);" data-ui-en="Username">Tên đăng nhập</div>
+                    <div class="col-sm-8" style="color:var(--text); font-family: var(--mono); font-size: 14.5px;" translate="no">@Model.Username</div>
                 </div>
                 <hr style="border-color:var(--border); margin: 16px 0;">
                 
                 <div class="row align-items-center mb-3">
-                    <div class="col-sm-4 fw-medium" style="color:var(--text-muted);">Họ và tên</div>
-                    <div class="col-sm-8 fw-bold" style="color:var(--text); font-size: 15.5px;">@Model.FullName</div>
+                    <div class="col-sm-4 fw-medium" style="color:var(--text-muted);" data-ui-en="Full name">Họ và tên</div>
+                    <div class="col-sm-8 fw-bold" style="color:var(--text); font-size: 15.5px;" translate="no">@Model.FullName</div>
                 </div>
                 <hr style="border-color:var(--border); margin: 16px 0;">
                 
@@ -65,15 +65,18 @@
                 <div class="row align-items-center mb-4">
                     <div class="col-sm-4 fw-medium" style="color:var(--text-muted);">Trạng thái tài khoản</div>
                     <div class="col-sm-8 text-success fw-medium">
-                        <i class="bi bi-check-circle-fill me-1"></i> Đang hoạt động
+                        <i class="bi bi-check-circle-fill me-1"></i> <span data-ui-en="Active">Đang hoạt động</span>
                     </div>
                 </div>
                 
+                @if (User.IsInRole("Admin KTV"))
+                {
                 <div class="mt-4 pt-3" style="border-top: 1px dashed rgba(255,255,255,0.1);">
                     <a href="@Url.Action("Settings", "Admin")#change-password" class="hd-btn hd-btn-outline px-4 py-2">
                         <i class="bi bi-shield-lock me-1 text-primary"></i> Đổi mật khẩu
                     </a>
                 </div>
+                }
             </div>
         </div>
     </div>

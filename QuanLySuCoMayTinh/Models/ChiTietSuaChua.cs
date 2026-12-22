@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace QuanLySuCoMayTinh.Models
 {
-    [Table("CHI_TIET_SUA_CHUA")]
+    [Table("PHIEU_SUA_CHUA")]
     public class ChiTietSuaChua
     {
         [Key]

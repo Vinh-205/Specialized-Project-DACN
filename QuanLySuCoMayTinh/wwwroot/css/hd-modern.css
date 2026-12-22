@@ -329,3 +329,37 @@ html body.helpdesk-workspace .sb-sub-item.active { background: var(--tint); colo
 
 /* Đổi sáng/tối: mọi phần tử đổi màu cùng một khung hình (class do script trong _Layout bật 120 ms) */
 html.theme-swap, html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transition: none !important; }
+
+/* Keep language, theme, notifications and account reachable at phone widths. */
+@media (max-width: 768px) {
+    html body.helpdesk-workspace .helpdesk-topbar { padding-inline: 8px; }
+    .helpdesk-topbar .topbar-right { gap: 5px; }
+    .helpdesk-topbar .topbar-brand { white-space: nowrap; font-size: 14px; gap: 7px; }
+    .helpdesk-topbar :is(.role-chip-admin, .role-chip-ktv) { display: none; }
+    .helpdesk-topbar .user-name { max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .helpdesk-topbar .user-chip { padding-inline: 5px; }
+    .helpdesk-topbar .user-chip > i { display: none; }
+    .helpdesk-topbar .notif-dropdown { width: min(310px, calc(100vw - 32px)); right: -42px; }
+    .helpdesk-workspace .helpdesk-sidebar:not(.open-mobile) { visibility: hidden; transform: translateY(calc(-100% - 100px)); }
+    .helpdesk-workspace .helpdesk-sidebar.open-mobile { max-height: calc(100dvh - 90px); }
+    .helpdesk-workspace .topbar-breadcrumb-strip { white-space: nowrap; overflow: hidden; }
+    .topbar-breadcrumb-strip .bc-current { overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 450px) {
+    .helpdesk-topbar .site-language-icon, .helpdesk-topbar .topbar-brand .brand-icon { display: none; }
+    .helpdesk-topbar .site-language-button { padding-inline: 7px; border-radius: 20px; }
+    .helpdesk-topbar .topbar-right { gap: 4px; }
+}
+@media (max-width: 350px) {
+    .helpdesk-topbar .topbar-brand { font-size: 12px; letter-spacing: -.04em; }
+    .helpdesk-topbar > .d-flex { gap: 3px !important; }
+    .helpdesk-topbar .topbar-right { gap: 2px; }
+}
+
+/* ── 14. Tiêu đề h1 giữ cỡ chữ của khung chứa; thông báo chung trong _Layout ── */
+.hero-h1 { font: inherit; color: inherit; margin: 0; }
+h1:is(.lk-title, .lk-hero-title, .cp-hero-title), .helpdesk-page-header h1.page-title { margin-bottom: 0; line-height: 1.5; }
+html body.helpdesk-workspace .hd-flash { font-size: 13.5px; border: 1px solid currentColor; border-radius: var(--r-ctl); white-space: pre-line; }
+html body.helpdesk-workspace .hd-flash-ok { background: var(--ok-bg); color: var(--ok-x); }
+html body.helpdesk-workspace .hd-flash-err { background: var(--err-bg); color: var(--err-x); }
+html[data-theme="dark"] body.helpdesk-workspace .hd-flash .btn-close { filter: invert(1); }

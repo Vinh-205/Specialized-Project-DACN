@@ -23,7 +23,11 @@ namespace QuanLySuCoMayTinh.Models
         [Required, StringLength(50)]
         public string TrangThai { get; set; }
 
-        public int? MaLoi_CD { get; set; }
+        [Required, StringLength(15)] public string SoDienThoai { get; set; } = "";
+        [ForeignKey(nameof(SoDienThoai))] public virtual KhachHang? KhachHang { get; set; }
+        public virtual ICollection<ChiTietLoi> ChiTietLois { get; set; } = new List<ChiTietLoi>();
+        // Read-only compatibility for old display components; never used in EF queries.
+        [NotMapped] public int? MaLoi_CD => ChiTietLois.OrderBy(x => x.MaLoi).Select(x => (int?)x.MaLoi).FirstOrDefault();
 
         public string? GhiChuNoiBo { get; set; }
 
@@ -38,12 +42,11 @@ namespace QuanLySuCoMayTinh.Models
         [ForeignKey("MaUser_KTV")]
         public virtual User? User_KTV { get; set; }
 
-        [ForeignKey("MaLoi_CD")]
-        public virtual MaLoi? MaLoiNavigation { get; set; }
+        [NotMapped] public MaLoi? MaLoiNavigation => ChiTietLois.OrderBy(x => x.MaLoi).FirstOrDefault()?.MaLoiNavigation;
 
         public virtual ICollection<ChiTietSuaChua> ChiTietSuaChuas { get; set; } = new List<ChiTietSuaChua>();
         public virtual ICollection<HinhAnhSuCo> HinhAnhSuCos { get; set; } = new List<HinhAnhSuCo>();
-        public virtual ICollection<LichSuTrangThai> LichSuTrangThais { get; set; } = new List<LichSuTrangThai>();
+
         public virtual DanhGiaDichVu? DanhGiaDichVu { get; set; }
     }
 }

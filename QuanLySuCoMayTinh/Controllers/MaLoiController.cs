@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuanLySuCoMayTinh.Data;
@@ -5,6 +6,7 @@ using QuanLySuCoMayTinh.Models;
 
 namespace QuanLySuCoMayTinh.Controllers
 {
+    [Authorize]
     public class MaLoiController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -35,6 +37,7 @@ namespace QuanLySuCoMayTinh.Controllers
         }
 
         // Hiển thị Form Thêm mới
+        [Authorize(Roles = "Admin KTV")]
         public IActionResult Create()
         {
             return View();
@@ -43,6 +46,7 @@ namespace QuanLySuCoMayTinh.Controllers
         // Lưu dữ liệu Thêm mới
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin KTV")]
         public async Task<IActionResult> Create([Bind("TenLoi,PhanLoai,Status")] MaLoi maLoi)
         {
             if (ModelState.IsValid)
@@ -55,6 +59,7 @@ namespace QuanLySuCoMayTinh.Controllers
         }
 
         // Hiển thị Form Sửa
+        [Authorize(Roles = "Admin KTV")]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null) return NotFound();
@@ -66,6 +71,7 @@ namespace QuanLySuCoMayTinh.Controllers
         // Lưu dữ liệu Sửa
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin KTV")]
         public async Task<IActionResult> Edit(int id, [Bind("MaLoiID,TenLoi,PhanLoai,Status")] MaLoi maLoi)
         {
             if (id != maLoi.MaLoiID) return NotFound();
@@ -90,13 +96,18 @@ namespace QuanLySuCoMayTinh.Controllers
         // Xóa Mã Lỗi
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin KTV")]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var maLoi = await _context.MaLois.FindAsync(id);
             if (maLoi != null)
             {
                 _context.MaLois.Remove(maLoi);
-                await _context.SaveChangesAsync();
+                try { await _context.SaveChangesAsync(); }
+                catch (DbUpdateException)
+                {
+                    TempData["ErrorMsg"] = $"Không thể xóa \"{maLoi.TenLoi}\" vì đã được dùng trong phiếu hoặc lịch sử chẩn đoán. Hãy chuyển sang ngưng sử dụng.";
+                }
             }
             return RedirectToAction(nameof(Index));
         }

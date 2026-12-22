@@ -4,31 +4,32 @@
 }
 
 <div class="helpdesk-breadcrumb">
-    <span>Từ điển tri thức</span><span class="sep">›</span><span class="cur">Ngân hàng Giải pháp</span>
+    <span><span data-ui-en="Knowledge catalog">Từ điển tri thức</span></span><span class="sep">›</span><span class="cur"><span data-ui-en="Solution library">Ngân hàng Giải pháp</span></span>
 </div>
 
 <div class="helpdesk-page-header">
     <div>
-        <div class="page-title">Ngân hàng Giải pháp</div>
-        <div class="page-subtitle">Thư viện lưu trữ các bước khắc phục sự cố (Step-by-Step) cho KTV</div>
+        <h1 class="page-title"><span data-ui-en="Solution library">Ngân hàng Giải pháp</span></h1>
+        <div class="page-subtitle"><span data-ui-en="Step-by-step repair instructions for technicians">Thư viện lưu trữ các bước khắc phục sự cố (Step-by-Step) cho KTV</span></div>
     </div>
     <a asp-action="Create" class="hd-btn hd-btn-primary hd-btn-sm" style="text-decoration:none">
-        Thêm giải pháp
+        <span data-ui-en="Add solution">Thêm giải pháp</span>
     </a>
 </div>
 
 <div class="hd-card">
     <form asp-action="Index" method="get" class="hd-search-bar" style="margin-bottom:0">
         <i class="bi bi-search" style="color:var(--text3)"></i>
-        <input type="text" name="searchString" value="@ViewData["CurrentSearch"]" class="hd-search-input" placeholder="Tra cứu mã lỗi hoặc hướng dẫn khắc phục... (Nhấn Enter để tìm)">
+        <input type="text" name="searchString" value="@ViewData["CurrentSearch"]" class="hd-search-input" aria-label="Tìm giải pháp" data-en-aria-label="Search solutions" data-en-placeholder="Search fault codes or repair instructions, then press Enter" placeholder="Tra cứu mã lỗi hoặc hướng dẫn khắc phục... (Nhấn Enter để tìm)">
     </form>
+    <div class="table-responsive">
     <table class="hd-table">
         <thead>
             <tr>
-                <th>Mã GP</th>
-                <th>Áp dụng cho bệnh</th>
-                <th>Cẩm nang khắc phục (Các bước)</th>
-                <th>Thao tác</th>
+                <th data-ui-en="Solution ID">Mã GP</th>
+                <th data-ui-en="Applicable fault">Áp dụng cho bệnh</th>
+                <th data-ui-en="Step-by-step instructions">Cẩm nang khắc phục (Các bước)</th>
+                <th data-ui-en="Actions">Thao tác</th>
             </tr>
         </thead>
         <tbody>
@@ -38,14 +39,14 @@
                 {
                     <tr>
                         <td class="ticket-id">GP-@(item.MaGP.ToString("D3"))</td>
-                        <td class="fw-bold text-danger">ID Lỗi: @item.MaLoi</td>
+                        <td class="fw-bold text-danger">ID Lỗi: @item.MaGP</td>
                         <td>
-                            <div class="text-truncate" style="max-width: 400px;" title="@item.NoiDungStepByStep">@item.NoiDungStepByStep</div>
+                            <div class="text-truncate" style="max-width: 400px;" title="@item.NoiDungStepByStep" data-ui-en="@QuanLySuCoMayTinh.Services.UiLanguage.CatalogEnglish(item.NoiDungStepByStep)">@item.NoiDungStepByStep</div>
                         </td>
                         <td>
                             <div class="action-group">
                                 <a asp-action="Edit" asp-route-id="@item.MaGP" class="icon-btn edit" title="Chỉnh sửa"><i class="bi bi-pencil"></i></a>
-                                <form asp-action="Delete" asp-route-id="@item.MaGP" method="post" style="display:inline;" onsubmit="return confirm('Bạn có chắc chắn muốn xóa giải pháp này?');">
+                                <form asp-action="Delete" asp-route-id="@item.MaGP" method="post" style="display:inline;" onsubmit="return confirm(window.uiText('Bạn có chắc chắn muốn xóa giải pháp này?'));">
                                     <button type="submit" class="icon-btn del" title="Xóa"><i class="bi bi-trash"></i></button>
                                 </form>
                             </div>
@@ -64,4 +65,5 @@
             }
         </tbody>
     </table>
+    </div>
 </div>

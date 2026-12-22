@@ -4,24 +4,34 @@
     var daDanhGia = Model.DanhGiaDichVu != null;
     var thankYou = ViewBag.ThankYou == true;
     var errorMsg = ViewBag.ErrorMsg as string;
+    // Lỗi nhập liệu của phiếu đã hoàn thành: báo lỗi nhưng vẫn giữ form và dữ liệu đã nhập
+    var conDanhGia = Model.TrangThai == "Hoàn thành" && !daDanhGia && !thankYou;
+    var form = Context.Request.HasFormContentType ? Context.Request.Form : null;
+    var soSao = int.TryParse(form?["soSao"], out var saoDaChon) && saoDaChon is >= 1 and <= 5 ? saoDaChon : 5;
 }
 
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+    <link rel="icon" type="image/png" sizes="16x16" href="~/images/helpdesk-cat-16.png" asp-append-version="true" />
+    <link rel="icon" type="image/png" sizes="32x32" href="~/images/helpdesk-cat-32.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-language.css" asp-append-version="true" />
+    <script defer src="~/js/ui-en.js" asp-append-version="true"></script>
+    <script defer src="~/js/site-language.js" asp-append-version="true"></script>
     <partial name="_SystemIcons" />
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đánh giá dịch vụ - Phiếu #HD-@Model.MaPhieu.ToString("D4")</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="~/css/ui-consistency.css" asp-append-version="true">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'Inter', sans-serif;
             min-height: 100vh;
-            background: linear-gradient(135deg, #0a0f1c 0%, #101829 40%, #0d1424 100%);
-            color: #fff;
+            background: var(--hd-paper);
+            color: var(--hd-ink);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -33,7 +43,7 @@
             content: '';
             position: fixed;
             width: 400px; height: 400px;
-            background: radial-gradient(circle, rgba(234,179,8,0.12) 0%, transparent 70%);
+            background: none;
             top: -100px; left: -100px;
             border-radius: 50%;
             pointer-events: none;
@@ -42,21 +52,20 @@
             content: '';
             position: fixed;
             width: 300px; height: 300px;
-            background: radial-gradient(circle, rgba(34,197,94,0.08) 0%, transparent 70%);
+            background: none;
             bottom: -80px; right: -80px;
             border-radius: 50%;
             pointer-events: none;
         }
 
         .review-card {
-            background: rgba(255,255,255,0.04);
-            border: 1px solid rgba(255,255,255,0.08);
+            background: #fff;
+            border: 1px solid var(--hd-line);
             border-radius: 20px;
             padding: 36px 32px;
             max-width: 480px;
             width: 100%;
-            backdrop-filter: blur(20px);
-            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            box-shadow: 0 10px 28px rgb(23 59 80 / 8%);
             position: relative;
             overflow: hidden;
         }
@@ -66,7 +75,7 @@
             position: absolute;
             top: 0; left: 0; right: 0;
             height: 3px;
-            background: linear-gradient(90deg, #eab308, #22c55e, #3b82f6);
+            background: var(--hd-brand);
         }
 
         .logo-area {
@@ -74,32 +83,31 @@
             margin-bottom: 24px;
         }
         .logo-icon {
+            color: #fff;
             width: 56px; height: 56px;
-            background: linear-gradient(135deg, #eab308, #f59e0b);
+            background: var(--hd-brand);
             border-radius: 14px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-size: 28px;
-            box-shadow: 0 8px 24px rgba(234,179,8,0.3);
+            box-shadow: none;
             margin-bottom: 12px;
         }
         .logo-title {
             font-size: 20px;
             font-weight: 700;
-            background: linear-gradient(135deg, #fbbf24, #f59e0b);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: var(--hd-brand);
         }
         .logo-sub {
             font-size: 12.5px;
-            color: rgba(255,255,255,0.45);
+            color: var(--hd-muted);
             margin-top: 4px;
         }
 
         .ticket-info {
-            background: rgba(255,255,255,0.03);
-            border: 1px solid rgba(255,255,255,0.06);
+            background: #eef4f7;
+            border: 1px solid var(--hd-line);
             border-radius: 10px;
             padding: 14px 16px;
             margin-bottom: 24px;
@@ -110,8 +118,8 @@
             justify-content: space-between;
             padding: 3px 0;
         }
-        .ticket-info .label { color: rgba(255,255,255,0.45); }
-        .ticket-info .value { color: #fff; font-weight: 500; }
+        .ticket-info .label { color: var(--hd-muted); }
+        .ticket-info .value { color: var(--hd-ink); font-weight: 500; }
 
         .stars-row {
             display: flex;
@@ -123,39 +131,39 @@
             background: none;
             border: none;
             font-size: 36px;
-            color: rgba(255,255,255,0.15);
+            color: var(--hd-muted);
             cursor: pointer;
             transition: all 0.2s;
             padding: 4px;
         }
-        .star-btn.active { color: #facc15; transform: scale(1.1); }
+        .star-btn.active { color: #a4824d; transform: scale(1.1); }
         .star-btn:hover { transform: scale(1.2); }
 
         /* Thanh trượt mặt cười (lấy ý tưởng từ mẫu "Face-changing satisfaction slider") */
-        .mood { --mc: #34d399; text-align: center; margin-bottom: 20px; }
-        .mood[data-val="1"] { --mc: #f87171; } .mood[data-val="2"] { --mc: #fb923c; } .mood[data-val="3"] { --mc: #fbbf24; } .mood[data-val="4"] { --mc: #a3e635; }
+        .mood { --mc: #74aa95; text-align: center; margin-bottom: 20px; }
+        .mood[data-val="1"] { --mc: #d68a86; } .mood[data-val="2"] { --mc: #d29d78; } .mood[data-val="3"] { --mc: #826334; } .mood[data-val="4"] { --mc: #a0ad80; }
         .mood-face { width: 112px; height: 112px; display: block; margin: 0 auto 6px; }
         .mood-bg { fill: var(--mc); transition: fill .3s ease; }
         .mood-eye { fill: #1c1917; }
         .mood-mouth { fill: none; stroke: #1c1917; stroke-width: 6; stroke-linecap: round; }
-        .mood-label { font-size: 15px; font-weight: 700; color: var(--mc); margin-bottom: 14px; min-height: 22px; transition: color .3s ease; }
+        .mood-label { font-size: 15px; font-weight: 700; color: var(--hd-ink); margin-bottom: 14px; min-height: 22px; }
         .mood-range { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 999px; outline: none; cursor: pointer;
-            background: linear-gradient(90deg, #f87171, #fb923c, #fbbf24, #a3e635, #34d399); }
+            background: var(--hd-brand); }
         .mood-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 4px solid var(--mc); box-shadow: 0 2px 8px rgba(0,0,0,.35); transition: border-color .3s ease, transform .15s ease; }
         .mood-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 4px solid var(--mc); }
         .mood-range:active::-webkit-slider-thumb { transform: scale(1.12); }
-        .mood-range:focus-visible { outline: 3px solid rgba(255,255,255,.5); outline-offset: 6px; }
-        .mood-ticks { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: rgba(255,255,255,0.45); }
+        .mood-range:focus-visible { outline: 3px solid var(--hd-focus); outline-offset: 6px; }
+        .mood-ticks { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--hd-muted); }
         .mood-ticks span { cursor: pointer; flex: 1; }
         .mood-ticks span:first-child { text-align: left; } .mood-ticks span:last-child { text-align: right; }
 
         .comment-box {
             width: 100%;
             padding: 12px 16px;
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.1);
+            background: #eef4f7;
+            border: 1px solid var(--hd-line);
             border-radius: 10px;
-            color: #fff;
+            color: var(--hd-ink);
             font-size: 14px;
             font-family: 'Inter', sans-serif;
             resize: vertical;
@@ -164,23 +172,23 @@
             transition: border-color 0.2s;
             margin-bottom: 20px;
         }
-        .comment-box:focus { border-color: rgba(234,179,8,0.5); }
-        .comment-box::placeholder { color: rgba(255,255,255,0.25); }
+        .comment-box:focus { border-color: var(--hd-focus); }
+        .comment-box::placeholder { color: var(--hd-muted); }
 
         .submit-btn {
             width: 100%;
             padding: 14px;
-            background: linear-gradient(135deg, #eab308, #f59e0b);
+            background: var(--hd-brand);
             border: none;
             border-radius: 12px;
-            color: #000;
+            color: #fff;
             font-size: 15px;
             font-weight: 700;
             cursor: pointer;
             transition: all 0.25s;
-            box-shadow: 0 6px 20px rgba(234,179,8,0.3);
+            box-shadow: none;
         }
-        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(234,179,8,0.45); }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: none; }
         .submit-btn:active { transform: translateY(0); }
 
         /* Thank you / Already rated states */
@@ -201,38 +209,39 @@
         }
         .result-sub {
             font-size: 13.5px;
-            color: rgba(255,255,255,0.5);
+            color: var(--hd-muted);
             text-align: center;
             line-height: 1.5;
         }
         .stars-display {
             text-align: center;
             font-size: 28px;
-            color: #facc15;
+            color: #a4824d;
             margin: 16px 0;
             letter-spacing: 4px;
         }
     </style>
 </head>
 <body>
+<div class="site-language-control" style="position:fixed;top:12px;right:12px;z-index:1000;"><partial name="_SiteLanguage" /></div><style>@@media print { .site-language-control { display:none; } }</style>
     <div class="review-card">
         <div class="logo-area">
             <div class="logo-icon">⭐</div>
-            <div class="logo-title">Đánh giá dịch vụ</div>
+            <div class="logo-title" data-ui-en="Rate the service">Đánh giá dịch vụ</div>
             <div class="logo-sub">Smart Repair — Trung tâm sửa chữa máy tính</div>
         </div>
 
         <div class="ticket-info">
             <div>
-                <span class="label">Mã phiếu</span>
+                <span class="label" data-ui-en="Ticket ID">Mã phiếu</span>
                 <span class="value">#HD-@Model.MaPhieu.ToString("D4")</span>
             </div>
             <div>
-                <span class="label">Khách hàng</span>
-                <span class="value">@(Model.ThietBi?.KhachHang?.HoTen ?? "Khách lẻ")</span>
+                <span class="label" data-ui-en="Customer">Khách hàng</span>
+                <span class="value">@((string)ViewBag.TenKhachRutGon ?? "Khách lẻ")</span>
             </div>
             <div>
-                <span class="label">Thiết bị</span>
+                <span class="label" data-ui-en="Device">Thiết bị</span>
                 <span class="value">@(Model.ThietBi?.TenTB ?? "—")</span>
             </div>
             <div>
@@ -241,13 +250,13 @@
             </div>
         </div>
 
-        @if (!string.IsNullOrEmpty(errorMsg))
+        @if (!string.IsNullOrEmpty(errorMsg) && !conDanhGia)
         {
             <div style="text-align:center; padding:20px 0;">
                 <div class="result-icon" style="background:rgba(239,68,68,0.15);">
-                    <i class="bi bi-exclamation-triangle" style="color:#ef4444;"></i>
+                    <i class="bi bi-exclamation-triangle" style="color:#983e46;"></i>
                 </div>
-                <div class="result-title" style="color:#fca5a5;">Không thể đánh giá</div>
+                <div class="result-title" style="color:#983e46;" data-ui-en="Unable to rate">Không thể đánh giá</div>
                 <div class="result-sub">@errorMsg</div>
             </div>
         }
@@ -256,9 +265,9 @@
             <!-- Trạng thái: Cảm ơn, vừa gửi thành công -->
             <div style="text-align:center; padding:20px 0;">
                 <div class="result-icon" style="background:rgba(34,197,94,0.15);">
-                    <i class="bi bi-check-circle-fill" style="color:#22c55e;"></i>
+                    <i class="bi bi-check-circle-fill" style="color:#326953;"></i>
                 </div>
-                <div class="result-title" style="color:#4ade80;">Cảm ơn bạn!</div>
+                <div class="result-title" style="color:#326953;" data-ui-en="Thank you!">Cảm ơn bạn!</div>
                 <div class="stars-display">
                     @for (int i = 1; i <= 5; i++)
                     {
@@ -276,9 +285,9 @@
             <!-- Trạng thái: Phiếu này đã được đánh giá trước đó -->
             <div style="text-align:center; padding:20px 0;">
                 <div class="result-icon" style="background:rgba(234,179,8,0.15);">
-                    <i class="bi bi-star-fill" style="color:#eab308;"></i>
+                    <i class="bi bi-star-fill" style="color:#826334;"></i>
                 </div>
-                <div class="result-title" style="color:#fbbf24;">Đã đánh giá</div>
+                <div class="result-title" style="color:#826334;" data-ui-en="Already rated">Đã đánh giá</div>
                 <div class="stars-display">
                     @for (int i = 1; i <= 5; i++)
                     {
@@ -287,7 +296,7 @@
                 </div>
                 @if (!string.IsNullOrWhiteSpace(Model.DanhGiaDichVu.BinhLuan))
                 {
-                    <div style="font-size:14px; color:rgba(255,255,255,0.7); font-style:italic; margin-top:8px;">
+                    <div style="font-size:14px; color:var(--hd-ink); font-style:italic; margin-top:8px;">
                         "@Model.DanhGiaDichVu.BinhLuan"
                     </div>
                 }
@@ -300,11 +309,15 @@
         else
         {
             <!-- Trạng thái: Form đánh giá -->
+            @if (!string.IsNullOrEmpty(errorMsg))
+            {
+                <div role="alert" style="margin-bottom:16px; padding:12px 14px; border:1px solid #983e46; border-radius:10px; color:#983e46; font-size:13.5px;">@errorMsg</div>
+            }
             <form method="post" asp-action="DanhGiaPublic" asp-controller="PhieuTiepNhan">
                 <input type="hidden" name="id" value="@Model.MaPhieu" />
                 @Html.AntiForgeryToken()
 
-                <div style="text-align:center; font-size:14px; color:rgba(255,255,255,0.6); margin-bottom:16px; font-weight:500;">
+                <div style="text-align:center; font-size:14px; color:var(--hd-ink); margin-bottom:16px; font-weight:500;">
                     Bạn hài lòng với dịch vụ sửa chữa không?
                 </div>
 
@@ -319,12 +332,12 @@
                     <input type="range" class="mood-range" id="moodRange" min="1" max="5" step="1" value="5" aria-label="Mức hài lòng từ 1 đến 5">
                     <div class="mood-ticks" aria-hidden="true"><span data-val="1">Tệ</span><span data-val="2">Chưa tốt</span><span data-val="3">Bình thường</span><span data-val="4">Tốt</span><span data-val="5">Tuyệt vời</span></div>
                 </div>
-                <input type="hidden" name="soSao" id="soSaoInput" value="5" />
+                <input type="hidden" name="soSao" id="soSaoInput" value="@soSao" />
 
-                <textarea name="binhLuan" class="comment-box" placeholder="Chia sẻ trải nghiệm của bạn (tùy chọn)..."></textarea>
+                <textarea name="binhLuan" class="comment-box" aria-label="Nhận xét của bạn" data-en-aria-label="Your comments" placeholder="Chia sẻ trải nghiệm của bạn (tùy chọn)...">@(form?["binhLuan"])</textarea>
 
                 <button type="submit" class="submit-btn">
-                    <i class="bi bi-send me-1"></i> Gửi đánh giá
+                    <i class="bi bi-send me-1"></i> <span data-ui-en="Submit rating">Gửi đánh giá</span>
                 </button>
             </form>
 
@@ -362,7 +375,7 @@
                 }
                 range.addEventListener('input', () => setVal(range.value));
                 document.querySelectorAll('.mood-ticks span').forEach(t => t.addEventListener('click', () => setVal(t.getAttribute('data-val'))));
-                setVal(5);
+                setVal(@soSao);
             </script>
         }
     </div>

@@ -96,9 +96,9 @@ namespace QuanLySuCoMayTinh.Services
                 chiSo.AddRange(tc);
             }
             catch { /* bỏ qua */ }
-            return new MoHinhAI("Mô hình mã lỗi trực tiếp + ước lượng độ tin cậy", "Dự đoán thẳng mã lỗi từ mô tả; ước lượng xác suất đúng để quyết định AI có được tự chốt hay không",
+            return new MoHinhAI("Mô hình mã lỗi trực tiếp + ước lượng độ tin cậy", "Dự đoán thẳng mã lỗi từ mô tả; ước lượng độ tin cậy để kỹ thuật viên cân nhắc kết quả",
                 "Hồi quy logistic trên vector câu (nhãn yếu)", "MaLoiTrucTiep/ma_loi_truc_tiep.json, tin_cay.json", tep.Co, tep.Size, tep.Ngay,
-                duLieu, chiSo, "Nhãn huấn luyện là nhãn YẾU (suy từ dấu hiệu văn bản), chưa có nhãn mã lỗi do người xác minh; tự chốt chỉ khi mức tin cậy Cao.");
+                duLieu, chiSo, "Nhãn huấn luyện là nhãn YẾU (suy từ dấu hiệu văn bản), chưa có nhãn mã lỗi do người xác minh. Kỹ thuật viên chốt lỗi và giải pháp.");
         }
 
         private static List<ChiSoMoHinh> DocTinCay(string duongDan)
@@ -107,7 +107,7 @@ namespace QuanLySuCoMayTinh.Services
             if (!File.Exists(duongDan)) return kq;
             using var d = JsonDocument.Parse(File.ReadAllText(duongDan));
             var r = d.RootElement;
-            if (r.TryGetProperty("nguong_cao", out var nc)) kq.Add(new("Ngưỡng tin cậy Cao (tự chốt)", "≥ " + Pct(nc.GetDouble())));
+            if (r.TryGetProperty("nguong_cao", out var nc)) kq.Add(new("Ngưỡng tin cậy Cao", "≥ " + Pct(nc.GetDouble())));
             if (r.TryGetProperty("B", out var b) && b.TryGetProperty("phu", out var phu) && b.TryGetProperty("dung", out var dung))
                 kq.Add(new("Mức Cao trên bài thật giữ riêng", $"đúng {Pct(dung.GetDouble())}, phủ {Pct(phu.GetDouble())} số ca"));
             if (r.TryGetProperty("tap80", out var t) && t.TryGetProperty("phu", out var p80) && t.TryGetProperty("dung", out var d80))

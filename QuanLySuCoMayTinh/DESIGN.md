@@ -200,3 +200,7 @@ Pill mờ với dot màu xanh lá nhấp nháy (pulse animation). Cho thấy h�
 - Không thêm border dày hoặc shadow cứng — luôn dùng border mỏng bán trong suốt.
 - Không animate quá nhiều thứ cùng lúc — tối đa 3 element stagger cùng thời điểm.
 - Không quên `prefers-reduced-motion` media query cho người dùng nhạy cảm với chuyển động.
+
+## Bảng màu toàn hệ thống
+
+Không dùng màu neon, dải chuyển màu rực hoặc bóng phát sáng màu trên bất kỳ màn hình nào. Áp dụng cho giao diện nội bộ, công khai, chế độ tối, phiếu in và khung QR. Dùng bảng màu xanh đậm, xanh xám và nền trung tính. Dùng tông dịu có độ tương phản đủ cho lỗi, cảnh báo và thành công. Giữ mã QR tối trên nền trắng để dễ quét.

@@ -19,10 +19,10 @@
 }
 .lk-icon {
     width: 42px; height: 42px;
-    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    background: var(--hd-brand, #006e9b);
     border-radius: 12px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 20px; box-shadow: 0 4px 15px rgba(56,189,248,0.3);
+    font-size: 20px; box-shadow: none;
 }
 .lk-title { font-size: 18px; font-weight: 700; }
 .lk-sub { font-size: 12.5px; color:var(--text-muted); margin-top: 2px; }
@@ -42,7 +42,7 @@
 .form-control:focus {
     background:var(--surface);
     border-color: rgba(56,189,248,0.5); outline: none;
-    box-shadow: 0 0 0 3px rgba(56,189,248,0.15);
+    box-shadow: none;
 }
 .text-danger { color:var(--c-err); font-size: 12px; margin-top: 4px; display: block; }
 
@@ -56,7 +56,7 @@
     content: ""; position: absolute; width: 18px; height: 18px;
     border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: 0.3s;
 }
-.switch-wrap input:checked + .switch-slider { background: #4ade80; box-shadow: 0 0 10px rgba(74,222,128,0.3); }
+.switch-wrap input:checked + .switch-slider { background: #8ab7a4; box-shadow: none; }
 .switch-wrap input:checked + .switch-slider::before { transform: translateX(20px); }
 
 .lk-actions {
@@ -64,11 +64,11 @@
     padding-top: 20px; border-top:1px solid var(--border);
 }
 .btn-save {
-    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    background: var(--hd-brand, #006e9b);
     color: #fff; border: none; padding: 10px 24px; border-radius: 8px;
     font-weight: 600; cursor: pointer; transition: 0.2s; flex: 1;
 }
-.btn-save:hover { box-shadow: 0 6px 20px rgba(56,189,248,0.4); transform: translateY(-2px); }
+.btn-save:hover { box-shadow: none; transform: translateY(-2px); }
 .btn-back {
     background:var(--surface); color:var(--text); border:1px solid var(--border);
     padding: 10px 24px; border-radius: 8px; text-decoration: none; text-align: center;
@@ -82,7 +82,7 @@
         <div class="lk-card-header">
             <div class="lk-icon"><i class="bi bi-pencil-square"></i></div>
             <div>
-                <div class="lk-title">Cập nhật Linh Kiện</div>
+                <h1 class="lk-title">Cập nhật Linh Kiện</h1>
                 <div class="lk-sub">Chỉnh sửa thông tin mặt hàng LK-@Model.MaLK.ToString("D3")</div>
             </div>
         </div>
@@ -126,7 +126,7 @@
             </div>
 
             <div class="form-group">
-                <label class="control-label mb-2">Trạng thái kinh doanh</label>
+                <label class="control-label mb-2" data-ui-en="Availability">Trạng thái kinh doanh</label>
                 <label class="switch-wrap">
                     <input asp-for="CoTrangThai" />
                     <div class="switch-slider"></div>
@@ -135,7 +135,7 @@
             </div>
 
             <div class="lk-actions">
-                <a asp-action="Index" class="btn-back"><i class="bi bi-arrow-left"></i> Quay lại</a>
+                <a asp-action="Index" class="btn-back"><i class="bi bi-arrow-left"></i> <span data-ui-en="Back">Quay lại</span></a>
                 <button type="submit" class="btn-save"><i class="bi bi-check2"></i> Cập nhật</button>
             </div>
         </form>

@@ -1,75 +1,155 @@
-:root { color-scheme:light; --ink:#173b50; --muted:#456b80; --blue:#0671bc; --line:#c7dfeC; }
-* { box-sizing:border-box; letter-spacing:0; }
-body { margin:0; min-height:100svh; display:flex; flex-direction:column; color:var(--ink); background:#f1f9fd; font-family:'Be Vietnam Pro',sans-serif; }
-a { color:var(--blue); text-decoration:none; }
-button,input { font:inherit; }
-a:focus-visible,button:focus-visible { outline:3px solid #098bdc; outline-offset:4px; }
-.auth-header { min-height:80px; padding:20px 5%; display:flex; align-items:center; justify-content:space-between; gap:20px; border-bottom:1px solid var(--line); background:#ffffffb8; }
-.auth-header a { display:flex; align-items:center; gap:10px; font-size:12px; }
-.auth-header .auth-brand { font-size:18px; font-weight:700; color:var(--ink); }
-.auth-brand i { color:var(--blue); font-size:24px; }
-.auth-main { flex:1; display:grid; place-items:center; padding:34px 24px 48px; }
-.auth-form { width:100%; max-width:400px; }
-.auth-intro { text-align:center; margin-bottom:30px; }
-.auth-mascot { width:104px; height:104px; margin:0 auto 12px; background:url('../mascots/crt-directions.webp') 50% 50% / 300% 300% no-repeat; }
-.auth-mascot { position:relative; transform-origin:50% 80%; }
-.auth-mascot::after { content:''; position:absolute; inset:0; background:url('../mascots/crt-reactions.webp') 0% 0% / 300% 300% no-repeat; opacity:0; }
-.auth-mascot.is-eyes-closed { background-image:none; }
-.auth-mascot.is-eyes-closed::after { opacity:1; }
-.auth-eyebrow { font-size:10px !important; font-weight:600; color:#2c7169 !important; margin-bottom:12px !important; }
-.auth-intro h1 { font-size:30px; font-weight:600; line-height:1.35; margin:0 0 12px; }
-.auth-intro p { color:var(--muted); font-size:13px; line-height:1.7; margin:0; }
-.field-group { margin-bottom:20px; }
-.field-group label { display:block; font-size:12px; font-weight:600; margin-bottom:9px; }
-.field-wrap { position:relative; }
-.field-wrap input { width:100%; height:50px; border:1px solid #accbdb; border-radius:6px; background:#fff; color:var(--ink); font-size:14px; padding:0 44px; outline:none; transition:border-color .18s,box-shadow .18s; }
-.field-wrap input::placeholder { color:#637c8b; }
-.field-wrap input:focus { border-color:var(--blue); box-shadow:0 0 0 3px #168bd41a; }
-.field-icon { position:absolute; left:15px; top:16px; color:#587e92; font-size:17px; pointer-events:none; }
-.pwd-toggle { position:absolute; top:3px; right:3px; width:44px; height:44px; border:0; border-radius:4px; color:#476f84; background:transparent; cursor:pointer; }
-.pwd-toggle:hover { background:#eaf6ff; color:var(--blue); }
-.auth-submit { width:100%; min-height:50px; border:0; border-radius:6px; color:#fff; background:var(--blue); display:flex; align-items:center; justify-content:center; gap:18px; font-size:14px; font-weight:600; cursor:pointer; transition:background .2s,translate .2s; }
-.auth-submit:hover:not(:disabled) { background:#085e9b; translate:0 -2px; }
-.auth-submit:disabled { cursor:wait; background:#396f92; }
-/* Loading.io dual-ring, CC0: https://loading.io/css/ (sized for the button). */
-.login-loader { display:none; width:20px; height:20px; flex:none; border:2px solid currentColor; border-color:currentColor transparent currentColor transparent; border-radius:50%; animation:login-ring 1.2s linear infinite; }
-@keyframes login-ring { to { transform:rotate(360deg); } }
-.auth-submit.is-loading .login-loader { display:block; }
-.auth-submit.is-loading #submitIcon { display:none; }
-.auth-submit.is-success:disabled { background:#e6f7ed; color:#17633e; box-shadow:inset 0 0 0 1px #8ecaa8; cursor:default; }
-.auth-submit.is-success #submitIcon { color:#16834a; font-size:22px; }
-.auth-status.is-error { color:#94394e; }
-.auth-status { min-height:18px; margin:8px 0 0; font-size:11px; text-align:center; color:var(--muted); }
-.auth-help { font-size:11px; line-height:1.9; text-align:center; color:var(--muted); padding-top:20px; margin:12px 0 20px; border-top:1px solid var(--line); }
-.auth-back { display:flex; align-items:center; justify-content:center; gap:10px; font-size:12px; }
-.auth-alert { display:flex; align-items:flex-start; gap:10px; font-size:12px; line-height:1.7; padding:12px 14px; border:1px solid; border-radius:6px; margin-bottom:20px; }
-.auth-alert i { flex:none; margin-top:2px; }
-.auth-alert ul { margin:0; padding:0; list-style:none; }
-.auth-alert.error { color:#94394e; background:#fff0f3; border-color:#e7bdc7; }
-.auth-alert.success { color:#25644c; background:#ecf8f0; border-color:#b4d8c2; }
-.auth-footer { display:flex; justify-content:space-between; gap:16px; padding:20px 5%; border-top:1px solid var(--line); font-size:10px; color:var(--muted); }
-.auth-footer span:last-child { display:flex; gap:8px; align-items:center; }
-@media(prefers-reduced-motion:no-preference) { .auth-form { animation:auth-arrive .5s ease-out both; } @keyframes auth-arrive { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } } }
-@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
-@media(max-width:480px) { .auth-header { padding:18px 20px; min-height:72px; gap:12px; } .auth-header .auth-brand { font-size:14px; } .auth-header a { font-size:10px; gap:6px; } .auth-intro h1 { font-size:26px; } .auth-main { padding:24px 24px 36px; } .auth-footer { padding:18px 24px; flex-wrap:wrap; justify-content:center; } }
-@media(max-height:760px) { .auth-mascot { width:76px; height:76px; margin-bottom:8px; } .auth-main { padding-top:20px; } .auth-intro { margin-bottom:22px; } }
-
-/* ── Hiệu ứng Lottie trên trang đăng nhập: ổ khóa PIN (phía trên) và nét viết "loading" (phía dưới) — cùng bảng màu xanh của trang ── */
-.auth-anim { display:none; width:172px; height:172px; margin:0 auto 6px; }
-.auth-form.has-lottie .auth-anim { display:block; }
-.auth-form.has-lottie .auth-mascot { display:none; }
-.auth-anim svg { display:block; width:100%; height:100%; }
-/* đổi màu minh họa gốc sang xanh hệ thống bằng CSS (thuộc tính fill/stroke do lottie-web ghi) */
-.auth-anim svg [fill="rgb(16,17,17)"] { fill:#173b50; }
-.auth-anim svg [fill="rgb(255,197,0)"], .auth-anim svg [fill="rgb(255,198,0)"] { fill:#0671bc; }
-.auth-anim svg [fill="rgb(7,170,255)"], .auth-anim svg [fill="rgb(8,170,255)"] { fill:#2a9bd8; }
-.auth-anim svg [fill="rgb(0,213,65)"], .auth-anim svg [fill="rgb(0,214,65)"] { fill:#2fb67a; }
-.auth-anim svg [fill="rgb(41,239,207)"], .auth-anim svg [fill="rgb(41,240,207)"] { fill:#dff0f9; }
-.auth-anim svg [fill="rgb(134,19,204)"] { fill:#0671bc; }
-.auth-anim svg [fill="rgb(246,0,250)"], .auth-anim svg [fill="rgb(246,0,251)"] { fill:#6fb7dd; }
-.auth-anim svg [fill="rgb(245,43,55)"] { fill:#9fd0ea; }
-.auth-anim svg [stroke="rgb(246,0,251)"], .auth-anim svg [stroke="rgb(246,0,250)"] { stroke:#6fb7dd; }
-/* chữ viết tay "login": viết dần từ trái sang phải, cùng gradient xanh với nét loading */
-.auth-form.has-lottie .login-loader { display:none !important; }
-@media(prefers-reduced-motion:no-preference) { .auth-form.has-lottie .auth-anim { animation:auth-float 4.2s ease-in-out infinite; } @keyframes auth-float { 50% { transform:translateY(-4px); } } }
-@media(max-height:760px) { .auth-anim { width:120px; height:120px; margin-bottom:2px; } }
+@font-face {
+    font-family: "Dancing Script";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../lib/dancing-script/dancing-script-latin-600-normal.woff2") format("woff2");
+}
+* { box-sizing:border-box }
+:root { font-family:"Be Vietnam Pro",sans-serif; color:#fff; background:#0649b9; --blue:#065ae5; --navy:#0a2148; --nav:clamp(70px,10svh,96px) }
+body { margin:0; min-width:280px; min-height:100svh; isolation:isolate; overflow-x:clip }
+button,input { font:inherit; color:inherit; background:none; border:none; padding:0; min-width:0 }
+button,a { cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+a { color:inherit; text-decoration:none }
+button:focus-visible,a:focus-visible,#loginStatus:focus-visible { outline:3px solid #6efaff; outline-offset:4px }
+.panel :focus-visible:not(input) { outline-color:#274cc8 }
+:where(header, .input, .tile, .help, #submitBtn) svg { width:1.42em; height:1.42em; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0 }
+.sky { overflow:hidden; position:fixed; inset:0; z-index:-1; background:
+    radial-gradient(ellipse at 27% 48%,#0057ed 0%,#0059e100 43%),
+    radial-gradient(ellipse at 95% 116%,#d4f4ff 0%,#72d3ff 28%,#1ba3ff00 64%),
+    linear-gradient(138deg,#021954 0%,#032f9c 25%,#0466df 51%,#55c7fa 100%) }
+.sky svg { fill:none; width:116%; height:clamp(95px,18svh,230px); position:absolute; bottom:-2%; left:-8%; stroke:none; filter:drop-shadow(0 0 7px #95ffff); animation:drift 11s ease-in-out infinite alternate }
+.sky i { position:absolute; width:2px; height:2px; border-radius:50%; background:white; box-shadow:0 0 6px #83ffff }
+@keyframes drift { from { transform:translateX(-5%) scaleY(1.14) } to { transform:translateX(5%) scaleY(.82) } }
+header,nav,nav>*,.brand,.input,.help { display:flex; align-items:center }
+header { justify-content:space-between; height:var(--nav); width:93%; margin:auto }
+nav { gap:12px }
+nav>* { padding:0 18px; height:44px; border-radius:25px; border:1px solid #ffffff99; background:#0b38852e; font-size:14px; gap:10px; font-weight:700; transition:background .22s,transform .22s }
+nav>*:hover { background:#d7f3ff38; transform:translateY(-2px) }
+.brand { font-size:clamp(19px,1.85vw,29px); font-weight:900; letter-spacing:-.055em; gap:.45em }
+.brand svg { stroke-width:2 }
+main { width:min(91%,1370px); min-height:calc(100svh - var(--nav)); padding:12px 0 max(22px,4.5svh); margin:auto; display:grid; align-items:center; justify-content:center; grid-template-columns:minmax(0,1.13fr) minmax(415px,1fr); gap:clamp(30px,5vw,90px) }
+.guide { text-align:center; min-width:0; width:100%; max-width:84svh; margin:auto; position:relative }
+.stage { width:100%; aspect-ratio:1.33; position:relative }
+.bot { width:94%; height:116%; position:absolute; top:-11%; left:3%; display:grid; place-items:center }
+.bot canvas { width:100%; height:100%; display:block; position:absolute; inset:0 }
+.fallback { width:54%; aspect-ratio:1.42; background:linear-gradient(155deg,#153867,#001033); border:clamp(8px,1.7vw,26px) solid #e6f4ff; border-radius:40%; box-shadow:0 0 0 4px #4387ff,0 15px 40px #08218e88; transform:rotate(-9deg); color:#50fcff; font-size:clamp(18px,4.7vw,72px); position:relative }
+.fallback:before,.fallback:after { content:""; position:absolute; width:9%; height:27%; left:25%; top:30%; background:currentColor; box-shadow:0 0 18px #16dbff; border-radius:50px }
+.fallback:after { left:66% }
+.fallback span { position:absolute; top:35%; left:50%; transform:translateX(-50%) }
+.orbit,.halo,.halo:before,.halo:after { position:absolute; border-radius:50%; pointer-events:none }
+.orbit { width:105%; height:48%; top:21%; left:-3%; transform:rotate(-17deg); border:1.5px solid #76deff88; border-width:1px 2px 0; box-shadow:0 -2px 12px #1ccfff66,inset 0 1px 10px #33afff66 }
+.orbit:before { content:""; position:absolute; right:8%; top:20%; width:6px; height:6px; border-radius:50%; background:white; box-shadow:0 0 14px 5px cyan }
+.halo { width:63%; height:12%; left:18.5%; bottom:0; background:radial-gradient(ellipse,#b7ffff45,#33f8ff38 58%,transparent 70%); border:2px solid #c4ffff; box-shadow:0 0 14px #0af5ff,inset 0 0 12px #0af5ff,0 0 36px 12px #01daff80 }
+.halo:before,.halo:after { content:""; inset:19% 13% 0; border:1.6px solid #e3ffff; box-shadow:0 0 10px #51ffff }
+.halo:after { inset:53% 27% 4% }
+.tile { display:grid; place-items:center; border-radius:24%; aspect-ratio:1; color:white }
+.tile { position:absolute; width:15%; background:linear-gradient(145deg,#4dcfff9e,#003db490 58%,#41dfffba); box-shadow:inset 0 0 14px #a6faffb3,0 8px 32px #00319655,0 0 16px #2ae4ff77; border:1.5px solid #b5edff; rotate:12deg }
+.tile svg { width:58%; height:58%; stroke-width:1.85 }
+.gear { top:20%; left:0; rotate:-13deg }
+.code { top:3%; right:4% }
+.chip { bottom:22%; right:1%; width:13% }
+.caption { margin-top:clamp(8px,2svh,28px); text-shadow:0 2px 18px #0051be88 }
+.caption strong { display:block; font-size:clamp(40px,min(4.6vw,7.45svh),75px); font-weight:900; line-height:1.15; letter-spacing:-.065em }
+.caption p { margin:.26em 0 0; font-size:clamp(15px,1.42vw,23px); font-weight:700; letter-spacing:-.03em }
+.panel { justify-self:center; color:var(--navy); width:100%; max-width:clamp(490px,64svh,596px); background:linear-gradient(145deg,#fff,#f9fcff); padding:clamp(26px,4.3svh,48px) clamp(30px,3.2vw,54px); border-radius:clamp(26px,2.6vw,42px); box-shadow:0 24px 80px #00317a33,0 6px 20px #006dc73d; font-size:clamp(15px,1.02vw,17px) }
+/* The original Lottie composition includes whitespace around the shield. */
+.auth-anim {
+    width:clamp(84px,12svh,112px);
+    aspect-ratio:1;
+    margin:0 auto;
+    pointer-events:none;
+}
+.auth-anim svg { display:block; width:100%; height:100%; scale:1.48 }
+.auth-anim svg [fill="rgb(16,17,17)"] { fill:#173b50 }
+.auth-anim svg :is([fill="rgb(255,197,0)"],[fill="rgb(255,198,0)"],[fill="rgb(134,19,204)"]) { fill:#0671bc }
+.auth-anim svg :is([fill="rgb(7,170,255)"],[fill="rgb(8,170,255)"]) { fill:#2a9bd8 }
+.auth-anim svg :is([fill="rgb(0,213,65)"],[fill="rgb(0,214,65)"]) { fill:#2fb67a }
+.auth-anim svg :is([fill="rgb(41,239,207)"],[fill="rgb(41,240,207)"]) { fill:#dff0f9 }
+.auth-anim svg :is([fill="rgb(246,0,250)"],[fill="rgb(246,0,251)"]) { fill:#6fb7dd }
+.auth-anim svg [fill="rgb(245,43,55)"] { fill:#9fd0ea }
+.auth-anim svg :is([stroke="rgb(246,0,251)"],[stroke="rgb(246,0,250)"]) { stroke:#6fb7dd }
+h1,.panel p { text-align:center }
+h1 { font-size:clamp(29px,min(2.8vw,5.4svh),44px); font-weight:900; line-height:1.24; letter-spacing:-.055em; margin:clamp(12px,2svh,21px) 0 6px }
+.panel p,.help { color:#455875; margin:0; line-height:1.58 }
+form { margin-top:clamp(20px,3.5svh,38px) }
+label { display:block; font-weight:700; margin-bottom:9px; letter-spacing:-.015em }
+.input { gap:13px; min-height:clamp(50px,6.7svh,60px); color:#536984; border:1.5px solid #b5cae6; border-radius:14px; padding-left:16px; background:white; transition:box-shadow .2s,border-color .2s,color .2s }
+.input+label { margin-top:clamp(18px,2.7svh,29px) }
+.input:focus-within { border-color:var(--blue); box-shadow:0 0 0 4px #007aff1a; color:var(--blue) }
+input { flex:1; color:var(--navy); outline:none; height:46px; width:100%; font-size:16px; border-radius:12px }
+input::placeholder { color:#61728b }
+#pwdToggle { width:48px; height:46px; display:grid; place-items:center; border-radius:12px }
+#pwdToggle:hover { color:var(--blue) }
+[aria-pressed="false"] .slash,.check,.success .arrow { display:none }
+.success .check { display:block }
+#submitBtn { display:flex; align-items:center; justify-content:center; width:100%; font-size:1.15em; position:relative; background:linear-gradient(120deg,#0872fe,#0046d5); border-radius:15px; box-shadow:0 6px 18px #0550d326; color:white; min-height:clamp(52px,7.2svh,66px); font-weight:700; margin-top:clamp(22px,3.4svh,34px); transition:box-shadow .22s,transform .22s }
+#submitBtn:hover:enabled { transform:translateY(-2px); box-shadow:0 9px 24px #0550d349 }
+#submitBtn:active:enabled { transform:scale(.985) }
+#submitBtn svg { position:absolute; right:5%; transition:transform .25s; stroke-width:2.3 }
+#submitBtn:hover svg { transform:translateX(4px) }
+#submitBtn:disabled { cursor:wait }
+.loading #submitBtn svg { border-radius:50%; border:2px solid #ffffff55; border-top-color:white; animation:spin .75s linear infinite; stroke:none; width:1em; height:1em }
+@keyframes spin { to { rotate:360deg } }
+.success #submitBtn { background:#037460 }
+.help { margin-top:clamp(20px,3.5svh,34px); padding-top:clamp(18px,2.85svh,27px); border-top:1px solid #d6e0ed; gap:11px; font-size:.94em }
+#loginStatus:not(:empty),.caps,.message { color:#0a6654; font-size:.94em; margin-top:14px }
+#loginStatus.error,.message.error,.caps { color:#ab2433 }
+.message ul { margin:0; padding-left:1em }
+@media(min-width:761px) and (max-height:715px) {
+    main { padding:4px 0 16px }
+    .panel { padding-block:20px }
+    .auth-anim { width:70px }
+    .help { margin-top:16px; padding-top:14px }
+}
+@media(max-width:940px) {
+    main { grid-template-columns:minmax(0,1fr) minmax(370px,1.12fr); gap:3vw; width:94% }
+    .panel { padding-inline:26px }
+    .caption p { font-size:14px }
+}
+@media(max-width:760px) {
+    :root { --nav:68px }
+    main { display:flex; flex-direction:column; gap:6px; padding:0 0 24px; width:min(92%,470px) }
+    .guide { width:min(60vw,32svh,250px) }
+    .panel { padding:24px; font-size:15px; border-radius:25px }
+    .caption { display:none }
+    .auth-anim { width:clamp(56px,8svh,72px); margin:0 auto 10px }
+    h1 { margin-top:0; font-size:clamp(24px,6.8vw,31px) }
+    nav { gap:7px }
+    nav>* { padding:0 12px; height:42px; gap:7px }
+    .home span { display:none }
+    .help { margin-top:20px; padding-top:18px; font-size:13px }
+    .tile { border-width:1px }
+    .input { gap:8px; padding-left:12px }
+    #submitBtn { font-size:16px }
+    .sky { background:linear-gradient(150deg,#021e69,#0368e1 48%,#95e5ff) }
+}
+@media(max-width:760px) and (max-height:720px) { .guide { width:140px } .panel { padding:19px } }
+@media(max-width:760px) and (max-height:560px) { .guide { display:none } }
+@media(prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important } }
+@media (prefers-reduced-motion:no-preference) {
+    /* Start both columns on the first paint, even while WebGL is initializing. */
+    html:not(.reduce-motion) :is(.guide,.panel,.brand,header nav) {
+        --start-x: min(46vw,700px);
+        animation: auth-enter .94s cubic-bezier(.18,.78,.18,1) backwards;
+    }
+    html:not(.reduce-motion) :is(.guide,.brand) { --start-x: max(-46vw,-700px) }
+    html:not(.reduce-motion) :is(.brand,header nav) { animation-duration:.72s }
+    html:not(.reduce-motion) .auth-anim { animation:pin-float 4.2s ease-in-out 1s infinite }
+    html:not(.reduce-motion) .panel > :is(h1,p,form,.help) {
+        animation:auth-content .58s .09s ease-out backwards;
+    }
+    html:not(.reduce-motion) .panel > form { animation-delay:.16s }
+    html:not(.reduce-motion) .panel > .help { animation-delay:.22s }
+    @keyframes auth-content {
+        from { translate:26px 0; opacity:.35 }
+        to { translate:0; opacity:1 }
+    }
+    @keyframes auth-enter {
+        from { transform:translate3d(var(--start-x),0,0); opacity:0 }
+        62% { opacity:1 }
+        to { transform:none; opacity:1 }
+    }
+    @keyframes pin-float { 50% { transform:translateY(-4px) } }
+}
+.reduce-motion * { animation:none!important; transition:none!important }

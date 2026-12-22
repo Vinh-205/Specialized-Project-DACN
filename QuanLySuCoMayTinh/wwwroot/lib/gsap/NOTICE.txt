@@ -1,0 +1,1 @@
+GSAP 3.15.1, downloaded from npm. GreenSock Standard License: https://gsap.com/standard-license/

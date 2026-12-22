@@ -11,15 +11,14 @@
     // Đếm tổng số đánh giá
     int countDanhGia = await _context.DanhGiaDichVus.CountAsync();
     var recentDanhGias = await _context.DanhGiaDichVus
-        .Include(d => d.PhieuTiepNhan).ThenInclude(p => p.ThietBi).ThenInclude(t => t.KhachHang)
+        .Include(d => d.PhieuTiepNhan).ThenInclude(p => p.KhachHang)
         .OrderByDescending(d => d.NgayDG)
         .Take(3)
         .ToListAsync();
     int totalNotif = countPhieu + countDanhGia;
 
     var recentPhieus = await _context.PhieuTiepNhans
-        .Include(p => p.ThietBi)
-        .ThenInclude(t => t.KhachHang)
+        .Include(p => p.ThietBi).Include(p => p.KhachHang)
         .Where(p => p.TrangThai == "Chờ khám")
         .OrderByDescending(p => p.NgayNhan)
         .Take(5)
@@ -28,6 +27,11 @@
 <!DOCTYPE html>
 <html lang="vi" data-theme="light">
 <head>
+    <link rel="icon" type="image/png" sizes="16x16" href="~/images/helpdesk-cat-16.png" asp-append-version="true" />
+    <link rel="icon" type="image/png" sizes="32x32" href="~/images/helpdesk-cat-32.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-language.css" asp-append-version="true" />
+    <script defer src="~/js/ui-en.js" asp-append-version="true"></script>
+    <script defer src="~/js/site-language.js" asp-append-version="true"></script>
     <partial name="_SystemIcons" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -38,6 +42,7 @@
     <script>
         (function () {
             try {
+                if (localStorage.getItem('helpdesk.reduceMotion') === 'true') document.documentElement.classList.add('reduce-motion');
                 var t = localStorage.getItem('hd_theme') || 'light';
                 document.documentElement.setAttribute('data-theme', t);
             } catch (e) {}
@@ -66,6 +71,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
     <link href="~/css/dashboard-shell.css" rel="stylesheet" asp-append-version="true">
     <link href="~/css/hd-modern.css" rel="stylesheet" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/ui-consistency.css" asp-append-version="true">
 </head>
 <body class="helpdesk-workspace">
 
@@ -87,12 +93,12 @@
                 <!-- Hamburger toggle -->
                 <button id="sidebarToggle" class="btn p-0 border-0 d-flex align-items-center justify-content-center"
                         style="width:34px;height:34px;background:rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:18px;cursor:pointer;border:1px solid rgba(255,255,255,0.25)!important;"
-                        title="Ẩn/hiện menu">
+                        type="button" title="Ẩn/hiện menu" aria-label="Ẩn/hiện menu" data-en-aria-label="Toggle menu" aria-controls="sidebar" aria-expanded="false">
                     <i class="bi bi-layout-sidebar-inset" id="sidebarIcon"></i>
                 </button>
 
                 <!-- Brand -->
-                <a class="topbar-brand" href="@Url.Action("Landing", "Home")">
+                <a class="topbar-brand" href="@Url.Action("Welcome", "Home")">
                     <div class="brand-icon">
                         <i class="bi bi-pc-display-horizontal"></i>
                     </div>
@@ -108,14 +114,15 @@
                 <!-- Global search -->
                 <div class="topbar-search d-none d-lg-flex" style="position:relative;">
                     <i class="bi bi-search"></i>
-                    <input type="text" placeholder="Tìm mã phiếu, thiết bị, khách hàng..." id="topbar-quick-search" autocomplete="off" />
+                    <input type="text" aria-label="Tìm kiếm chung" data-en-aria-label="Global search" data-en-placeholder="Search tickets, devices or customers..." placeholder="Tìm mã phiếu, thiết bị, khách hàng..." id="topbar-quick-search" autocomplete="off" />
                     <div class="search-dropdown" id="searchDropdown"></div>
                 </div>
             }
 
             <div class="topbar-right">
+                <partial name="_SiteLanguage" />
                 <!-- Dark mode toggle (Classic Shadcn Style) -->
-                <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Chuyển đổi giao diện">
+                <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Chuyển đổi giao diện" aria-label="Chuyển đổi giao diện sáng/tối" data-en-aria-label="Toggle light or dark theme">
                     <i class="bi bi-sun-fill" id="themeIcon"></i>
                 </button>
                 <script>
@@ -134,7 +141,7 @@
 
                     <!-- Notification Bell -->
                     <div class="notif-container" id="notifContainer">
-                        <div class="notif-btn @(totalNotif > 0 ? "ringing" : "")" title="Thông báo" onclick="toggleNotif(event)">
+                        <button type="button" class="notif-btn @(totalNotif > 0 ? "ringing" : "")" title="Thông báo" aria-label="Thông báo" aria-expanded="false" aria-controls="notifDropdown" onclick="toggleNotif(event)">
                             <i class="bi bi-bell-fill"></i>
                             @if (totalNotif > 0)
                             {
@@ -144,8 +151,8 @@
                             {
                                 <span class="notif-badge" id="global-notif-badge" style="display:none;">0</span>
                             }
-                        </div>
-                        <div class="notif-dropdown" onclick="event.stopPropagation()">
+                        </button>
+                        <div class="notif-dropdown" id="notifDropdown" onclick="event.stopPropagation()">
                             <div class="notif-header">
                                 <span>Thông báo</span>
                                 @if (totalNotif > 0)
@@ -174,43 +181,46 @@
 
                     <!-- User chip + Profile dropdown -->
                     <div class="user-chip-container" id="userProfileContainer">
-                        <div class="user-chip" onclick="toggleUserProfile(event)">
-                            <div class="user-avatar">@User.Identity.Name?.Substring(0, 1).ToUpper()</div>
-                            <span class="user-name d-none d-md-inline">@User.Identity.Name</span>
+                        <button type="button" class="user-chip" aria-label="Tài khoản" data-en-aria-label="Account" aria-expanded="false" aria-controls="profileDropdown" onclick="toggleUserProfile(event)">
+                            <span class="user-avatar" aria-hidden="true">@User.Identity.Name?.Substring(0, 1).ToUpper()</span>
+                            <span translate="no" class="user-name d-none d-md-inline">@User.Identity.Name</span>
                             <i class="bi bi-chevron-down" style="font-size:10px;color:rgba(255,255,255,0.6);margin-left:2px;"></i>
-                        </div>
+                        </button>
 
-                        <div class="profile-dropdown" onclick="event.stopPropagation()">
+                        <div class="profile-dropdown" id="profileDropdown" onclick="event.stopPropagation()">
                             <div class="profile-header">
                                 <div class="profile-avatar-lg">@User.Identity.Name?.Substring(0, 1).ToUpper()</div>
                                 <div class="profile-info">
-                                    <div class="profile-name">@User.Identity.Name</div>
+                                    <div translate="no" class="profile-name">@User.Identity.Name</div>
                                     <div class="profile-role">@userRole</div>
                                 </div>
                             </div>
                             <div class="profile-menu">
                                 <div class="profile-item" style="cursor:default;">
                                     <div style="width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);"></div>
-                                    <span style="color:var(--green-dark);font-weight:500;font-size:12.5px;">Đang trực tuyến</span>
+                                    <span style="color:var(--green-dark);font-weight:500;font-size:12.5px;" data-ui-en="Online">Đang trực tuyến</span>
                                 </div>
                                 <div style="height:1px;background:var(--border);margin:4px 10px;"></div>
                                 <a href="@Url.Action("Profile", "Auth")" class="profile-item" style="text-decoration:none;">
-                                    <i class="bi bi-person-badge"></i> Hồ sơ cá nhân
+                                    <i class="bi bi-person-badge"></i> <span data-ui-en="Profile">Hồ sơ cá nhân</span>
                                 </a>
-                                <a href="@Url.Action("Settings", "Admin")#change-password" class="profile-item" style="text-decoration:none;">
-                                    <i class="bi bi-shield-lock"></i> Đổi mật khẩu
-                                </a>
+                                @if (isAdminRole)
+                                {
+                                    <a href="@Url.Action("Settings", "Admin")#change-password" class="profile-item" style="text-decoration:none;">
+                                        <i class="bi bi-shield-lock"></i> <span data-ui-en="Change password">Đổi mật khẩu</span>
+                                    </a>
+                                }
                             </div>
-                            <div class="profile-footer" onclick="handleLogout()">
-                                <i class="bi bi-box-arrow-right"></i> Đăng xuất
-                            </div>
+                            <button type="button" class="profile-footer" onclick="handleLogout()">
+                                <i class="bi bi-box-arrow-right"></i> <span data-ui-en="Sign out">Đăng xuất</span>
+                            </button>
                         </div>
                     </div>
                 }
                 else
                 {
                     <a href="@Url.Action("Login", "Auth")" class="btn-logout">
-                        <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập
+                        <i class="bi bi-box-arrow-in-right me-1"></i> <span data-ui-en="Sign in">Đăng nhập</span>
                     </a>
                 }
             </div>
@@ -225,7 +235,7 @@
         string bcSection = ctrl switch {
             "Home"          => "Tổng quan",
             "PhieuTiepNhan" => "Quản lý",
-            "TroLyChanDoan" => "Quản lý",
+            "TroLyChanDoan" or "LinhKien" => "Quản lý",
             "TrieuChung" or "MaLoi" or "GiaiPhap" => "Kho dữ liệu",
             "Admin"         => "Quản trị Hệ thống",
             _               => "Hệ thống"
@@ -244,9 +254,9 @@
             <i class="bi bi-house-fill" style="font-size:11px;"></i>
             <a href="@Url.Action("Index","Home")" class="bc-link">IT Helpdesk</a>
             <span class="bc-sep"><i class="bi bi-chevron-right" style="font-size:9px;"></i></span>
-            <span class="bc-link">@bcSection</span>
+            <span class="bc-link" data-ui-en="@(bcSection switch { "Tổng quan" => "Overview", "Quản lý" => "Operations", "Kho dữ liệu" => "Knowledge base", "Quản trị Hệ thống" => "Administration", _ => "System" })">@bcSection</span>
             <span class="bc-sep"><i class="bi bi-chevron-right" style="font-size:9px;"></i></span>
-            <span class="bc-current">@bcPage</span>
+            <span class="bc-current" data-ui-en="@(bcPage switch { "Quản lý Kho Linh Kiện" => "Parts inventory", "Trợ lý chẩn đoán AI" => "AI Diagnosis Assistant", "Tạo phiếu mới" => "New ticket", "Chi tiết phiếu" => "Ticket details", "Chỉnh sửa phiếu" => "Edit ticket", "Tiếp nhận sự cố" => "Incident intake", "Triệu chứng" => "Symptoms", "Mã lỗi" => "Fault codes", "Giải pháp" => "Solutions", "Báo cáo & Thống kê" => "Reports and statistics", "Đánh giá khách hàng" => "Customer ratings", "Cài đặt hệ thống" => "System settings", "Mô hình AI" => "AI models", "Đánh giá chất lượng" => "Quality evaluation", "Quản lý nhân sự" => "User management", _ => bcPage })">@bcPage</span>
         </div>
     }
 
@@ -265,25 +275,25 @@
         {
             <a class="workspace-identity" href="@Url.Action("Index", "Home")">
                 <span class="workspace-crt" aria-hidden="true"></span>
-                <span><strong>Trạm kỹ thuật</strong><small>IT Helpdesk Workspace</small></span>
+                <span><strong><span data-ui-en="Technical workspace">Trạm kỹ thuật</span></strong><small>IT Helpdesk Workspace</small></span>
             </a>
         }
 
         <div class="sb-section">
-            <span class="sb-section-label">Tổng quan</span>
+            <span class="sb-section-label"><span data-ui-en="Overview">Tổng quan</span></span>
             <a href="@Url.Action("Index", "Home")" class="sb-item @(sbCtrl == "Home" ? "active" : "")" style="text-decoration:none">
                 <i class="bi bi-grid-1x2-fill sb-icon"></i>
-                Bàn điều phối
+                <span data-ui-en="Dashboard">Bàn điều phối</span>
             </a>
         </div>
 
         <div class="sb-divider"></div>
 
         <div class="sb-section">
-            <span class="sb-section-label">Quản lý</span>
+            <span class="sb-section-label"><span data-ui-en="Operations">Quản lý</span></span>
             <a href="@Url.Action("Index", "PhieuTiepNhan")" class="sb-item @(sbCtrl == "PhieuTiepNhan" ? "active" : "")" style="text-decoration:none">
                 <i class="bi bi-ticket-detailed-fill sb-icon"></i>
-                Tiếp nhận sự cố
+                <span data-ui-en="Incident intake">Tiếp nhận sự cố</span>
                 @if (countPhieu > 0)
                 {
                     <span class="sb-item-pill danger">@countPhieu</span>
@@ -291,39 +301,42 @@
             </a>
             <a href="@Url.Action("Index", "TroLyChanDoan")" class="sb-item @(sbCtrl == "TroLyChanDoan" ? "active" : "")" style="text-decoration:none">
                 <i class="bi bi-robot sb-icon"></i>
-                Trợ lý chẩn đoán
+                <span data-ui-en="Diagnosis assistant">Trợ lý chẩn đoán</span>
             </a>
             <a href="@Url.Action("Index", "LinhKien")" class="sb-item @(sbCtrl == "LinhKien" ? "active" : "")" style="text-decoration:none">
                 <i class="bi bi-boxes sb-icon"></i>
-                Kho linh kiện
+                <span data-ui-en="Parts inventory">Kho linh kiện</span>
             </a>
         </div>
 
         <div class="sb-divider"></div>
 
         <div class="sb-section">
-            <span class="sb-section-label">Kho dữ liệu</span>
+            <span class="sb-section-label"><span data-ui-en="Knowledge base">Kho dữ liệu</span></span>
             <button class="sb-group-header" id="grp-kb" onclick="toggleGroup('kb')">
                 <i class="bi bi-database-fill sb-icon"></i>
-                Từ điển tri thức
+                <span data-ui-en="Knowledge catalog">Từ điển tri thức</span>
                 <i class="bi bi-chevron-down sb-chevron" id="chv-kb"></i>
             </button>
             <div class="sb-sub" id="sub-kb">
                 <a href="@Url.Action("Index", "TrieuChung")" class="sb-sub-item @(sbCtrl == "TrieuChung" ? "active" : "")" style="text-decoration:none">
                     <i class="bi bi-clipboard2-pulse sb-sub-icon"></i>
-                    Triệu chứng
+                    <span data-ui-en="Symptoms">Triệu chứng</span>
                     <span class="sb-item-pill" style="margin-left:auto;">@countTrieuChung</span>
                 </a>
                 <a href="@Url.Action("Index", "MaLoi")" class="sb-sub-item @(sbCtrl == "MaLoi" ? "active" : "")" style="text-decoration:none">
                     <i class="bi bi-bug sb-sub-icon"></i>
-                    Mã lỗi
+                    <span data-ui-en="Fault code">Mã lỗi</span>
                     <span class="sb-item-pill danger" style="margin-left:auto;">@countMaLoi</span>
                 </a>
+                @if (sbIsAdmin)
+                {
                 <a href="@Url.Action("Index", "GiaiPhap")" class="sb-sub-item @(sbCtrl == "GiaiPhap" ? "active" : "")" style="text-decoration:none">
                     <i class="bi bi-lightbulb sb-sub-icon"></i>
-                    Giải pháp
+                    <span data-ui-en="Solution">Giải pháp</span>
                     <span class="sb-item-pill success" style="margin-left:auto;">@countGiaiPhap</span>
                 </a>
+                }
             </div>
         </div>
 
@@ -331,24 +344,24 @@
         {
             <div class="sb-divider"></div>
             <div class="sb-section">
-                <span class="sb-section-label">Hệ thống</span>
+                <span class="sb-section-label"><span data-ui-en="System">Hệ thống</span></span>
                 <button class="sb-group-header" id="grp-admin" onclick="toggleGroup('admin')">
                     <i class="bi bi-shield-fill sb-icon" style="color:var(--orange-dark);"></i>
-                    Quản trị
+                    <span data-ui-en="Administration">Quản trị</span>
                     <i class="bi bi-chevron-down sb-chevron" id="chv-admin"></i>
                 </button>
                 <div class="sb-sub" id="sub-admin">
                     <a href="@Url.Action("Users", "Admin")" class="sb-sub-item @(sbCtrl == "Admin" && sbAction == "Users" ? "active" : "")" style="text-decoration:none">
                         <i class="bi bi-people-fill sb-sub-icon"></i>
-                        Quản lý nhân sự
+                        <span data-ui-en="User management">Quản lý nhân sự</span>
                     </a>
                     <a href="@Url.Action("Reports", "Admin")" class="sb-sub-item @(sbCtrl == "Admin" && sbAction == "Reports" ? "active" : "")" style="text-decoration:none">
                         <i class="bi bi-bar-chart-line sb-sub-icon"></i>
-                        Báo cáo & thống kê
+                        <span data-ui-en="Reports and statistics">Báo cáo & thống kê</span>
                     </a>
                     <a href="@Url.Action("DanhGia", "Admin")" class="sb-sub-item @(sbCtrl == "Admin" && sbAction == "DanhGia" ? "active" : "")" style="text-decoration:none">
                         <i class="bi bi-star sb-sub-icon"></i>
-                        Đánh giá khách hàng
+                        <span data-ui-en="Customer ratings">Đánh giá khách hàng</span>
                         @if (countDanhGia > 0)
                         {
                             <span class="sb-item-pill warning" style="margin-left:auto;" title="@countDanhGia đánh giá">@countDanhGia</span>
@@ -356,11 +369,11 @@
                     </a>
                     <a href="@Url.Action("MLModels", "Admin")" class="sb-sub-item @(sbCtrl == "Admin" && sbAction == "MLModels" ? "active" : "")" style="text-decoration:none">
                         <i class="bi bi-cpu sb-sub-icon"></i>
-                        Mô hình AI
+                        <span data-ui-en="AI models">Mô hình AI</span>
                     </a>
                     <a href="@Url.Action("Settings", "Admin")" class="sb-sub-item @(sbCtrl == "Admin" && sbAction == "Settings" ? "active" : "")" style="text-decoration:none">
                         <i class="bi bi-gear sb-sub-icon"></i>
-                        Cài đặt hệ thống
+                        <span data-ui-en="System settings">Cài đặt hệ thống</span>
                     </a>
                 </div>
             </div>
@@ -372,8 +385,20 @@
     </nav>
 
     <!-- ===== MAIN CONTENT ===== -->
-    <div class="helpdesk-main" id="main-content">
+    <main class="helpdesk-main" id="main-content">
         <div class="p-4 main-content-area">
+            @* Thông báo chung, hiện một lần cho mọi trang *@
+            @foreach (var khoa in new[] { "Success", "SuccessMsg", "ErrorMsg" })
+            {
+                if (TempData[khoa] is string thongBao && thongBao.Length > 0)
+                {
+                    bool laLoi = khoa == "ErrorMsg";
+                    <div class="alert alert-dismissible fade show mb-4 d-print-none hd-flash @(laLoi ? "hd-flash-err" : "hd-flash-ok")" role="@(laLoi ? "alert" : "status")">
+                        <i class="bi @(laLoi ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill") me-2" aria-hidden="true"></i><span>@thongBao</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng" data-en-aria-label="Close"></button>
+                    </div>
+                }
+            }
             @RenderBody()
         </div>
 
@@ -382,7 +407,7 @@
             &copy; 2026 &mdash; Đồ án Quản lý chẩn đoán và giải pháp sự cố máy tính
             &mdash; Thực hiện: <strong>Trương Tuấn Vĩnh</strong>
         </footer>
-    </div><!-- /helpdesk-main -->
+    </main><!-- /helpdesk-main -->
 
     <!-- ===== MODAL: Tạo phiếu nhanh ===== -->
     <div class="hd-modal-overlay" id="modal-create-ticket">
@@ -396,7 +421,7 @@
                 <input class="hd-modal-input" placeholder="Ví dụ: PC-KT01, LAP-KT05...">
             </div>
             <div class="hd-modal-field">
-                <label class="hd-modal-label">Triệu chứng</label>
+                <label class="hd-modal-label"><span data-ui-en="Symptoms">Triệu chứng</span></label>
                 <select class="hd-modal-select">
                     <option>-- Chọn triệu chứng --</option>
                     <option>Máy không khởi động</option>
@@ -409,17 +434,17 @@
                 <textarea class="hd-modal-textarea" placeholder="Mô tả cụ thể tình trạng sự cố..."></textarea>
             </div>
             <div class="hd-modal-field">
-                <label class="hd-modal-label">Mức độ ưu tiên</label>
+                <label class="hd-modal-label" data-ui-en="Priority">Mức độ ưu tiên</label>
                 <select class="hd-modal-select">
-                    <option>Trung bình</option>
+                    <option value="Trung bình" data-ui-en="Medium">Trung bình</option>
                     <option>Cao</option>
-                    <option>Thấp</option>
+                    <option value="Thấp" data-ui-en="Low">Thấp</option>
                 </select>
             </div>
             <div class="hd-modal-footer">
                 <button class="hd-btn hd-btn-outline" onclick="closeModal('modal-create-ticket')">Huỷ</button>
                 <button class="hd-btn hd-btn-primary" onclick="closeModal('modal-create-ticket');showToast('Đã tạo phiếu thành công!','success')">
-                    <i class="bi bi-check-lg"></i> Tạo phiếu
+                    <i class="bi bi-check-lg"></i> <span data-ui-en="Create ticket">Tạo phiếu</span>
                 </button>
             </div>
         </div>
@@ -495,7 +520,10 @@
 
             const toast = document.createElement('div');
             toast.className = 'hd-toast-item toast-' + type;
-            toast.innerHTML = (icons[type] || icons.info) + '<span>' + msg + '</span>';
+            toast.innerHTML = icons[type] || icons.info;
+            const copy = document.createElement('span');
+            copy.textContent = msg;
+            toast.append(copy);
             toast.addEventListener('click', () => removeToast(toast));
             container.appendChild(toast);
 
@@ -527,7 +555,8 @@
             const btnOk = document.getElementById('hd-confirm-ok');
             const btnCancel = document.getElementById('hd-confirm-cancel');
 
-            msgEl.innerHTML = message.replace(/\n/g, '<br>');
+            msgEl.textContent = message;
+            msgEl.style.whiteSpace = 'pre-line';
             modal.classList.add('open');
 
             btnOk.onclick = function () {
@@ -581,14 +610,13 @@
             window.__loBusy = true;
             const scene = window.HDScene ? HDScene.open('logout') : null;
             const dich = (url) => {
-                (scene ? scene.wait(2800) : Promise.resolve()).then(() => {
+                (scene ? scene.wait(1500) : Promise.resolve()).then(() => {
                     if (window.HDScene) HDScene.markArrival();
                     window.location.href = url;
                 });
             };
-            // Cảnh chuyển dùng chung với đăng nhập (scene.js): xóa phiên ngay khi bấm, chờ hết hoạt ảnh rồi mới chuyển trang
             fetch('@Url.Action("Logout", "Auth")')
-                .then(response => dich(response.url || '/Home/Landing'))
+                .then(response => dich(response.url || '@Url.Action("Welcome","Home")'))
                 .catch(() => dich('@Url.Action("Logout", "Auth")'));
         }
 
@@ -617,8 +645,17 @@
                 if (!sb || !ic) return;
                 const visible = window.innerWidth <= 768 ? sb.classList.contains('open-mobile') : !sb.classList.contains('collapsed');
                 ic.className = 'bi ' + (visible ? 'bi-layout-sidebar-inset' : 'bi-layout-sidebar');
+                sidebarToggle.setAttribute('aria-expanded', visible);
             }
             syncSidebarIcon();
+            // Esc đóng menu trên điện thoại và trả focus về nút mở
+            document.addEventListener('keydown', function (e) {
+                const sb = document.getElementById('sidebar');
+                if (e.key !== 'Escape' || !sb.classList.contains('open-mobile')) return;
+                sb.classList.remove('open-mobile');
+                syncSidebarIcon();
+                sidebarToggle.focus();
+            });
         }
 
         /* ──────────────────────────────────────────
@@ -655,7 +692,7 @@
 
                     clearTimeout(searchTimeout);
                     searchTimeout = setTimeout(function () {
-                        dropdown.innerHTML = '<div style="padding:14px;text-align:center;color:var(--text-muted);font-size:12px;"><div class=\"spinner-border spinner-border-sm\" style=\"width:.9rem;height:.9rem;margin-bottom:6px;color:var(--orange);\" role=\"status\"></div><br>Đang tìm...</div>';
+                        dropdown.innerHTML = '<div style="padding:14px;text-align:center;color:var(--text-muted);font-size:12px;"><div class=\"spinner-border spinner-border-sm\" style=\"width:.9rem;height:.9rem;margin-bottom:6px;color:var(--orange);\" role=\"status\"></div><br><span data-ui-en="Searching…">Đang tìm...</span></div>';
                         dropdown.classList.add('show');
 
                         fetch('@Url.Action("GlobalSearch", "Home")?q=' + encodeURIComponent(val))
@@ -663,10 +700,12 @@
                             .then(data => {
                                 dropdown.innerHTML = '';
                                 if (!data || data.length === 0) {
-                                    dropdown.innerHTML = '<div style="padding:14px;text-align:center;color:var(--text-muted);font-size:12px;">Không tìm thấy kết quả.</div>';
+                                    dropdown.innerHTML = '<div style="padding:14px;text-align:center;color:var(--text-muted);font-size:12px;" data-ui-en="No results found.">Không tìm thấy kết quả.</div>';
                                     return;
                                 }
 
+                                // Tên khách, thiết bị do người dùng nhập nên phải mã hóa trước khi ghép HTML.
+                                const ma = s => String(s ?? '').replace(/[&<>"']/g, k => '&#' + k.charCodeAt(0) + ';');
                                 data.forEach(item => {
                                     let iconStyle = 'background:var(--orange-light);color:var(--orange-dark);';
                                     let iconClass = 'bi-search';
@@ -675,20 +714,20 @@
                                     else { iconStyle = 'background:var(--cyan-light);color:var(--cyan);'; iconClass = 'bi-tools'; }
 
                                     const html = `
-                                        <a href="${item.url}" class="search-item">
+                                        <a href="${ma(item.url)}" class="search-item">
                                             <div class="search-item-icon" style="${iconStyle}"><i class="bi ${iconClass}"></i></div>
                                             <div class="search-item-content">
-                                                <div class="search-item-title">${item.title}</div>
-                                                <div class="search-item-sub">${item.subtitle || ''}</div>
+                                                <div translate="no" class="search-item-title">${ma(item.title)}</div>
+                                                <div translate="no" class="search-item-sub">${ma(item.subtitle)}</div>
                                             </div>
-                                            <div class="search-item-badge">${item.status}</div>
+                                            <div class="search-item-badge">${ma(item.status)}</div>
                                         </a>
                                     `;
                                     dropdown.insertAdjacentHTML('beforeend', html);
                                 });
                             })
                             .catch(() => {
-                                dropdown.innerHTML = '<div style="padding:14px;text-align:center;color:var(--danger);font-size:12px;">Lỗi tìm kiếm.</div>';
+                                dropdown.innerHTML = '<div style="padding:14px;text-align:center;color:var(--danger);font-size:12px;" data-ui-en="Search failed.">Lỗi tìm kiếm.</div>';
                             });
                     }, 380);
                 });
@@ -709,12 +748,19 @@
     </script>
 
     <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
 
     <script>
         /* ──────────────────────────────────────────
            NOTIFICATION & PROFILE DROPDOWNS
            ────────────────────────────────────────── */
+        function syncTopbarMenus() {
+            ['notifContainer', 'userProfileContainer'].forEach(function (id) {
+                var box = document.getElementById(id);
+                if (box) box.querySelector('button').setAttribute('aria-expanded', box.classList.contains('open'));
+            });
+        }
+
         function toggleNotif(e) {
             e.stopPropagation();
             var notif = document.getElementById('notifContainer');
@@ -730,6 +776,7 @@
             }
             var profile = document.getElementById('userProfileContainer');
             if (profile && profile.classList.contains('open')) profile.classList.remove('open');
+            syncTopbarMenus();
         }
 
         function toggleUserProfile(e) {
@@ -738,6 +785,7 @@
             if (profile) profile.classList.toggle('open');
             var notif = document.getElementById('notifContainer');
             if (notif && notif.classList.contains('open')) notif.classList.remove('open');
+            syncTopbarMenus();
         }
 
         document.addEventListener('click', function (e) {
@@ -749,6 +797,16 @@
             if (profile && profile.classList.contains('open') && !profile.contains(e.target)) {
                 profile.classList.remove('open');
             }
+            syncTopbarMenus();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') return;
+            var box = document.querySelector('#notifContainer.open, #userProfileContainer.open');
+            if (!box) return;
+            box.classList.remove('open');
+            syncTopbarMenus();
+            box.querySelector('button').focus();
         });
 
         /* ──────────────────────────────────────────

@@ -26,7 +26,12 @@ namespace QuanLySuCoMayTinh.Controllers
                 return RedirectToAction("Details", "PhieuTiepNhan", new { id = MaPhieu });
             }
 
-            if (ChiPhiDV < 0) ChiPhiDV = 0;
+            await using var tx = await _context.Database.BeginTransactionAsync();
+            var ticket=await _context.KhoaPhieuAsync(MaPhieu);
+            if(ticket==null) return NotFound();
+            if(ticket.TrangThai=="Hoàn thành") return Conflict("Phiếu đã hoàn thành.");
+            if(!User.IsInRole("Admin KTV") && ticket.MaUser_KTV.ToString()!=User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value) return Forbid();
+            if(ChiPhiDV<0 || TenHangMuc.Length>255) return BadRequest();
 
             var ct = new ChiTietSuaChua
             {
@@ -37,6 +42,7 @@ namespace QuanLySuCoMayTinh.Controllers
 
             _context.ChiTietSuaChuas.Add(ct);
             await _context.SaveChangesAsync();
+            await tx.CommitAsync();
 
             TempData["Success"] = $"Đã thêm dịch vụ sửa chữa '{ct.TenHangMuc}' thành công!";
             return RedirectToAction("Details", "PhieuTiepNhan", new { id = MaPhieu });

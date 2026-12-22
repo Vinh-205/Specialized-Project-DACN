@@ -23,7 +23,7 @@
     }
     .dash-title .icon-w {
         width: 36px; height: 36px; border-radius: 10px;
-        background: linear-gradient(135deg, var(--lav-deeper), var(--lav-deep));
+        background: var(--hd-brand, #006e9b);
         display: flex; align-items: center; justify-content: center;
         font-size: 16px; color: var(--lav);
     }
@@ -59,14 +59,14 @@
 <div class="dash-page">
     <div class="dash-header">
         <div>
-            <h2 class="dash-title">
+            <h1 class="dash-title">
                 <span class="icon-w"><i class="bi bi-bar-chart-fill"></i></span>
                 Dashboard Phase 1
-            </h2>
+            </h1>
             <p class="dash-subtitle">Theo dõi sự trưởng thành của mô hình AI theo thời gian</p>
         </div>
         <a href="@Url.Action("MLModels", "Admin")" class="btn-back">
-            <i class="bi bi-arrow-left"></i> Quay lại
+            <i class="bi bi-arrow-left"></i> <span data-ui-en="Back">Quay lại</span>
         </a>
     </div>
 
@@ -131,7 +131,7 @@
 </div>
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js" integrity="sha384-e6cc9LaIG7xZ3XD5B+jtr1NhTWPQGQdRCh6xiZ+ZFUtWCpg4ycv3Sh+SkZoopvUY" crossorigin="anonymous"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             var labels    = @Html.Raw(trendLabels);

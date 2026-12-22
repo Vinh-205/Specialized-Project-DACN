@@ -82,6 +82,14 @@ namespace QuanLySuCoMayTinh.Controllers
             if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
                 return Json(new { success = false, message = "Vui lòng nhập đầy đủ thông tin." });
 
+            fullName = fullName.Trim();
+            username = username.Trim().ToLower();
+            if (fullName.Length > 100 || username.Length > 50)
+                return Json(new { success = false, message = "Họ tên tối đa 100 ký tự, tên đăng nhập tối đa 50 ký tự." });
+
+            if (MatKhau.LoiMatKhau(password, username) is { } loiMatKhau)
+                return Json(new { success = false, message = loiMatKhau });
+
             // Kiểm tra trùng username
             var exists = await _context.Users.AnyAsync(u => u.Username == username);
             if (exists)
@@ -89,15 +97,19 @@ namespace QuanLySuCoMayTinh.Controllers
 
             var newUser = new User
             {
-                FullName      = fullName.Trim(),
-                Username      = username.Trim().ToLower(),
-                Password_Hash = password,
+                FullName      = fullName,
+                Username      = username,
                 Role          = "KTV", // Chỉ cho phép tạo tài khoản KTV
                 Status        = true
             };
 
+            newUser.Password_Hash = MatKhau.Bam(newUser, password);
             _context.Users.Add(newUser);
-            await _context.SaveChangesAsync();
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+            {
+                return Json(new { success = false, message = "Tên đăng nhập đã tồn tại trong hệ thống." });
+            }
 
             return Json(new { success = true, message = $"Đã tạo tài khoản '{newUser.FullName}' thành công!" });
         }
@@ -120,12 +132,16 @@ namespace QuanLySuCoMayTinh.Controllers
                     return Json(new { success = false, message = "Phải có ít nhất 1 Admin KTV trong hệ thống." });
             }
 
+            if (string.IsNullOrWhiteSpace(fullName) || fullName.Trim().Length > 100)
+                return Json(new { success = false, message = "Họ tên bắt buộc và tối đa 100 ký tự." });
+            if (!string.IsNullOrWhiteSpace(password) && MatKhau.LoiMatKhau(password, user.Username) is { } loiMatKhau)
+                return Json(new { success = false, message = loiMatKhau });
             user.FullName = fullName.Trim();
             user.Role = role == "Admin KTV" ? "Admin KTV" : "KTV";
 
             // Chỉ cập nhật mật khẩu nếu người dùng điền mới
             if (!string.IsNullOrWhiteSpace(password))
-                user.Password_Hash = password;
+                user.Password_Hash = MatKhau.Bam(user, password);
 
             await _context.SaveChangesAsync();
             return Json(new { success = true, message = $"Đã cập nhật tài khoản '{user.FullName}' thành công!" });
@@ -234,7 +250,7 @@ namespace QuanLySuCoMayTinh.Controllers
                 {
                     ml.TenLoi,
                     ml.PhanLoai,
-                    SoPhieu = baseQuery.Count(p => p.MaLoi_CD == ml.MaLoiID)
+                    SoPhieu = baseQuery.Count(p => p.ChiTietLois.Any(c=>c.MaLoi==ml.MaLoiID))
                 })
                 .OrderByDescending(x => x.SoPhieu)
                 .Take(6)
@@ -244,7 +260,7 @@ namespace QuanLySuCoMayTinh.Controllers
 
             // Hoạt động gần đây (10 phiếu mới nhất)
             var recent = await baseQuery
-                .Include(p => p.ThietBi).ThenInclude(t => t!.KhachHang)
+                .Include(p => p.ThietBi).Include(p => p.KhachHang)
                 .Include(p => p.User_KTV)
                 .OrderByDescending(p => p.NgayNhan)
                 .Take(10)
@@ -262,8 +278,9 @@ namespace QuanLySuCoMayTinh.Controllers
                 .ToListAsync();
 
             // Biểu đồ chi phí linh kiện (Doughnut Chart)
-            // 1. Phí dịch vụ (Tiền công)
+            // 1. Phí dịch vụ (Tiền công): bỏ hạng mục có linh kiện vì đã tính ở mục 2
             var tongTienCong = await _context.ChiTietSuaChuas
+                .Where(ct => !ct.SuDungLinhKiens.Any())
                 .Where(ct => isAdmin || ct.PhieuTiepNhan.MaUser_KTV == currentUserId)
                 .SumAsync(ct => ct.ChiPhi);
 
@@ -296,8 +313,9 @@ namespace QuanLySuCoMayTinh.Controllers
             // ════════════════════════════════════════
             var thirtyDaysAgo = DateTime.Now.AddDays(-29).Date;
             var trendLoiData = await baseQuery
-                .Where(p => p.NgayNhan >= thirtyDaysAgo && p.MaLoiNavigation != null)
-                .GroupBy(p => new { Date = p.NgayNhan.Date, p.MaLoi_CD, p.MaLoiNavigation!.TenLoi })
+                .Where(p => p.NgayNhan >= thirtyDaysAgo)
+                .SelectMany(p=>p.ChiTietLois.Select(c=>new {p.NgayNhan,c.MaLoiNavigation.TenLoi}))
+                .GroupBy(p => new { Date = p.NgayNhan.Date, p.TenLoi })
                 .Select(g => new { Date = g.Key.Date, Loi = g.Key.TenLoi, Count = g.Count() })
                 .ToListAsync();
 
@@ -351,8 +369,7 @@ namespace QuanLySuCoMayTinh.Controllers
 
             var danhGias = await _context.DanhGiaDichVus
                 .Include(d => d.PhieuTiepNhan)
-                    .ThenInclude(p => p.ThietBi)
-                        .ThenInclude(t => t.KhachHang)
+                    .ThenInclude(p => p.KhachHang)
                 .Include(d => d.PhieuTiepNhan)
                     .ThenInclude(p => p.User_KTV)
                 .OrderByDescending(d => d.NgayDG)
@@ -399,9 +416,6 @@ namespace QuanLySuCoMayTinh.Controllers
         {
             if (!IsAdmin()) return Json(new { success = false, message = "Không có quyền." });
 
-            if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 6)
-                return Json(new { success = false, message = "Mật khẩu mới phải có ít nhất 6 ký tự." });
-
             if (newPassword != confirmPassword)
                 return Json(new { success = false, message = "Xác nhận mật khẩu không khớp." });
 
@@ -409,10 +423,13 @@ namespace QuanLySuCoMayTinh.Controllers
             var user = await _context.Users.FindAsync(currentUserId);
             if (user == null) return Json(new { success = false, message = "Không tìm thấy tài khoản." });
 
-            if (user.Password_Hash != currentPassword)
+            if (!MatKhau.KiemTra(user, currentPassword, out _))
                 return Json(new { success = false, message = "Mật khẩu hiện tại không chính xác." });
 
-            user.Password_Hash = newPassword;
+            if (MatKhau.LoiMatKhau(newPassword, user.Username) is { } loiMatKhau)
+                return Json(new { success = false, message = loiMatKhau });
+
+            user.Password_Hash = MatKhau.Bam(user, newPassword);
             await _context.SaveChangesAsync();
 
             return Json(new { success = true, message = "Đã đổi mật khẩu thành công!" });
@@ -534,7 +551,9 @@ namespace QuanLySuCoMayTinh.Controllers
             _context.ModelActivationLogs.Add(log);
 
             // Cập nhật CSDL
-            if (activeModel != null) activeModel.DangSuDung = false;
+            // Tắt mọi mô hình cùng bài toán, kể cả khi dữ liệu cũ đang có nhiều cờ bật (R19).
+            foreach (var m in await _context.MLModelInfos.Where(m => m.DangSuDung && m.LoaiBaiToan == model.LoaiBaiToan).ToListAsync())
+                m.DangSuDung = false;
             model.DangSuDung = true;
             await _context.SaveChangesAsync();
 
@@ -547,7 +566,7 @@ namespace QuanLySuCoMayTinh.Controllers
         [HttpGet]
         public async Task<IActionResult> ValidationSuite()
         {
-            // if (!IsAdmin()) return RedirectToAction("Index", "Home");
+            if (!IsAdmin()) return RedirectToAction("Index", "Home");
 
             ViewBag.TrieuChungs = await _context.TrieuChungs.OrderBy(t => t.TenTC).ToListAsync();
             ViewBag.MaLois = await _context.MaLois.OrderBy(m => m.TenLoi).ToListAsync();
@@ -559,10 +578,10 @@ namespace QuanLySuCoMayTinh.Controllers
         }
 
         [HttpPost]
-        // [ValidateAntiForgeryToken]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ValidationSuite(List<int> selectedTrieuChungs, int expectedFault)
         {
-            // if (!IsAdmin()) return RedirectToAction("Index", "Home");
+            if (!IsAdmin()) return RedirectToAction("Index", "Home");
 
             var symptoms = await _context.TrieuChungs
                 .Where(t => selectedTrieuChungs.Contains(t.MaTC))

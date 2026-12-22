@@ -1,0 +1,111 @@
+:root {
+    --hd-brand: #006e9b;
+    --hd-brand-hover: #005779;
+    --hd-ink: #173b50;
+    --hd-muted: #4d6e7f;
+    --hd-paper: #f1f9fd;
+    --hd-line: #c7dce8;
+    --hd-font: 'Be Vietnam Pro', system-ui, sans-serif;
+    --hd-radius-card: 20px;
+    --hd-radius-field: 12px;
+    --hd-focus: #1284ba;
+}
+html[data-theme="light"] body.helpdesk-workspace {
+    --primary: var(--hd-brand);
+    --primary-hover: var(--hd-brand-hover);
+}
+html body.helpdesk-workspace {
+    --r-card: var(--hd-radius-card);
+    --r-ctl: var(--hd-radius-field);
+}
+.sketchbook-page, .hd-public, .hd-auth {
+    --ink: var(--hd-ink);
+    --soft: var(--hd-muted);
+    --muted: var(--hd-muted);
+    --blue: var(--hd-brand);
+    --paper: var(--hd-paper);
+    --line: var(--hd-line);
+    font-family: var(--hd-font);
+}
+.hd-auth { background-color: var(--hd-paper); }
+:is(.helpdesk-workspace, .sketchbook-page, .hd-public, .hd-auth)
+:is(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--hd-focus);
+    outline-offset: 3px;
+}
+.helpdesk-workspace .ai-hero { border-radius: var(--hd-radius-card); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .sketchbook-page .plate:hover {
+        background-image: radial-gradient(circle at var(--hd-pointer-x, 50%) var(--hd-pointer-y, 50%),
+            rgb(0 110 155 / 13%), transparent 68%);
+    }
+}
+
+/* Public chapter index: one readable card per destination. */
+.sketchbook-page .plate-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    border: 0;
+}
+.sketchbook-page .plate {
+    height: 100%;
+    min-height: 108px;
+    grid-template-columns: 32px minmax(0, 1fr) 20px;
+    grid-template-areas: "number title arrow" ". detail .";
+    align-content: center;
+    gap: 8px 12px;
+    padding: 18px;
+    border: 1px solid var(--hd-line);
+    border-radius: var(--hd-radius-card);
+    background-color: #fff;
+}
+.sketchbook-page .plate .n { grid-area: number; }
+.sketchbook-page .plate .t { grid-area: title; font-size: clamp(17px, 2vw, 24px); }
+.sketchbook-page .plate .p { grid-area: detail; display: block; font-size: 12px; }
+.sketchbook-page .plate > i { grid-area: arrow; color: var(--hd-brand); }
+.sketchbook-page .plate:is(:hover, :focus-visible) { border-color: var(--hd-brand); }
+@media (max-width: 640px) {
+    .sketchbook-page .plate-list { grid-template-columns: minmax(0, 1fr); }
+    .sketchbook-page .plate { min-height: 84px; padding: 14px; }
+}
+@media (min-width: 700px) {
+    .hd-auth .auth-form {
+        max-width: 460px;
+        padding: 30px;
+        background: #fff;
+        border: 1px solid var(--hd-line);
+        border-radius: var(--hd-radius-card);
+    }
+}
+.helpdesk-workspace { font-family: var(--hd-font); }
+html body.helpdesk-workspace :is(.ai-card, .ai-hero, .admin-table-card, .lk-table-wrap) {
+    border-radius: var(--hd-radius-card);
+}
+@media (max-width: 575px) {
+    html body.helpdesk-workspace .main-content-area { padding: 12px !important; }
+}
+
+/* Administration headers share the personnel page's surface and blue icon tile. */
+.helpdesk-workspace .admin-section-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--hd-radius-card);
+    padding: clamp(20px, 2.5vw, 32px);
+    box-shadow: none;
+}
+.helpdesk-workspace .admin-section-hero::before {
+    background: none;
+}
+.helpdesk-workspace .admin-section-hero .admin-section-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+    color: var(--primary);
+    font-size: 19px;
+    box-shadow: none;
+}

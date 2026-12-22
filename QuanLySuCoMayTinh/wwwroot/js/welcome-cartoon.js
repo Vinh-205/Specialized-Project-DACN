@@ -7,7 +7,19 @@
     if (!track || !rig || !lidEl) return;
     var copies = [].slice.call(document.querySelectorAll('.copy')), props = [].slice.call(document.querySelectorAll('.prop'));
     var navLinks = [].slice.call(document.querySelectorAll('#publicNav .pn-links a'));
-    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    var precisePointer = matchMedia('(pointer: fine)');
+    var still = reducedMotion.matches, smoothScroll;
+    function configureScroll() {
+        still = reducedMotion.matches;
+        if (smoothScroll) { smoothScroll.destroy(); smoothScroll = null; }
+        if (!still && precisePointer.matches && window.Lenis) {
+            smoothScroll = new window.Lenis({ autoRaf: true, smoothWheel: true, syncTouch: false });
+        }
+    }
+    configureScroll();
+    reducedMotion.addEventListener('change', configureScroll);
+    precisePointer.addEventListener('change', configureScroll);
     var clamp = function (v) { return Math.max(0, Math.min(1, v)); }, smooth = function (x) { x = clamp(x); return x * x * (3 - 2 * x); }, ease = function (x) { x = clamp(x); return 1 - Math.pow(1 - x, 3); };
 
     /* [tiến độ, tâm x, tâm y (0..1 màn hình), phóng to, xoay Y (độ), xoay X (độ)] */
@@ -26,7 +38,7 @@
     /* ngưỡng đổi bước khớp với lúc nội dung thật sự đổi trên màn hình (giữa các khoảng chuyển) */
     function stageOf(p) { return p < .185 ? 0 : p < .42 ? 1 : p < .725 ? 2 : p < .92 ? 3 : 4; }
     function prog() { var r = track.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); }
-    function goto(p) { var r = track.getBoundingClientRect(), top = scrollY + r.top + p * (r.height - innerHeight); scrollTo({ top: top, behavior: still ? 'auto' : 'smooth' }); }
+    function goto(p) { var r = track.getBoundingClientRect(), top = scrollY + r.top + p * (r.height - innerHeight); if (smoothScroll) smoothScroll.scrollTo(top); else scrollTo({ top: top, behavior: still ? 'auto' : 'smooth' }); }
 
     /* nắp laptop: biến đổi affine quanh bản lề (không dùng phối cảnh nên không bao giờ giãn vô hạn) */
     var lastFace = 0, P = { BL: [180, 672], BR: [705, 598], TL: [78, 250], cL: [260, 143] };
@@ -72,7 +84,7 @@
             var a = +e2.dataset.a, b = +e2.dataset.b, f = .035, k = win(e2, cur);
             if (e2.classList.contains('c4')) k = smooth((cur - a) / .05);
             if (e2.classList.contains('c0')) { k = 1 - smooth((cur - (b - f)) / f); heroK = k; }
-            var y = (1 - k) * 30, t = e2.classList.contains('center') ? 'translate(-50%, calc(-50% + ' + y + 'px))' : (mob ? 'translateY(' + y + 'px)' : 'translateY(calc(-50% + ' + (y + (e2.classList.contains('c0') ? dy : 0)) + 'px))');
+            var y = (1 - k) * 30, t = !mob && e2.classList.contains('center') ? 'translate(-50%, calc(-50% + ' + y + 'px))' : (mob ? 'translateY(' + y + 'px)' : 'translateY(calc(-50% + ' + (y + (e2.classList.contains('c0') ? dy : 0)) + 'px))');
             e2.style.opacity = k.toFixed(3); e2.style.transform = t; e2.classList.toggle('on', k > .5);
         });
         caps.style.opacity = heroK.toFixed(3); caps.style.pointerEvents = heroK > .5 ? 'auto' : 'none';

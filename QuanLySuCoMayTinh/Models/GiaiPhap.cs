@@ -9,8 +9,7 @@ namespace QuanLySuCoMayTinh.Models
         [Key]
         public int MaGP { get; set; }
 
-        [Required]
-        public int MaLoi { get; set; }
+
 
         [Required]
         public string NoiDungStepByStep { get; set; }
@@ -20,7 +19,6 @@ namespace QuanLySuCoMayTinh.Models
         [Required]
         public bool Status { get; set; }
 
-        [ForeignKey("MaLoi")]
-        public virtual MaLoi? MaLoiNavigation { get; set; }
+        public virtual ICollection<ChiTietLoi> ChiTietLois { get; set; } = new List<ChiTietLoi>();
     }
 }

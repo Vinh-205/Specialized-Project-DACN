@@ -9,7 +9,7 @@
         logout: { word: 'Logout', icon: 'bi-person',    iconTo: 'bi-arrow-right', sub: 'Đang kết thúc phiên làm việc…', subTo: 'Hẹn gặp lại bạn!', morphAt: 900 }
     };
     var lottiePromise = null;
-    function reduced() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    function reduced() { return document.documentElement.classList.contains("reduce-motion") || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
     function loadLottie() {
         if (window.lottie) return Promise.resolve(window.lottie);
         if (!lottiePromise) {

@@ -19,7 +19,6 @@ namespace QuanLySuCoMayTinh.Models
         public bool Status { get; set; }
 
         public virtual ICollection<TrieuChungLoi> TrieuChungLois { get; set; } = new List<TrieuChungLoi>();
-        public virtual ICollection<GiaiPhap> GiaiPhaps { get; set; } = new List<GiaiPhap>();
-        public virtual ICollection<PhieuTiepNhan> PhieuTiepNhans { get; set; } = new List<PhieuTiepNhan>();
+        public virtual ICollection<ChiTietLoi> ChiTietLois { get; set; } = new List<ChiTietLoi>();
     }
 }

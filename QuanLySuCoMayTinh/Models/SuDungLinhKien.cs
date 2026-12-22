@@ -5,7 +5,7 @@ namespace QuanLySuCoMayTinh.Models
 {
     // Bảng trung gian với Composite Key (MaCT + MaLK)
     // Chứa giá xuất tại thời điểm sử dụng để bảo toàn lịch sử kế toán
-    [Table("SU_DUNG_LINH_KIEN")]
+    [Table("CT_SUA_CHUA")]
     public class SuDungLinhKien
     {
         // Phần của Composite Key - FK đến ChiTietSuaChua
@@ -26,6 +26,9 @@ namespace QuanLySuCoMayTinh.Models
         [Column(TypeName = "decimal(18,0)")]
         [Display(Name = "Đơn giá xuất")]
         public decimal DonGiaXuat { get; set; }
+
+        [StringLength(1000)] public string? ChanDoan { get; set; }
+        [StringLength(30)] public string? HinhThuc { get; set; }
 
         // Navigation properties
         [ForeignKey("MaCT")]

@@ -45,6 +45,14 @@ namespace QuanLySuCoMayTinh.Models
         public virtual MaLoi? LoiAITop3 { get; set; }
         public virtual MaLoi? LoiThucTe { get; set; }
 
+        /// <summary>Đưa bản ghi về Chưa xác minh khi điều kiện kiểm tra lại (R27) không còn đúng.</summary>
+        public void HuyXacMinh()
+        {
+            TrangThaiXacMinh = "Chưa xác minh"; NgayXacMinh = null; MaNguoiDungXacMinh = null;
+            MaLoiThucTe = null; TenLoiThucTeLuuTru = null;
+            NguonDuLieu = QuanLySuCoMayTinh.Models.ML.TrainingDataSource.UserHistory;
+        }
+
         [ForeignKey("MaPhieu")]
         public virtual PhieuTiepNhan? PhieuTiepNhan { get; set; }
 
