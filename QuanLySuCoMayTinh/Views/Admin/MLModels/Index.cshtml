@@ -1,6 +1,6 @@
 @model IEnumerable<QuanLySuCoMayTinh.Models.MLModelInfo>
 @{
-    ViewData["Title"] = "Quản lý Mô Hình AI (Hybrid AI)";
+    ViewData["Title"] = "Mô hình đang dùng";
     var jobs = ViewData["TrainingJobs"] as IEnumerable<QuanLySuCoMayTinh.Models.AITrainingJob>;
     var totalRecords = (int)(ViewData["TotalDiagnosticRecords"] ?? 0);
     var nguon = ViewBag.NguonDuLieu as Dictionary<string, int> ?? new Dictionary<string, int>();
@@ -289,12 +289,13 @@
 </style>
 
 <div class="ai-page">
+    <partial name="~/Views/Admin/MLModels/_AiTabs.cshtml" />
     <!-- Page Header -->
     <div class="page-header admin-section-hero">
         <div>
             <h1 class="page-title">
                 <span class="icon-wrap admin-section-icon"><i class="bi bi-cpu"></i></span>
-                <span data-ui-en="AI model management">Quản lý Mô Hình AI</span>
+                <span data-ui-en="Models in use">Mô hình đang dùng</span>
             </h1>
             <p class="page-subtitle">
                 Theo dõi các lượt huấn luyện · Quản lý mô hình dự đoán &nbsp;·&nbsp;
@@ -302,12 +303,6 @@
             </p>
         </div>
         <div class="header-actions">
-            <a href="@Url.Action("Dashboard", "Admin")" class="btn-ghost">
-                <i class="bi bi-graph-up"></i> Dashboard
-            </a>
-            <a href="@Url.Action("ValidationSuite", "Admin")" class="btn-ghost">
-                <i class="bi bi-shield-check"></i> Validation Suite
-            </a>
             <a href="@Url.Action("XuatDuLieuHuanLuyen", "Admin")" class="btn-ghost" title="Xuất dữ liệu theo hợp đồng của bộ mô hình chuẩn (MoHinh-Chuan), không kèm mô tả sự cố của khách">
                 <i class="bi bi-download"></i> <span data-ui-en="Export data">Xuất dữ liệu</span>
             </a>
@@ -316,7 +311,7 @@
 
     <div class="ai-card" style="margin-bottom:24px">
         <div class="ai-card-header">
-            <i class="bi bi-diagram-3 header-icon"></i>
+            <i class="bi bi-cpu header-icon"></i>
             <span data-ui-en="AI models in use">Bộ mô hình AI đang dùng thật trong hệ thống</span>
         </div>
         <div class="real-grid">

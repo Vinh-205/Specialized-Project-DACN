@@ -7,7 +7,7 @@ namespace QuanLySuCoMayTinh.Services
     /// <summary>Giới hạn tần suất, header bảo mật và cấu hình chạy sau proxy HTTPS.</summary>
     public static class BaoMat
     {
-        public const string DangNhap = "dang-nhap", GoiAI = "goi-ai", CongKhai = "cong-khai";
+        public const string DangNhap = "dang-nhap", GoiAI = "goi-ai", CongKhai = "cong-khai", TraCuu = "tra-cuu";
 
         public static void ThemBaoMat(this WebApplicationBuilder builder)
         {
@@ -25,6 +25,7 @@ namespace QuanLySuCoMayTinh.Services
                 o.AddPolicy(DangNhap, c => MoiPhut(DiaChi(c), cfg.GetValue("DangNhapMoiPhut", 10)));
                 o.AddPolicy(CongKhai, c => MoiPhut(DiaChi(c), cfg.GetValue("CongKhaiMoiPhut", 20)));
                 o.AddPolicy(GoiAI, c => MoiPhut(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? DiaChi(c), cfg.GetValue("GoiAIMoiPhut", 60)));
+                o.AddPolicy(TraCuu, c => MoiPhut(c.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? DiaChi(c), cfg.GetValue("TraCuuMoiPhut", 30)));
             });
 
             // Render đặt sẵn biến RENDER. Chỉ tin X-Forwarded-* khi biết chắc có proxy đứng trước.

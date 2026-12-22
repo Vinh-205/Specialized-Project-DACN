@@ -1,0 +1,16 @@
+@* Thẻ chuyển trang dùng chung cho ba trang AI; mỗi trang giữ địa chỉ riêng *@
+@{
+    var trang = ViewContext.RouteData.Values["Action"]?.ToString();
+    var the = new[]
+    {
+        ("MLModels", "bi-cpu", "Mô hình đang dùng", "Models in use"),
+        ("Dashboard", "bi-graph-up", "Theo dõi độ chính xác", "Accuracy tracking"),
+        ("ValidationSuite", "bi-shield-check", "Kiểm thử AI", "AI testing")
+    };
+}
+<nav class="hd-tabs" aria-label="Quản lý AI" data-en-aria-label="AI management">
+    @foreach (var (hanhDong, icon, vi, en) in the)
+    {
+        <a asp-controller="Admin" asp-action="@hanhDong" aria-current="@(trang == hanhDong ? "page" : null)"><i class="bi @icon" aria-hidden="true"></i> <span data-ui-en="@en">@vi</span></a>
+    }
+</nav>

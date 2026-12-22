@@ -41,7 +41,7 @@
         strips.forEach(function (s, idx) { setTimeout(function () { s.classList.add('on'); }, 80 + idx * 70); });
     }
     function run() {
-        document.querySelectorAll('[data-roll], .dh-hero-num, .dh-status-row strong, .dh-stat-row > strong, .dh-line-num').forEach(roll);
+        document.querySelectorAll('[data-roll], .dh-hero-num, .dh-status-row strong, .dh-stat-row > strong').forEach(roll);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();

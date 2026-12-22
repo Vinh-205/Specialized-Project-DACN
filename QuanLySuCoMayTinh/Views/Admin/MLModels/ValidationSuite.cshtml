@@ -1,5 +1,5 @@
 @{
-    ViewData["Title"] = "Validation Suite - Đánh giá AI";
+    ViewData["Title"] = "Kiểm thử AI";
     Layout = "~/Views/Shared/_Layout.cshtml";
     var trieuChungs = ViewBag.TrieuChungs as List<QuanLySuCoMayTinh.Models.TrieuChung>;
     var maLois = ViewBag.MaLois as List<QuanLySuCoMayTinh.Models.MaLoi>;
@@ -81,25 +81,23 @@
 </style>
 
 <div class="ai-page">
-    <div class="page-header">
+    <partial name="~/Views/Admin/MLModels/_AiTabs.cshtml" />
+    <div class="page-header admin-section-hero">
         <div>
             <h1 class="page-title">
-                <span class="icon-wrap"><i class="bi bi-shield-check"></i></span>
-                Real-World Validation Suite
+                <span class="icon-wrap admin-section-icon"><i class="bi bi-shield-check"></i></span>
+                <span data-ui-en="AI testing">Kiểm thử AI</span>
             </h1>
-            <p class="page-subtitle">Công cụ kiểm thử độc lập - So sánh Rule Engine vs AI Prediction</p>
+            <p class="page-subtitle" data-ui-en="Try a set of symptoms and compare the AI with the symptom rules">Thử một nhóm triệu chứng, so kết quả của AI với luật triệu chứng</p>
         </div>
         <div class="header-actions">
-            <a href="@Url.Action("MLModels", "Admin")" class="btn-ghost">
-                <i class="bi bi-arrow-left"></i> <span data-ui-en="Back">Quay lại</span>
-            </a>
             <div class="version-badge">
                 <i class="bi bi-cpu" style="color:var(--accent);"></i>
-                Active Model: @(activeModel?.PhienBan ?? "None")
+                <span data-ui-en="Model:">Mô hình:</span> @if (activeModel != null) { @activeModel.PhienBan } else { <span data-ui-en="none">chưa có</span> }
             </div>
             <div class="version-badge">
                 <i class="bi bi-pie-chart" style="color:var(--accent-green);"></i>
-                Dataset: @(activeModel?.PhienBanBoDuLieu ?? "N/A")
+                <span data-ui-en="Data:">Dữ liệu:</span> @if (activeModel?.PhienBanBoDuLieu != null) { @activeModel.PhienBanBoDuLieu } else { <span data-ui-en="none">chưa có</span> }
             </div>
         </div>
     </div>
@@ -107,7 +105,7 @@
     @if (TempData["TestCaseSaved"] != null)
     {
         <div class="ai-alert ai-alert-success" role="alert">
-            <i class="bi bi-check-circle-fill"></i> Đã lưu kết quả kiểm thử vào <strong>AI Test Case Repository</strong> thành công!
+            <i class="bi bi-check-circle-fill"></i> <span data-ui-en="Test result saved.">Đã lưu kết quả kiểm thử.</span>
             <button type="button" class="btn-close-ai" data-bs-dismiss="alert" aria-label="Close">×</button>
         </div>
     }
@@ -117,15 +115,15 @@
         <div class="col-xl-4 col-lg-5">
             <div class="ai-card">
                 <div class="ai-card-header">
-                    <div><i class="bi bi-keyboard header-icon"></i> 1. Nhập liệu Triệu chứng</div>
+                    <div><i class="bi bi-keyboard header-icon"></i> <span data-ui-en="1. Choose symptoms">1. Chọn triệu chứng</span></div>
                 </div>
                 <div class="ai-card-body">
                     <form method="post" action="@Url.Action("ValidationSuite", "Admin")">
                         @Html.AntiForgeryToken()
                         
                         <div class="mb-4">
-                            <label class="form-label-ai">Chọn các triệu chứng:</label>
-                            <div class="tc-list">
+                            <div class="form-label-ai" id="nhanTrieuChung" data-ui-en="Symptoms:">Các triệu chứng:</div>
+                            <div class="tc-list" role="group" aria-labelledby="nhanTrieuChung">
                                 @if (trieuChungs != null)
                                 {
                                     foreach (var tc in trieuChungs)
@@ -140,9 +138,9 @@
                         </div>
 
                         <div class="mb-4">
-                            <label class="form-label-ai" for="expectedFault">Lỗi mong đợi (Expected Fault):</label>
+                            <label class="form-label-ai" for="expectedFault" data-ui-en="Correct fault:">Lỗi đúng của ca này:</label>
                             <select class="form-select-ai mb-2" id="expectedFault" name="expectedFault" required>
-                                <option value="">-- Chọn lỗi thực tế mong muốn --</option>
+                                <option value="" data-ui-en="-- Select a fault --">-- Chọn lỗi --</option>
                                 @if (maLois != null)
                                 {
                                     foreach (var loi in maLois)
@@ -151,11 +149,11 @@
                                     }
                                 }
                             </select>
-                            <div style="font-size:12px; color:var(--text-dim);">Lỗi này sẽ làm Ground Truth để đánh giá AI đúng/sai.</div>
+                            <div style="font-size:12px; color:var(--text-muted);" data-ui-en="Used to judge whether the AI is right.">Dùng để chấm AI đúng hay sai.</div>
                         </div>
 
                         <button type="submit" class="btn-primary-ai">
-                            <i class="bi bi-lightning-charge-fill"></i> Chạy kiểm thử & Lưu (Run)
+                            <i class="bi bi-lightning-charge-fill"></i> <span data-ui-en="Run and save">Chạy thử và lưu</span>
                         </button>
                     </form>
                 </div>
@@ -167,13 +165,13 @@
             <!-- RULE ENGINE -->
             <div class="ai-card" style="border-left: 3px solid var(--text-dim);">
                 <div class="ai-card-header">
-                    <div><i class="bi bi-gear header-icon" style="color:var(--text-dim);"></i> 2. Kết quả từ Legacy Rule Engine</div>
+                    <div><i class="bi bi-gear header-icon" style="color:var(--text-dim);"></i> <span data-ui-en="2. Symptom rules result">2. Kết quả theo luật triệu chứng</span></div>
                 </div>
                 <div class="ai-card-body">
                     <div class="result-block">
                         <div class="result-icon icon-robot"><i class="bi bi-robot"></i></div>
                         <div class="result-content">
-                            <div class="result-title">Dự đoán tĩnh (Hardcoded Rules)</div>
+                            <div class="result-title" data-ui-en="Fault with the most matching symptoms">Lỗi khớp nhiều triệu chứng nhất</div>
                             <h4 class="result-value">@(rulePred ?? "N/A")</h4>
                         </div>
                     </div>
@@ -183,8 +181,8 @@
             <!-- HYBRID AI -->
             <div class="ai-card" style="border-left: 3px solid var(--accent);">
                 <div class="ai-card-header">
-                    <div><i class="bi bi-cpu header-icon"></i> 3. Kết quả từ Hybrid AI Model</div>
-                    <span class="version-badge" style="padding: 4px 10px; font-size: 11px; background: var(--accent-glow); color: var(--text); border: none;">ML.NET Multi-Hot</span>
+                    <div><i class="bi bi-cpu header-icon"></i> <span data-ui-en="3. AI result">3. Kết quả của AI</span></div>
+                    <span class="version-badge" style="padding: 4px 10px; font-size: 11px; background: var(--accent-glow); color: var(--text); border: none;">ML.NET</span>
                 </div>
                 <div class="ai-card-body">
                     <div class="row g-4">
@@ -193,16 +191,16 @@
                             <div class="result-block" style="border-color: var(--border-hi);">
                                 <div class="result-icon icon-brain"><i class="bi bi-stars"></i></div>
                                 <div class="result-content">
-                                    <div class="result-title" style="color: var(--text);">Top 1 Prediction</div>
+                                    <div class="result-title" style="color: var(--text);" data-ui-en="Top suggestion">Gợi ý đầu tiên</div>
                                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                         <h4 class="result-value">@(aiTop1 ?? "N/A")</h4>
                                         @if (isCorrect == true)
                                         {
-                                            <span class="badge-status bg-match"><i class="bi bi-check-circle-fill"></i> Match Expected</span>
+                                            <span class="badge-status bg-match"><i class="bi bi-check-circle-fill"></i> <span data-ui-en="Correct">Đúng</span></span>
                                         }
                                         else if (isCorrect == false)
                                         {
-                                            <span class="badge-status bg-nomatch"><i class="bi bi-x-circle-fill"></i> Not Match</span>
+                                            <span class="badge-status bg-nomatch"><i class="bi bi-x-circle-fill"></i> <span data-ui-en="Incorrect">Chưa đúng</span></span>
                                         }
                                     </div>
                                 </div>
@@ -211,7 +209,7 @@
 
                         <!-- TOP 3 -->
                         <div class="col-md-12">
-                            <div class="result-title" style="margin-bottom: 12px;">Top 3 Predictions & Confidence</div>
+                            <div class="result-title" style="margin-bottom: 12px;" data-ui-en="Top three suggestions and confidence">Ba gợi ý đầu và độ tin cậy</div>
                             <div class="tc-list" style="padding: 0; max-height: unset;">
                                 <ul class="top3-list">
                                     @if (aiTop3 != null && aiTop3.Any())

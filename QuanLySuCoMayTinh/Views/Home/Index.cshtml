@@ -12,58 +12,24 @@
     int phieuDangSua     = await _context.PhieuTiepNhans.CountAsync(p => p.TrangThai == "Đang kiểm tra" || p.TrangThai == "Đang sửa chữa");
     int phieuDaGiaiQuyet = await _context.PhieuTiepNhans.CountAsync(p => p.TrangThai == "Hoàn thành");
     int tongPhieu        = await _context.PhieuTiepNhans.CountAsync();
-    int soMaLoi          = await _context.MaLois.CountAsync();
-    int soGiaiPhap       = await _context.GiaiPhaps.CountAsync();
     double tyLeHoanThanh = tongPhieu > 0 ? Math.Round(100.0 * phieuDaGiaiQuyet / tongPhieu) : 0;
     int phieu30 = await _context.PhieuTiepNhans.CountAsync(p => p.NgayNhan >= today.AddDays(-30));
 
-    // ── Phiếu tiếp nhận theo tháng (6 tháng gần nhất) ──
-    var firstMonth = new DateTime(now.Year, now.Month, 1).AddMonths(-5);
-    var monthRows = await _context.PhieuTiepNhans.Where(p => p.NgayNhan >= firstMonth)
-        .GroupBy(p => new { p.NgayNhan.Year, p.NgayNhan.Month })
-        .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() }).ToListAsync();
-    var months = Enumerable.Range(0, 6).Select(i => firstMonth.AddMonths(i))
-        .Select(m => new { Date = m, Count = monthRows.FirstOrDefault(r => r.Year == m.Year && r.Month == m.Month)?.Count ?? 0 }).ToList();
-    int maxMonth = Math.Max(4, months.Max(x => x.Count));
-    int axisMax = (int)(Math.Ceiling(maxMonth / 4.0) * 4);
-    var peak = months.OrderByDescending(x => x.Count).ThenByDescending(x => x.Date).First();
-
-    // ── Phiếu hoàn thành theo tuần tiếp nhận (8 tuần) ──
-    var doneDates = await _context.PhieuTiepNhans.Where(p => p.TrangThai == "Hoàn thành" && p.NgayNhan >= today.AddDays(-56))
-        .Select(p => p.NgayNhan).ToListAsync();
-    var weekly = Enumerable.Range(0, 8).Select(i => 7 - i)
-        .Select(w => doneDates.Count(d => (today - d.Date).Days / 7 == w)).ToList();   // từ cũ đến mới
-    int weekMax = Math.Max(1, weekly.Max());
-    var pts = weekly.Select((v, i) => (X: 8 + i * (284.0 / 7), Y: 100 - v * 80.0 / weekMax)).ToList();
-    string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
-    var linePath = "M" + F(pts[0].X) + "," + F(pts[0].Y);
-    for (int i = 1; i < pts.Count; i++)
-    {
-        var mx = (pts[i - 1].X + pts[i].X) / 2;
-        linePath += " C" + F(mx) + "," + F(pts[i - 1].Y) + " " + F(mx) + "," + F(pts[i].Y) + " " + F(pts[i].X) + "," + F(pts[i].Y);
-    }
-    var areaPath = linePath + " L" + F(pts[^1].X) + ",112 L" + F(pts[0].X) + ",112 Z";
-    int weekThis = weekly[^1], weekPrev = weekly[^2];
-
-    // ── Doanh thu 30 ngày (chi phí sửa chữa của phiếu đã hoàn thành) ──
-    decimal rev30 = await _context.ChiTietSuaChuas.Where(c => c.PhieuTiepNhan!.TrangThai == "Hoàn thành" && c.PhieuTiepNhan.NgayNhan >= today.AddDays(-30)).SumAsync(c => (decimal?)c.ChiPhi) ?? 0;
-    decimal revPrev = await _context.ChiTietSuaChuas.Where(c => c.PhieuTiepNhan!.TrangThai == "Hoàn thành" && c.PhieuTiepNhan.NgayNhan >= today.AddDays(-60) && c.PhieuTiepNhan.NgayNhan < today.AddDays(-30)).SumAsync(c => (decimal?)c.ChiPhi) ?? 0;
-    double? revDelta = revPrev > 0 ? (double)((rev30 - revPrev) / revPrev * 100) : (double?)null;
+    // ── Phiếu cần xử lý: chưa hoàn thành; KTV thấy phiếu mình phụ trách và phiếu đang chờ người nhận ──
+    bool laAdmin = User.IsInRole("Admin KTV");
+    int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var maNguoiDung);
+    var canXuLy = _context.PhieuTiepNhans.Where(p => p.TrangThai != "Hoàn thành" && (laAdmin || p.TrangThai == "Chờ khám" || p.MaUser_KTV == maNguoiDung));
+    int soCanXuLy = await canXuLy.CountAsync();
+    var phieuCanXuLy = await canXuLy.Include(p => p.ThietBi).Include(p => p.KhachHang)
+        .OrderByDescending(p => p.MucDoUuTien == "Cao").ThenBy(p => p.NgayNhan).Take(8).ToListAsync();
 
     // ── Đánh giá khách hàng ──
     int soDanhGia = await _context.DanhGiaDichVus.CountAsync();
     double sao = soDanhGia > 0 ? await _context.DanhGiaDichVus.AverageAsync(d => (double)d.SoSao) : 0;
 
-    // ── Đội ngũ, mô hình AI, phiếu mới nhất ──
+    // ── Đội ngũ ──
     var ktvs = await _context.Users.Where(u => u.Status).OrderBy(u => u.FullName).Take(5).Select(u => u.FullName).ToListAsync();
     int ktvTong = await _context.Users.CountAsync(u => u.Status);
-    var activeModel = await _context.MLModelInfos.AsNoTracking().FirstOrDefaultAsync(m => m.DangSuDung);
-    bool modelFile = System.IO.File.Exists(System.IO.Path.Combine(Directory.GetCurrentDirectory(), "Data", "MLModels", "ActiveModel.zip"));
-    bool aiChay = activeModel != null && modelFile;
-    bool aiKhoiTao = aiChay && activeModel!.PhienBanBoDuLieu != null && activeModel.PhienBanBoDuLieu.StartsWith("KHOI_TAO_TONG_HOP");
-
-    var phieuMoiNhat = await _context.PhieuTiepNhans.Include(p => p.ThietBi).Include(p => p.KhachHang)
-        .OrderByDescending(p => p.NgayNhan).Take(8).ToListAsync();
 
     string userName = User.Identity?.Name ?? "Kỹ thuật viên";
     // Vietnam uses UTC+07:00 year-round. Keep dashboard aggregates on their existing date basis.
@@ -76,7 +42,6 @@
         _ => ("night", "Chào buổi tối", "Good evening", "☾")
     };
     string Initials(string? n) { var p = (n ?? "?").Split(' ', StringSplitOptions.RemoveEmptyEntries); return p.Length == 0 ? "?" : (p.Length == 1 ? p[0][..1] : p[0][..1] + p[^1][..1]).ToUpperInvariant(); }
-    string Delta(double d) => (d >= 0 ? "+" : "−") + Math.Abs(Math.Round(d)).ToString("0") + "%";
 }
 
 @section Styles {
@@ -93,138 +58,84 @@
             </h1>
         </div>
         <div class="dh-head-actions">
-            <span class="dh-pill" title="Khoảng thời gian thống kê"><i class="bi bi-calendar3"></i> @months[0].Date.ToString("MM/yyyy") – @months[^1].Date.ToString("MM/yyyy")</span>
             <a class="dh-btn" asp-controller="TroLyChanDoan" asp-action="Index"><i class="bi bi-robot"></i> <span data-ui-en="Diagnosis assistant">Trợ lý chẩn đoán</span></a>
             <a class="dh-btn dh-btn-primary" asp-controller="PhieuTiepNhan" asp-action="Create"><i class="bi bi-plus-lg"></i> <span data-ui-en="New ticket">Tạo phiếu mới</span></a>
         </div>
     </header>
 
     <div class="dh-grid">
-        @* ── Thẻ nổi bật: tổng phiếu ── *@
-        <section class="dh-card dh-hero" aria-labelledby="hero-title">
-            <div class="dh-card-top"><div><h2 id="hero-title" data-ui-en="Total tickets">Tổng phiếu</h2><p data-ui-en="All tickets">Toàn bộ hệ thống</p></div><a class="dh-icon-btn" asp-controller="PhieuTiepNhan" asp-action="Index" aria-label="Xem tất cả phiếu"><i class="bi bi-arrow-up-right"></i></a></div>
-            <div class="dh-hero-num">@tongPhieu.ToString("N0", vi)</div>
-            <div class="dh-hero-meta"><span><span data-ui-en="@phieu30 new @(phieu30 == 1 ? "ticket" : "tickets") in the last 30 days">@phieu30 phiếu mới trong 30 ngày</span></span><span class="dh-chip dh-chip-light"><span data-ui-en="@tyLeHoanThanh% completed">Hoàn thành @tyLeHoanThanh%</span></span></div>
-            <div class="dh-status-row">
-                <a asp-controller="PhieuTiepNhan" asp-action="Index" asp-route-trangThai="Chờ khám"><strong>@phieuChoKham</strong><span data-ui-en="Awaiting diagnosis">Chờ khám</span></a>
-                <a asp-controller="PhieuTiepNhan" asp-action="Index"><strong>@phieuDangSua</strong><span data-ui-en="In progress">Đang xử lý</span></a>
-                <a asp-controller="PhieuTiepNhan" asp-action="Index" asp-route-trangThai="Hoàn thành"><strong>@phieuDaGiaiQuyet</strong><span data-ui-en="Completed">Hoàn thành</span></a>
-            </div>
-        </section>
-
-        @* ── Doanh thu 30 ngày ── *@
-        <section class="dh-card dh-stat" aria-label="Doanh thu 30 ngày">
-            <p class="dh-stat-label" data-ui-en="Revenue in the last 30 days">Doanh thu 30 ngày</p>
-            <div class="dh-stat-row"><strong>@rev30.ToString("N0", vi) ₫</strong>
-                @if (revDelta.HasValue) { <span class="dh-chip @(revDelta >= 0 ? "dh-chip-up" : "dh-chip-down")" title="So với 30 ngày trước đó">@Delta(revDelta.Value)</span> }
-                else { <span class="dh-chip dh-chip-muted" title="Chưa có dữ liệu 30 ngày trước đó để so sánh" data-ui-en="No prior period data">Chưa có kỳ trước</span> }
-            </div>
-            <p class="dh-stat-sub" data-ui-en="Repair charges from completed tickets">Chi phí sửa chữa của phiếu đã hoàn thành</p>
-        </section>
-
-        @* ── Biểu đồ cột: phiếu theo tháng ── *@
-        <section class="dh-card dh-bars" aria-labelledby="bars-title">
-            <div class="dh-card-top"><div class="dh-title-wrap"><span class="dh-badge-icon"><i class="bi bi-bar-chart-line"></i></span><div><h2 id="bars-title" data-ui-en="Intake tickets by month">Phiếu tiếp nhận theo tháng</h2><p data-ui-en="Last 6 months">6 tháng gần nhất</p></div></div>
-                <a class="dh-icon-btn" asp-controller="Admin" asp-action="Reports" aria-label="Mở báo cáo chi tiết"><i class="bi bi-arrow-up-right"></i></a></div>
-            <div class="dh-chart" role="img" aria-label="Số phiếu tiếp nhận mỗi tháng trong 6 tháng gần nhất. Cao nhất: tháng @peak.Date.Month với @peak.Count phiếu.">
-                <ul class="dh-axis" aria-hidden="true">
-                    @for (int a = 4; a >= 0; a--) { <li>@(axisMax / 4 * a)</li> }
-                </ul>
-                <div class="dh-plot">
-                    @foreach (var m in months)
-                    {
-                        bool isPeak = m.Date == peak.Date && m.Count > 0;
-                        <div class="dh-col @(isPeak ? "is-peak" : "")" tabindex="0" aria-label="Tháng @m.Date.Month: @m.Count phiếu">
-                            <div class="dh-bar-wrap" style="--h:@(Math.Max(m.Count == 0 ? 2 : 6, Math.Round(100.0 * m.Count / axisMax)).ToString("0", CultureInfo.InvariantCulture))%"><div class="dh-bar"></div>
-                                <span class="dh-tip"><span data-ui-en="@m.Count @(m.Count == 1 ? "ticket" : "tickets")">@m.Count phiếu</span></span></div>
-                            <span class="dh-col-label" data-ui-en="@m.Date.ToString("MMM", CultureInfo.InvariantCulture)">T@(m.Date.Month)</span>
-                        </div>
-                    }
-                </div>
-            </div>
-        </section>
-
-        @* ── Biểu đồ vùng: hoàn thành theo tuần ── *@
-        <section class="dh-card dh-line" aria-labelledby="line-title">
-            <div class="dh-card-top"><div><h2 id="line-title" data-ui-en="Completed tickets">Phiếu hoàn thành</h2><p data-ui-en="By intake week · Last 8 weeks">Theo tuần tiếp nhận · 8 tuần</p></div><a class="dh-icon-btn" asp-controller="PhieuTiepNhan" asp-action="Index" asp-route-trangThai="Hoàn thành" aria-label="Xem phiếu hoàn thành"><i class="bi bi-arrow-up-right"></i></a></div>
-            <div class="dh-line-num">@phieuDaGiaiQuyet <small data-ui-en="@(phieuDaGiaiQuyet == 1 ? "ticket" : "tickets")">phiếu</small> <span class="dh-chip @(weekThis >= weekPrev ? "dh-chip-up" : "dh-chip-down")" title="Tuần này so với tuần trước">@(weekThis >= weekPrev ? "+" : "−")@Math.Abs(weekThis - weekPrev) <span data-ui-en="this week">tuần này</span></span></div>
-            <svg class="dh-spark" viewBox="0 0 300 120" preserveAspectRatio="none" role="img" aria-label="Số phiếu hoàn thành theo 8 tuần gần nhất">
-                <defs><linearGradient id="dhFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28" /><stop offset="1" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs>
-                <path d="@areaPath" fill="url(#dhFill)" /><path d="@linePath" fill="none" stroke="currentColor" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linecap="round" />
-            </svg>
-        </section>
-
-        @* ── Đánh giá khách hàng ── *@
-        <section class="dh-card dh-stat dh-rating" aria-label="Đánh giá khách hàng">
-            <p class="dh-stat-label" data-ui-en="Customer ratings">Đánh giá khách hàng</p>
-            <div class="dh-stat-row">
-                @if (soDanhGia > 0) { <strong><span data-ui-en="@sao.ToString("0.0", CultureInfo.InvariantCulture)">@sao.ToString("0.0", vi)</span> <small>/ 5 ★</small></strong><span class="dh-chip dh-chip-muted"><span data-ui-en="@soDanhGia @(soDanhGia == 1 ? "rating" : "ratings")">@soDanhGia lượt</span></span> }
-                else { <strong>—</strong><span class="dh-chip dh-chip-muted" data-ui-en="No ratings yet">Chưa có đánh giá</span> }
-            </div>
-            <p class="dh-stat-sub" data-ui-en="Customers rate completed tickets using their public link">Khách đánh giá qua liên kết công khai của phiếu đã hoàn thành</p>
-        </section>
-
-        @* ── Bảng phiếu mới nhất ── *@
+        @* ── Phiếu cần xử lý ── *@
         <section class="dh-card dh-table" aria-labelledby="tickets-title">
-            <div class="dh-card-top"><div><h2 id="tickets-title" data-ui-en="Latest tickets">Phiếu mới nhất</h2><p data-ui-en="Sorted by intake date">Sắp xếp theo ngày tiếp nhận</p></div><a class="dh-icon-btn" asp-controller="PhieuTiepNhan" asp-action="Index" aria-label="Xem tất cả phiếu"><i class="bi bi-arrow-up-right"></i></a></div>
-            <div class="dh-table-scroll" tabindex="0" role="region" aria-label="Danh sách phiếu mới nhất">
-                <table>
-                    <thead><tr><th data-ui-en="Ticket">Phiếu</th><th data-ui-en="Device">Thiết bị</th><th data-ui-en="Customer">Khách hàng</th><th data-ui-en="Received on">Ngày nhận</th><th data-ui-en="Status">Trạng thái</th><th class="dh-th-end"><span class="visually-hidden" data-ui-en="Actions">Thao tác</span></th></tr></thead>
+            <div class="dh-card-top"><div><h2 id="tickets-title"><span data-ui-en="Tickets to handle">Phiếu cần xử lý</span> <span class="dh-chip dh-chip-muted">@soCanXuLy</span></h2><p data-ui-en="High priority first, then longest waiting">Ưu tiên cao trước, rồi đến phiếu chờ lâu nhất</p></div><a class="dh-icon-btn" asp-controller="PhieuTiepNhan" asp-action="Index" aria-label="Xem tất cả phiếu"><i class="bi bi-arrow-up-right"></i></a></div>
+            @if (phieuCanXuLy.Any())
+            {
+            <div class="dh-table-scroll" tabindex="0" role="region" aria-label="Phiếu cần xử lý" data-en-aria-label="Tickets to handle">
+                <table class="hd-cards">
+                    <thead><tr><th data-ui-en="Ticket">Phiếu</th><th data-ui-en="Customer">Khách hàng</th><th data-ui-en="Device">Thiết bị</th><th data-ui-en="Received on">Ngày nhận</th><th data-ui-en="Status">Trạng thái</th></tr></thead>
                     <tbody>
-                        @foreach (var p in phieuMoiNhat)
+                        @foreach (var p in phieuCanXuLy)
                         {
-                            string st = p.TrangThai switch { "Chờ khám" => "wait", "Đang kiểm tra" or "Đang sửa chữa" => "work", "Hoàn thành" => "done", _ => "none" };
+                            string st = p.TrangThai == "Chờ khám" ? "wait" : "work";
                             string statusEn = p.TrangThai switch
                             {
                                 "Chờ khám" => "Awaiting diagnosis",
                                 "Đang kiểm tra" => "Under inspection",
                                 "Đang sửa chữa" => "In repair",
-                                "Hoàn thành" => "Completed",
                                 _ => p.TrangThai
                             };
                             <tr>
-                                <td><a class="dh-ticket" asp-controller="PhieuTiepNhan" asp-action="Details" asp-route-id="@p.MaPhieu">#HD-@p.MaPhieu.ToString("D4")</a></td>
-                                <td translate="no" class="dh-strong">@(p.ThietBi?.TenTB ?? "—")</td>
-                                <td translate="no">@(p.KhachHang?.HoTen ?? "—")</td>
-                                <td class="dh-mono">@p.NgayNhan.ToString("dd/MM/yyyy")</td>
-                                <td><span class="dh-status dh-status-@st"><i aria-hidden="true"></i><span data-ui-en="@statusEn">@p.TrangThai</span></span></td>
-                                <td class="dh-td-end"><a class="dh-icon-btn dh-icon-sm" asp-controller="PhieuTiepNhan" asp-action="Details" asp-route-id="@p.MaPhieu" aria-label="Xem phiếu @p.MaPhieu"><i class="bi bi-eye"></i></a></td>
+                                <td class="c-ma"><a class="dh-ticket" asp-controller="PhieuTiepNhan" asp-action="Details" asp-route-id="@p.MaPhieu">#HD-@p.MaPhieu.ToString("D4")</a></td>
+                                <td class="c-chinh dh-strong"><span translate="no">@(p.KhachHang?.HoTen ?? "—")</span>@if (p.MucDoUuTien == "Cao") { <span class="dh-chip dh-chip-down ms-2" data-ui-en="High priority">Ưu tiên cao</span> }</td>
+                                <td class="c-phu" translate="no">@(p.ThietBi?.TenTB ?? "—")</td>
+                                <td class="dh-mono c-ngay">@p.NgayNhan.ToString("dd/MM/yyyy")</td>
+                                <td class="c-tt"><span class="dh-status dh-status-@st"><i aria-hidden="true"></i><span data-ui-en="@statusEn">@p.TrangThai</span></span></td>
                             </tr>
-                        }
-                        @if (!phieuMoiNhat.Any())
-                        {
-                            <tr><td colspan="6" class="dh-empty"><i class="bi bi-inbox"></i><span data-ui-en="No intake tickets yet">Chưa có phiếu tiếp nhận nào</span></td></tr>
                         }
                     </tbody>
                 </table>
             </div>
+            @if (soCanXuLy > phieuCanXuLy.Count)
+            {
+                <a class="dh-link" asp-controller="PhieuTiepNhan" asp-action="Index"><span data-ui-en="View all tickets">Xem tất cả phiếu</span> <i class="bi bi-arrow-right"></i></a>
+            }
+            }
+            else
+            {
+                <div class="dh-empty"><i class="bi bi-check2-circle"></i><span data-ui-en="All tickets are done">Đã xử lý hết phiếu</span></div>
+            }
         </section>
 
-        @* ── Cột phải: trợ lý, đội ngũ, tác vụ ── *@
-        <aside class="dh-side" aria-label="Công cụ nhanh">
-            <section class="dh-card dh-ai" aria-label="Trạng thái trợ lý chẩn đoán">
-                <div class="dh-card-top"><div><h2 data-ui-en="Diagnosis assistant">Trợ lý chẩn đoán</h2><p data-ui-en="Fault and solution suggestions">Gợi ý nguyên nhân & giải pháp</p></div>
-                    <span class="dh-chip @(aiChay ? (aiKhoiTao ? "dh-chip-warn" : "dh-chip-up") : "dh-chip-muted")">@(aiChay ? (aiKhoiTao ? "AI khởi tạo" : "AI hoạt động") : "Rule Engine")</span></div>
-                <p class="dh-ai-text" data-ui-en="@(aiChay ? (aiKhoiTao ? "The initial AI model is available for reference." : "The AI model adds suggestions to the rule engine.") : "Suggestions use symptom-to-fault rules. No model is marked active here.")">@(aiChay ? (aiKhoiTao ? "Mô hình AI khởi tạo (dữ liệu tổng hợp, chưa kiểm chứng bằng ca thật) chỉ để tham khảo." : "Mô hình AI đang bổ sung gợi ý cho Rule Engine.") : "Gợi ý hiện dựa trên bộ luật triệu chứng – mã lỗi. Chưa kích hoạt mô hình AI.")</p>
-                <a class="dh-link" asp-controller="TroLyChanDoan" asp-action="Index"><span data-ui-en="Open assistant">Mở trợ lý</span> <i class="bi bi-arrow-right"></i></a>
+        <aside class="dh-side" aria-label="Tổng quan" data-en-aria-label="Overview">
+            @* ── Thẻ nổi bật: tổng phiếu ── *@
+            <section class="dh-card dh-hero" aria-labelledby="hero-title">
+                <div class="dh-card-top"><div><h2 id="hero-title" data-ui-en="Total tickets">Tổng phiếu</h2><p data-ui-en="All tickets">Toàn bộ hệ thống</p></div><a class="dh-icon-btn" asp-controller="PhieuTiepNhan" asp-action="Index" aria-label="Xem tất cả phiếu"><i class="bi bi-arrow-up-right"></i></a></div>
+                <div class="dh-hero-num">@tongPhieu.ToString("N0", vi)</div>
+                <div class="dh-hero-meta"><span><span data-ui-en="@phieu30 new @(phieu30 == 1 ? "ticket" : "tickets") in the last 30 days">@phieu30 phiếu mới trong 30 ngày</span></span><span class="dh-chip dh-chip-light"><span data-ui-en="@tyLeHoanThanh% completed">Hoàn thành @tyLeHoanThanh%</span></span></div>
+                <div class="dh-status-row">
+                    <a asp-controller="PhieuTiepNhan" asp-action="Index" asp-route-trangThai="Chờ khám"><strong>@phieuChoKham</strong><span data-ui-en="Awaiting diagnosis">Chờ khám</span></a>
+                    <a asp-controller="PhieuTiepNhan" asp-action="Index"><strong>@phieuDangSua</strong><span data-ui-en="In progress">Đang xử lý</span></a>
+                    <a asp-controller="PhieuTiepNhan" asp-action="Index" asp-route-trangThai="Hoàn thành"><strong>@phieuDaGiaiQuyet</strong><span data-ui-en="Completed">Hoàn thành</span></a>
+                </div>
+                <a class="dh-link" asp-controller="Admin" asp-action="Reports"><span data-ui-en="View reports">Xem báo cáo</span> <i class="bi bi-arrow-right"></i></a>
             </section>
 
+            @* ── Đánh giá khách hàng ── *@
+            <section class="dh-card dh-stat dh-rating" aria-label="Đánh giá khách hàng">
+                <p class="dh-stat-label" data-ui-en="Customer ratings">Đánh giá khách hàng</p>
+                <div class="dh-stat-row">
+                    @if (soDanhGia > 0) { <strong><span data-ui-en="@sao.ToString("0.0", CultureInfo.InvariantCulture)">@sao.ToString("0.0", vi)</span> <small>/ 5 ★</small></strong><span class="dh-chip dh-chip-muted"><span data-ui-en="@soDanhGia @(soDanhGia == 1 ? "rating" : "ratings")">@soDanhGia lượt</span></span> }
+                    else { <strong>—</strong><span class="dh-chip dh-chip-muted" data-ui-en="No ratings yet">Chưa có đánh giá</span> }
+                </div>
+                <p class="dh-stat-sub" data-ui-en="Customers rate completed tickets using their public link">Khách đánh giá qua liên kết công khai của phiếu đã hoàn thành</p>
+            </section>
+
+            @* ── Đội ngũ ── *@
             <section class="dh-card dh-team" aria-label="Đội ngũ kỹ thuật viên">
                 <div class="dh-card-top"><div><h2 data-ui-en="Team">Đội ngũ</h2><p><span data-ui-en="@ktvTong active @(ktvTong == 1 ? "account" : "accounts")">@ktvTong tài khoản đang hoạt động</span></p></div></div>
                 <div class="dh-avatars">
                     @foreach (var n in ktvs.Take(4)) { <span class="dh-avatar" translate="no" title="@n">@Initials(n)</span> }
                     @if (ktvTong > 4) { <span class="dh-avatar dh-avatar-more" title="@(ktvTong - 4) người khác">+@(ktvTong - 4)</span> }
                 </div>
-            </section>
-
-            <section class="dh-card dh-actions" aria-label="Tác vụ nhanh">
-                <div class="dh-card-top"><div><h2 data-ui-en="Quick actions">Tác vụ nhanh</h2><p><span data-ui-en="Knowledge base: @soMaLoi faults · @soGiaiPhap solutions">Kho tri thức: @soMaLoi mã lỗi · @soGiaiPhap giải pháp</span></p></div></div>
-                <a asp-controller="PhieuTiepNhan" asp-action="Create"><i class="bi bi-plus-circle"></i><span data-ui-en="Incident intake">Tiếp nhận sự cố</span><i class="bi bi-chevron-right"></i></a>
-                <a asp-controller="LinhKien" asp-action="Index"><i class="bi bi-boxes"></i><span data-ui-en="Parts inventory">Kho linh kiện</span><i class="bi bi-chevron-right"></i></a>
-                <a asp-controller="TrieuChung" asp-action="Index"><i class="bi bi-activity"></i><span data-ui-en="Manage symptoms">Quản lý triệu chứng</span><i class="bi bi-chevron-right"></i></a>
-                @if (User.IsInRole("Admin KTV")) {
-                    <a asp-controller="Admin" asp-action="Reports"><i class="bi bi-graph-up"></i><span data-ui-en="Reports and statistics">Báo cáo thống kê</span><i class="bi bi-chevron-right"></i></a>
-                }
             </section>
         </aside>
     </div>

@@ -106,21 +106,37 @@ namespace QuanLySuCoMayTinh.Controllers
         [HttpGet]
         public async Task<IActionResult> Profile()
         {
-            // Lấy ID của người dùng từ Cookie (NameIdentifier) để tìm chính xác trong DB
-            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+            var user = await TaiKhoanHienTai();
+            return user == null ? NotFound("Không tìm thấy thông tin tài khoản!") : View(user);
+        }
+
+        // POST: /Auth/DoiMatKhau — mọi vai trò tự đổi mật khẩu của mình
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(Services.BaoMat.DangNhap)]
+        public async Task<IActionResult> DoiMatKhau(string? currentPassword, string? newPassword, string? confirmPassword)
+        {
+            var user = await TaiKhoanHienTai();
+            if (user == null) return NotFound("Không tìm thấy thông tin tài khoản!");
+
+            var loi = !Services.MatKhau.KiemTra(user, currentPassword, out _) ? "Mật khẩu hiện tại không chính xác."
+                : Services.MatKhau.LoiMatKhau(newPassword, user.Username)
+                  ?? (newPassword != confirmPassword ? "Xác nhận mật khẩu không khớp." : null);
+            if (loi != null)
             {
-                return NotFound("Lỗi phiên đăng nhập!");
+                ModelState.AddModelError(string.Empty, loi);
+                return View(nameof(Profile), user);
             }
 
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.USERID == userId);
-            
-            if (user == null) 
-            {
-                return NotFound("Không tìm thấy thông tin tài khoản!");
-            }
-            
-            return View(user);
+            user.Password_Hash = Services.MatKhau.Bam(user, newPassword!);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Đã đổi mật khẩu thành công!";
+            return RedirectToAction(nameof(Profile));
         }
+
+        /// <summary>Tài khoản của phiên đang đăng nhập, lấy theo mã trong cookie.</summary>
+        private async Task<User?> TaiKhoanHienTai() =>
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? await _context.Users.FindAsync(id) : null;
     }
 }

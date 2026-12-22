@@ -9,6 +9,9 @@ namespace QuanLySuCoMayTinh.Controllers
     [Authorize]
     public class LinhKienController : Controller
     {
+        /// <summary>Số lượng tối đa cho một lần nhập, chặn gõ nhầm.</summary>
+        public const int NhapToiDa = 10_000;
+
         private readonly ApplicationDbContext _context;
 
         public LinhKienController(ApplicationDbContext context)
@@ -63,29 +66,41 @@ namespace QuanLySuCoMayTinh.Controllers
         }
 
         // POST: /LinhKien/Edit/{id}
+        // tonCu là số tồn lúc mở trang. Tồn kho chỉ bị ghi khi người dùng thật sự sửa và chưa ai thay đổi nó trong lúc đó.
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin KTV,Admin")]
-        public async Task<IActionResult> Edit(int id, LinhKien model)
+        public async Task<IActionResult> Edit(int id, LinhKien model, int? tonCu)
         {
             if (id != model.MaLK) return BadRequest();
+            ViewBag.TonCu = tonCu;
             if (!ModelState.IsValid)  return View(model);
 
-            try
+            string ten = model.TenLK.Trim(), loai = model.LoaiLK.Trim();
+            bool suaTon = tonCu.HasValue && tonCu != model.SoLuongTon;
+            var soDong = await _context.LinhKiens
+                .Where(lk => lk.MaLK == id && (!suaTon || lk.SoLuongTon == tonCu))
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(lk => lk.TenLK, ten)
+                    .SetProperty(lk => lk.LoaiLK, loai)
+                    .SetProperty(lk => lk.DonGia, model.DonGia)
+                    .SetProperty(lk => lk.CoTrangThai, model.CoTrangThai)
+                    .SetProperty(lk => lk.SoLuongTon, lk => suaTon ? model.SoLuongTon : lk.SoLuongTon));
+
+            if (soDong == 0)
             {
-                model.TenLK  = model.TenLK.Trim();
-                model.LoaiLK = model.LoaiLK.Trim();
-                _context.Update(model);
-                await _context.SaveChangesAsync();
-                TempData["SuccessMsg"] = "Đã cập nhật thông tin linh kiện.";
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!await _context.LinhKiens.AnyAsync(lk => lk.MaLK == id))
-                    return NotFound();
-                throw;
+                var hienTai = await _context.LinhKiens.AsNoTracking().FirstOrDefaultAsync(lk => lk.MaLK == id);
+                if (hienTai is null) return NotFound();
+                ModelState.Remove(nameof(LinhKien.SoLuongTon));
+                ModelState.AddModelError(nameof(LinhKien.SoLuongTon), Services.UiLanguage.Text(Request,
+                    $"Tồn kho vừa đổi từ {tonCu} thành {hienTai.SoLuongTon}. Hãy kiểm tra lại số tồn rồi lưu.",
+                    $"Stock has just changed from {tonCu} to {hienTai.SoLuongTon}. Check the quantity and save again."));
+                model.SoLuongTon = hienTai.SoLuongTon;
+                ViewBag.TonCu = hienTai.SoLuongTon;
+                return View(model);
             }
 
+            TempData["SuccessMsg"] = "Đã cập nhật thông tin linh kiện.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -120,19 +135,30 @@ namespace QuanLySuCoMayTinh.Controllers
         [Authorize(Roles = "Admin KTV,Admin")]
         public async Task<IActionResult> NhapKho(int id, int soLuongNhap)
         {
-            if (soLuongNhap <= 0)
+            if (soLuongNhap is < 1 or > NhapToiDa)
             {
-                TempData["ErrorMsg"] = "Số lượng nhập phải lớn hơn 0.";
+                TempData["ErrorMsg"] = Services.UiLanguage.Text(Request,
+                    $"Số lượng nhập phải là số nguyên từ 1 đến {NhapToiDa}.", $"Enter a whole number from 1 to {NhapToiDa}.");
                 return RedirectToAction(nameof(Index));
             }
 
-            var linhKien = await _context.LinhKiens.FindAsync(id);
+            var linhKien = await _context.LinhKiens.AsNoTracking().FirstOrDefaultAsync(lk => lk.MaLK == id);
             if (linhKien is null) return NotFound();
 
-            linhKien.SoLuongTon += soLuongNhap;
-            await _context.SaveChangesAsync();
+            // Cộng ngay trong một câu lệnh để hai người nhập cùng lúc không ghi đè nhau.
+            var soDong = await _context.LinhKiens
+                .Where(lk => lk.MaLK == id && lk.SoLuongTon <= int.MaxValue - soLuongNhap)
+                .ExecuteUpdateAsync(s => s.SetProperty(lk => lk.SoLuongTon, lk => lk.SoLuongTon + soLuongNhap));
+            if (soDong == 0)
+            {
+                TempData["ErrorMsg"] = Services.UiLanguage.Text(Request, "Không nhập được: tồn kho vượt giới hạn.", "Not added: stock would exceed the limit.");
+                return RedirectToAction(nameof(Index));
+            }
 
-            TempData["SuccessMsg"] = $"Đã nhập thêm {soLuongNhap} cái \"{linhKien.TenLK}\". Tồn kho hiện tại: {linhKien.SoLuongTon}.";
+            var tonMoi = await _context.LinhKiens.Where(lk => lk.MaLK == id).Select(lk => lk.SoLuongTon).FirstOrDefaultAsync();
+            TempData["SuccessMsg"] = Services.UiLanguage.Text(Request,
+                $"Đã nhập thêm {soLuongNhap} cái \"{linhKien.TenLK}\". Tồn kho hiện tại: {tonMoi}.",
+                $"Added {soLuongNhap} units of \"{linhKien.TenLK}\". In stock: {tonMoi}.");
             return RedirectToAction(nameof(Index));
         }
     }

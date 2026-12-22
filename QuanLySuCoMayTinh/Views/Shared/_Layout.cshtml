@@ -204,12 +204,9 @@
                                 <a href="@Url.Action("Profile", "Auth")" class="profile-item" style="text-decoration:none;">
                                     <i class="bi bi-person-badge"></i> <span data-ui-en="Profile">Hồ sơ cá nhân</span>
                                 </a>
-                                @if (isAdminRole)
-                                {
-                                    <a href="@Url.Action("Settings", "Admin")#change-password" class="profile-item" style="text-decoration:none;">
-                                        <i class="bi bi-shield-lock"></i> <span data-ui-en="Change password">Đổi mật khẩu</span>
-                                    </a>
-                                }
+                                <a href="@Url.Action("Profile", "Auth")#change-password" class="profile-item" style="text-decoration:none;">
+                                    <i class="bi bi-shield-lock"></i> <span data-ui-en="Change password">Đổi mật khẩu</span>
+                                </a>
                             </div>
                             <button type="button" class="profile-footer" onclick="handleLogout()">
                                 <i class="bi bi-box-arrow-right"></i> <span data-ui-en="Sign out">Đăng xuất</span>
@@ -247,7 +244,7 @@
             "TrieuChung"    => "Triệu chứng",
             "MaLoi"         => "Mã lỗi",
             "GiaiPhap"      => "Giải pháp",
-            "Admin"         => action switch { "Reports" => "Báo cáo & Thống kê", "DanhGia" => "Đánh giá khách hàng", "Settings" => "Cài đặt hệ thống", "MLModels" => "Mô hình AI", "ValidationSuite" => "Đánh giá chất lượng", "Dashboard" => "Dashboard AI", "Users" => "Quản lý nhân sự", _ => "Quản lý" },
+            "Admin"         => action switch { "Reports" => "Báo cáo & Thống kê", "DanhGia" => "Đánh giá khách hàng", "Settings" => "Cài đặt hệ thống", "MLModels" => "Mô hình đang dùng", "Dashboard" => "Theo dõi độ chính xác", "ValidationSuite" => "Kiểm thử AI", "Users" => "Quản lý nhân sự", _ => "Quản lý" },
             _               => ViewData["Title"]?.ToString() ?? "Trang"
         };
         <div class="topbar-breadcrumb-strip" id="breadcrumb-strip">
@@ -256,7 +253,7 @@
             <span class="bc-sep"><i class="bi bi-chevron-right" style="font-size:9px;"></i></span>
             <span class="bc-link" data-ui-en="@(bcSection switch { "Tổng quan" => "Overview", "Quản lý" => "Operations", "Kho dữ liệu" => "Knowledge base", "Quản trị Hệ thống" => "Administration", _ => "System" })">@bcSection</span>
             <span class="bc-sep"><i class="bi bi-chevron-right" style="font-size:9px;"></i></span>
-            <span class="bc-current" data-ui-en="@(bcPage switch { "Quản lý Kho Linh Kiện" => "Parts inventory", "Trợ lý chẩn đoán AI" => "AI Diagnosis Assistant", "Tạo phiếu mới" => "New ticket", "Chi tiết phiếu" => "Ticket details", "Chỉnh sửa phiếu" => "Edit ticket", "Tiếp nhận sự cố" => "Incident intake", "Triệu chứng" => "Symptoms", "Mã lỗi" => "Fault codes", "Giải pháp" => "Solutions", "Báo cáo & Thống kê" => "Reports and statistics", "Đánh giá khách hàng" => "Customer ratings", "Cài đặt hệ thống" => "System settings", "Mô hình AI" => "AI models", "Đánh giá chất lượng" => "Quality evaluation", "Quản lý nhân sự" => "User management", _ => bcPage })">@bcPage</span>
+            <span class="bc-current" data-ui-en="@(bcPage switch { "Quản lý Kho Linh Kiện" => "Parts inventory", "Trợ lý chẩn đoán AI" => "AI Diagnosis Assistant", "Tạo phiếu mới" => "New ticket", "Chi tiết phiếu" => "Ticket details", "Chỉnh sửa phiếu" => "Edit ticket", "Tiếp nhận sự cố" => "Incident intake", "Triệu chứng" => "Symptoms", "Mã lỗi" => "Fault codes", "Giải pháp" => "Solutions", "Báo cáo & Thống kê" => "Reports and statistics", "Đánh giá khách hàng" => "Customer ratings", "Cài đặt hệ thống" => "System settings", "Mô hình đang dùng" => "Models in use", "Theo dõi độ chính xác" => "Accuracy tracking", "Kiểm thử AI" => "AI testing", "Quản lý nhân sự" => "User management", _ => bcPage })">@bcPage</span>
         </div>
     }
 
@@ -367,7 +364,7 @@
                             <span class="sb-item-pill warning" style="margin-left:auto;" title="@countDanhGia đánh giá">@countDanhGia</span>
                         }
                     </a>
-                    <a href="@Url.Action("MLModels", "Admin")" class="sb-sub-item @(sbCtrl == "Admin" && sbAction == "MLModels" ? "active" : "")" style="text-decoration:none">
+                    <a href="@Url.Action("MLModels", "Admin")" class="sb-sub-item @(sbCtrl == "Admin" && sbAction is "MLModels" or "Dashboard" or "ValidationSuite" ? "active" : "")" style="text-decoration:none">
                         <i class="bi bi-cpu sb-sub-icon"></i>
                         <span data-ui-en="AI models">Mô hình AI</span>
                     </a>
@@ -668,7 +665,7 @@
             <text>toggleGroup('kb');</text>
         }
 
-        @if (ViewContext.RouteData.Values["Controller"]?.ToString() == "Admin")
+        @if (User.IsInRole("Admin KTV") && ViewContext.RouteData.Values["Controller"]?.ToString() == "Admin")
         {
             <text>toggleGroup('admin');</text>
         }

@@ -5,13 +5,22 @@
     // Điền lại dữ liệu đã nhập khi máy chủ trả lại form lỗi
     string Nhap(string ten) => Context.Request.HasFormContentType ? Context.Request.Form[ten].ToString() : "";
     var uuTien = Nhap("mucDoUuTien");
+    // Mở sẵn phần thông tin thêm nếu trong đó có dữ liệu vừa nhập, để người dùng thấy lại
+    var coThongTinThem = new[] { "cauHinh", "ngoaiQuan", "phanLoaiYeuCau", "mucDoUuTien" }.Any(t => Nhap(t).Length > 0);
 }
 
 <style>
+    .them-thong-tin { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+    .them-thong-tin > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text); }
+    .them-thong-tin > summary small { margin-inline-start: 8px; font-weight: 400; color: var(--text-muted); }
+    .khach-cu { font-size: 12.5px; margin-top: 6px; color: var(--c-info); }
+    .khach-cu.khac-ten { color: var(--c-warn); }
+
     /* Premium glass suggestion panel with smooth transition */
     .suggestion-panel {
         max-height: 0;
         overflow: hidden;
+        visibility: hidden; /* gập lại thì phím Tab bỏ qua các nút gợi ý */
         opacity: 0;
         transform: translateY(-5px);
         transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1), 
@@ -30,6 +39,7 @@
 
     .suggestion-panel.show {
         max-height: 400px;
+        visibility: visible;
         opacity: 1;
         transform: translateY(0);
         padding: 12px 14px;
@@ -187,15 +197,16 @@
             <div class="row mb-4">
                 <div class="col-md-6">
                     <label for="soDienThoai" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);">Số điện thoại <span class="text-danger">*</span></label>
-                    <input type="tel" id="soDienThoai" name="soDienThoai" value="@Nhap("soDienThoai")" inputmode="tel" autocomplete="off" maxlength="15" pattern="(\+84|0)[0-9]{8,10}" title="Bắt đầu bằng 0 hoặc +84, sau đó là 8 đến 10 chữ số" data-en-title="Start with 0 or +84, followed by 8 to 10 digits" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" placeholder="Ví dụ: 0901234567" required />
+                    <input type="tel" id="soDienThoai" name="soDienThoai" value="@Nhap("soDienThoai")" inputmode="tel" autocomplete="off" maxlength="20" pattern="\s*(\+84|0)([\s.\-]*[0-9]){8,10}\s*" aria-describedby="khachCu" title="Bắt đầu bằng 0 hoặc +84, sau đó là 8 đến 10 chữ số" data-en-title="Start with 0 or +84, followed by 8 to 10 digits" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" placeholder="Ví dụ: 0901234567" required />
                 </div>
                 <div class="col-md-6 mt-3 mt-md-0">
                     <label for="tenKhachHang" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);">Họ và tên <span class="text-danger">*</span></label>
-                    <input type="text" id="tenKhachHang" name="tenKhachHang" value="@Nhap("tenKhachHang")" maxlength="100" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" placeholder="Ví dụ: Nguyễn Văn A" required />
+                    <input type="text" id="tenKhachHang" name="tenKhachHang" value="@Nhap("tenKhachHang")" maxlength="100" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" placeholder="Ví dụ: Nguyễn Văn A" aria-describedby="khachCu" required />
+                    <div id="khachCu" class="khach-cu" role="status" hidden></div>
                 </div>
             </div>
 
-            <h6 class="fw-bold mb-3 border-bottom pb-2" style="color:var(--text);border-color:var(--border)!important;" data-ui-en="Device information">Thông tin thiết bị</h6>
+            <h6 class="fw-bold mb-3 border-bottom pb-2" style="color:var(--text);border-color:var(--border)!important;" data-ui-en="Device and issue">Thiết bị và sự cố</h6>
             <div class="mb-4">
                 <label for="tenThietBi" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);">Tên / Dòng máy <span class="text-danger">*</span></label>
                 <input type="text" id="tenThietBi" name="tenThietBi" value="@Nhap("tenThietBi")" maxlength="100" list="deviceSuggestions" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" placeholder="Nhập tên hoặc chọn từ gợi ý (VD: Dell Inspiron 15, PC Gaming...)" required autocomplete="off" />
@@ -209,152 +220,149 @@
                     <option value="PC Văn Phòng B560"></option>
                     <option value="PC Gaming Z690"></option>
                 </datalist>
-                <div class="mt-2" style="font-size:12.5px; color:var(--c-info); font-weight:500;">
-                    <i class="bi bi-info-circle me-1"></i> Bạn có thể tự gõ tên thiết bị mới hoặc click 2 lần vào ô để xem danh sách gợi ý.
-                </div>
             </div>
 
-            <div class="row mb-4">
-                <div class="col-md-6">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label for="cauHinh" class="form-label fw-bold mb-0" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Device specifications">Cấu hình thiết bị</label>
-                        <button type="button" class="btn btn-xs btn-link p-0 text-decoration-none" style="font-size: 12px; color: var(--c-info);" onclick="togglePanel(event, 'configPanel')">
-                            <i class="bi bi-chevron-up" id="configPanelIcon"></i> <span id="configPanelText">Ẩn gợi ý</span>
-                        </button>
-                    </div>
-                    <textarea id="cauHinh" name="cauHinh" maxlength="255" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" rows="4" placeholder="VD: CPU i5-12400, RAM 16GB, SSD 512GB, GPU RTX 3060...">@Nhap("cauHinh")</textarea>
-                    
-                    <div id="configPanel" class="suggestion-panel show">
-                        <div style="font-size: 12px; color: var(--text3); font-weight: 600; margin-bottom: 8px;">
-                            <i class="bi bi-tag-fill text-info me-1"></i> Gợi ý cấu hình nhanh (click để thêm)
-                        </div>
-                        
-                        <div class="mb-2 d-flex align-items-start">
-                            <span class="text-secondary pt-1" style="font-size: 11px; min-width: 50px; font-weight: 500; flex-shrink: 0;">CPU:</span>
-                            <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
-                                <button type="button" class="suggestion-pill cpu" onclick="addSpec(event, 'Intel Core i3')">Core i3</button>
-                                <button type="button" class="suggestion-pill cpu" onclick="addSpec(event, 'Intel Core i5')">Core i5</button>
-                                <button type="button" class="suggestion-pill cpu" onclick="addSpec(event, 'Intel Core i7')">Core i7</button>
-                                <button type="button" class="suggestion-pill cpu" onclick="addSpec(event, 'AMD Ryzen 5')">Ryzen 5</button>
-                                <button type="button" class="suggestion-pill cpu" onclick="addSpec(event, 'AMD Ryzen 7')">Ryzen 7</button>
-                            </div>
-                        </div>
-                        
-                        <div class="mb-2 d-flex align-items-start">
-                            <span class="text-secondary pt-1" style="font-size: 11px; min-width: 50px; font-weight: 500; flex-shrink: 0;">RAM:</span>
-                            <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
-                                <button type="button" class="suggestion-pill ram" onclick="addSpec(event, 'RAM 8GB')">8GB</button>
-                                <button type="button" class="suggestion-pill ram" onclick="addSpec(event, 'RAM 16GB')">16GB</button>
-                                <button type="button" class="suggestion-pill ram" onclick="addSpec(event, 'RAM 32GB')">32GB</button>
-                            </div>
-                        </div>
-                        
-                        <div class="mb-2 d-flex align-items-start">
-                            <span class="text-secondary pt-1" style="font-size: 11px; min-width: 50px; font-weight: 500; flex-shrink: 0;">GPU:</span>
-                            <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
-                                <button type="button" class="suggestion-pill gpu" onclick="addSpec(event, 'RTX 3060')">RTX 3060</button>
-                                <button type="button" class="suggestion-pill gpu" onclick="addSpec(event, 'RTX 4060')">RTX 4060</button>
-                                <button type="button" class="suggestion-pill gpu" onclick="addSpec(event, 'GTX 1650')">GTX 1650</button>
-                            </div>
-                        </div>
-
-                        <div class="d-flex align-items-start">
-                            <span class="text-secondary pt-1" style="font-size: 11px; min-width: 50px; font-weight: 500; flex-shrink: 0;">Card:</span>
-                            <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
-                                <button type="button" class="suggestion-pill card-gpu" onclick="addSpec(event, 'Card Onboard')">Onboard</button>
-                                <button type="button" class="suggestion-pill card-gpu" onclick="addSpec(event, 'Card Nvidia Geforce')">Nvidia</button>
-                                <button type="button" class="suggestion-pill card-gpu" onclick="addSpec(event, 'Card AMD Radeon')">AMD Radeon</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6 mt-3 mt-md-0">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label for="ngoaiQuan" class="form-label fw-bold mb-0" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Physical condition">Tình trạng ngoại quan</label>
-                        <button type="button" class="btn btn-xs btn-link p-0 text-decoration-none" style="font-size: 12px; color: var(--c-info);" onclick="togglePanel(event, 'appearancePanel')">
-                            <i class="bi bi-chevron-up" id="appearancePanelIcon"></i> <span id="appearancePanelText">Ẩn gợi ý</span>
-                        </button>
-                    </div>
-                    <textarea id="ngoaiQuan" name="ngoaiQuan" maxlength="500" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" rows="4" placeholder="VD: Vỏ máy nguyên vẹn, không trầy xước. Màn hình sáng đều. Bàn phím có 2 phím liệt...">@Nhap("ngoaiQuan")</textarea>
-                    
-                    <div id="appearancePanel" class="suggestion-panel show">
-                        <div style="font-size: 12px; color: var(--text3); font-weight: 600; margin-bottom: 8px;">
-                            <i class="bi bi-tag-fill text-info me-1"></i> Gợi ý ngoại quan nhanh (click để thêm)
-                        </div>
-                        
-                        <div class="mb-2 d-flex align-items-start">
-                            <span class="text-secondary pt-1" style="font-size: 11px; min-width: 65px; font-weight: 500; flex-shrink: 0;">Màn hình:</span>
-                            <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
-                                <button type="button" class="suggestion-pill ap-screen" onclick="addAppearance(event, 'Màn hình sáng đều')">Sáng đều</button>
-                                <button type="button" class="suggestion-pill ap-screen" onclick="addAppearance(event, 'Màn hình trầy xước')">Trầy xước</button>
-                                <button type="button" class="suggestion-pill ap-screen" onclick="addAppearance(event, 'Màn hình kẻ sọc')">Kẻ sọc</button>
-                                <button type="button" class="suggestion-pill ap-screen" onclick="addAppearance(event, 'Màn hình ám ố')">Ám ố</button>
-                            </div>
-                        </div>
-                        
-                        <div class="mb-2 d-flex align-items-start">
-                            <span class="text-secondary pt-1" style="font-size: 11px; min-width: 65px; font-weight: 500; flex-shrink: 0;">Vỏ máy:</span>
-                            <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
-                                <button type="button" class="suggestion-pill ap-body" onclick="addAppearance(event, 'Vỏ đẹp nguyên vẹn')">Đẹp nguyên vẹn</button>
-                                <button type="button" class="suggestion-pill ap-body" onclick="addAppearance(event, 'Vỏ trầy xước nhẹ')">Trầy xước nhẹ</button>
-                                <button type="button" class="suggestion-pill ap-body" onclick="addAppearance(event, 'Vỏ móp méo góc')">Móp méo góc</button>
-                                <button type="button" class="suggestion-pill ap-body" onclick="addAppearance(event, 'Vỏ nứt bể nhựa')">Nứt bể</button>
-                            </div>
-                        </div>
-                        
-                        <div class="mb-2 d-flex align-items-start">
-                            <span class="text-secondary pt-1" style="font-size: 11px; min-width: 65px; font-weight: 500; flex-shrink: 0;">Phím/Pad:</span>
-                            <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
-                                <button type="button" class="suggestion-pill ap-keyboard" onclick="addAppearance(event, 'Bàn phím bình thường')">Bình thường</button>
-                                <button type="button" class="suggestion-pill ap-keyboard" onclick="addAppearance(event, 'Bàn phím liệt phím')">Liệt phím</button>
-                                <button type="button" class="suggestion-pill ap-keyboard" onclick="addAppearance(event, 'Bàn phím mất phím')">Mất nút</button>
-                                <button type="button" class="suggestion-pill ap-keyboard" onclick="addAppearance(event, 'Touchpad hỏng')">Hỏng touchpad</button>
-                            </div>
-                        </div>
-
-                        <div class="d-flex align-items-start">
-                            <span class="text-secondary pt-1" style="font-size: 11px; min-width: 65px; font-weight: 500; flex-shrink: 0;">Linh kiện:</span>
-                            <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
-                                <button type="button" class="suggestion-pill ap-other" onclick="addAppearance(event, 'Có kèm sạc')">Kèm sạc</button>
-                                <button type="button" class="suggestion-pill ap-other" onclick="addAppearance(event, 'Có kèm túi chống sốc')">Kèm túi</button>
-                                <button type="button" class="suggestion-pill ap-other" onclick="addAppearance(event, 'Có kèm chuột')">Kèm chuột</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <h6 class="fw-bold mb-3 border-bottom pb-2" style="color:var(--text);border-color:var(--border)!important;" data-ui-en="Incident details">Thông tin sự cố</h6>
-            <div class="mb-3">
+            <div class="mb-4">
                 <label for="moTaSuCo" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Initial issue description">Mô tả sự cố ban đầu</label>
-                <textarea id="moTaSuCo" name="moTaSuCo" class="form-control" rows="3" maxlength="4000">@Nhap("moTaSuCo")</textarea>
-            </div>
-            <div id="goiYYeuCau" class="mb-3 small" role="status" style="display:none; color: var(--text-muted);"></div>
-            <div class="row mb-4">
-                <div class="col-md-6">
-                    <label for="phanLoaiYeuCau" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Request category">Phân loại yêu cầu</label>
-                    <input id="phanLoaiYeuCau" name="phanLoaiYeuCau" value="@Nhap("phanLoaiYeuCau")" class="form-control" maxlength="100" />
-                </div>
-                <div class="col-md-6 mt-3 mt-md-0">
-                    <label for="mucDoUuTien" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Technician-selected priority">Mức độ ưu tiên do KTV chọn</label>
-                    <select id="mucDoUuTien" name="mucDoUuTien" class="form-select">
-                        <option value="" data-ui-en="Not selected">Chưa chọn</option>
-                        @foreach (var muc in QuanLySuCoMayTinh.Services.YeuCauSuggester.MucDos)
-                        {
-                            <option value="@muc" selected="@(uuTien == muc)" data-ui-en="@(muc switch { "Cao" => "High", "Trung bình" => "Medium", "Thấp" => "Low", _ => muc })">@muc</option>
-                        }
-                    </select>
-                </div>
+                <textarea id="moTaSuCo" name="moTaSuCo" class="form-control shadow-sm" style="font-size: 14px; padding: 10px 15px;" rows="4" maxlength="4000" placeholder="VD: Máy đang dùng thì tắt màn hình, quạt vẫn quay..." data-en-placeholder="e.g. The screen goes black while in use but the fan keeps running">@Nhap("moTaSuCo")</textarea>
+                <div id="goiYYeuCau" class="mt-2 small" role="status" style="display:none; color: var(--text-muted);"></div>
             </div>
 
-            <div class="alert mt-4" style="font-size: 13px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.3); background-color: rgba(56,189,248,0.1); color:var(--c-info);">
-                <i class="bi bi-info-circle me-1"></i> Trạng thái, Người tiếp nhận và Thời gian nhận sẽ được hệ thống ghi nhận tự động.
-            </div>
+            <details class="them-thong-tin mb-4" open="@coThongTinThem">
+                <summary><span data-ui-en="More details (optional)">Thông tin thêm (không bắt buộc)</span><small data-ui-en="Specifications, condition, category, priority">Cấu hình, ngoại quan, phân loại, ưu tiên</small></summary>
+                <div class="pt-3">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="cauHinh" class="form-label fw-bold mb-0" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Device specifications">Cấu hình thiết bị</label>
+                                <button type="button" class="btn btn-xs btn-link p-0 text-decoration-none" style="font-size: 12px; color: var(--c-info);" onclick="togglePanel(event, 'configPanel')" aria-expanded="false" aria-controls="configPanel">
+                                    <i class="bi bi-chevron-down" id="configPanelIcon"></i> <span id="configPanelText">Hiện gợi ý</span>
+                                </button>
+                            </div>
+                            <textarea id="cauHinh" name="cauHinh" maxlength="255" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" rows="4" placeholder="VD: CPU i5-12400, RAM 16GB, SSD 512GB, GPU RTX 3060...">@Nhap("cauHinh")</textarea>
+                    
+                            <div id="configPanel" class="suggestion-panel">
+                                <div style="font-size: 12px; color: var(--text3); font-weight: 600; margin-bottom: 8px;">
+                                    <i class="bi bi-tag-fill text-info me-1"></i> Gợi ý cấu hình nhanh (click để thêm)
+                                </div>
+                        
+                                <div class="mb-2 d-flex align-items-start">
+                                    <span class="text-secondary pt-1" style="font-size: 11px; min-width: 50px; font-weight: 500; flex-shrink: 0;">CPU:</span>
+                                    <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
+                                        <button type="button" class="suggestion-pill cpu" onclick="addSpec(event, 'Intel Core i3')">Core i3</button>
+                                        <button type="button" class="suggestion-pill cpu" onclick="addSpec(event, 'Intel Core i5')">Core i5</button>
+                                        <button type="button" class="suggestion-pill cpu" onclick="addSpec(event, 'Intel Core i7')">Core i7</button>
+                                        <button type="button" class="suggestion-pill cpu" onclick="addSpec(event, 'AMD Ryzen 5')">Ryzen 5</button>
+                                        <button type="button" class="suggestion-pill cpu" onclick="addSpec(event, 'AMD Ryzen 7')">Ryzen 7</button>
+                                    </div>
+                                </div>
+                        
+                                <div class="mb-2 d-flex align-items-start">
+                                    <span class="text-secondary pt-1" style="font-size: 11px; min-width: 50px; font-weight: 500; flex-shrink: 0;">RAM:</span>
+                                    <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
+                                        <button type="button" class="suggestion-pill ram" onclick="addSpec(event, 'RAM 8GB')">8GB</button>
+                                        <button type="button" class="suggestion-pill ram" onclick="addSpec(event, 'RAM 16GB')">16GB</button>
+                                        <button type="button" class="suggestion-pill ram" onclick="addSpec(event, 'RAM 32GB')">32GB</button>
+                                    </div>
+                                </div>
+                        
+                                <div class="mb-2 d-flex align-items-start">
+                                    <span class="text-secondary pt-1" style="font-size: 11px; min-width: 50px; font-weight: 500; flex-shrink: 0;">GPU:</span>
+                                    <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
+                                        <button type="button" class="suggestion-pill gpu" onclick="addSpec(event, 'RTX 3060')">RTX 3060</button>
+                                        <button type="button" class="suggestion-pill gpu" onclick="addSpec(event, 'RTX 4060')">RTX 4060</button>
+                                        <button type="button" class="suggestion-pill gpu" onclick="addSpec(event, 'GTX 1650')">GTX 1650</button>
+                                    </div>
+                                </div>
 
-            <div class="mt-4 d-flex justify-content-end gap-2">
+                                <div class="d-flex align-items-start">
+                                    <span class="text-secondary pt-1" style="font-size: 11px; min-width: 50px; font-weight: 500; flex-shrink: 0;">Card:</span>
+                                    <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
+                                        <button type="button" class="suggestion-pill card-gpu" onclick="addSpec(event, 'Card Onboard')">Onboard</button>
+                                        <button type="button" class="suggestion-pill card-gpu" onclick="addSpec(event, 'Card Nvidia Geforce')">Nvidia</button>
+                                        <button type="button" class="suggestion-pill card-gpu" onclick="addSpec(event, 'Card AMD Radeon')">AMD Radeon</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mt-3 mt-md-0">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="ngoaiQuan" class="form-label fw-bold mb-0" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Physical condition">Tình trạng ngoại quan</label>
+                                <button type="button" class="btn btn-xs btn-link p-0 text-decoration-none" style="font-size: 12px; color: var(--c-info);" onclick="togglePanel(event, 'appearancePanel')" aria-expanded="false" aria-controls="appearancePanel">
+                                    <i class="bi bi-chevron-down" id="appearancePanelIcon"></i> <span id="appearancePanelText">Hiện gợi ý</span>
+                                </button>
+                            </div>
+                            <textarea id="ngoaiQuan" name="ngoaiQuan" maxlength="500" class="form-control shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" rows="4" placeholder="VD: Vỏ máy nguyên vẹn, không trầy xước. Màn hình sáng đều. Bàn phím có 2 phím liệt...">@Nhap("ngoaiQuan")</textarea>
+                    
+                            <div id="appearancePanel" class="suggestion-panel">
+                                <div style="font-size: 12px; color: var(--text3); font-weight: 600; margin-bottom: 8px;">
+                                    <i class="bi bi-tag-fill text-info me-1"></i> Gợi ý ngoại quan nhanh (click để thêm)
+                                </div>
+                        
+                                <div class="mb-2 d-flex align-items-start">
+                                    <span class="text-secondary pt-1" style="font-size: 11px; min-width: 65px; font-weight: 500; flex-shrink: 0;">Màn hình:</span>
+                                    <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
+                                        <button type="button" class="suggestion-pill ap-screen" onclick="addAppearance(event, 'Màn hình sáng đều')">Sáng đều</button>
+                                        <button type="button" class="suggestion-pill ap-screen" onclick="addAppearance(event, 'Màn hình trầy xước')">Trầy xước</button>
+                                        <button type="button" class="suggestion-pill ap-screen" onclick="addAppearance(event, 'Màn hình kẻ sọc')">Kẻ sọc</button>
+                                        <button type="button" class="suggestion-pill ap-screen" onclick="addAppearance(event, 'Màn hình ám ố')">Ám ố</button>
+                                    </div>
+                                </div>
+                        
+                                <div class="mb-2 d-flex align-items-start">
+                                    <span class="text-secondary pt-1" style="font-size: 11px; min-width: 65px; font-weight: 500; flex-shrink: 0;">Vỏ máy:</span>
+                                    <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
+                                        <button type="button" class="suggestion-pill ap-body" onclick="addAppearance(event, 'Vỏ đẹp nguyên vẹn')">Đẹp nguyên vẹn</button>
+                                        <button type="button" class="suggestion-pill ap-body" onclick="addAppearance(event, 'Vỏ trầy xước nhẹ')">Trầy xước nhẹ</button>
+                                        <button type="button" class="suggestion-pill ap-body" onclick="addAppearance(event, 'Vỏ móp méo góc')">Móp méo góc</button>
+                                        <button type="button" class="suggestion-pill ap-body" onclick="addAppearance(event, 'Vỏ nứt bể nhựa')">Nứt bể</button>
+                                    </div>
+                                </div>
+                        
+                                <div class="mb-2 d-flex align-items-start">
+                                    <span class="text-secondary pt-1" style="font-size: 11px; min-width: 65px; font-weight: 500; flex-shrink: 0;">Phím/Pad:</span>
+                                    <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
+                                        <button type="button" class="suggestion-pill ap-keyboard" onclick="addAppearance(event, 'Bàn phím bình thường')">Bình thường</button>
+                                        <button type="button" class="suggestion-pill ap-keyboard" onclick="addAppearance(event, 'Bàn phím liệt phím')">Liệt phím</button>
+                                        <button type="button" class="suggestion-pill ap-keyboard" onclick="addAppearance(event, 'Bàn phím mất phím')">Mất nút</button>
+                                        <button type="button" class="suggestion-pill ap-keyboard" onclick="addAppearance(event, 'Touchpad hỏng')">Hỏng touchpad</button>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-start">
+                                    <span class="text-secondary pt-1" style="font-size: 11px; min-width: 65px; font-weight: 500; flex-shrink: 0;">Linh kiện:</span>
+                                    <div class="d-flex flex-wrap gap-2" style="flex-grow: 1;">
+                                        <button type="button" class="suggestion-pill ap-other" onclick="addAppearance(event, 'Có kèm sạc')">Kèm sạc</button>
+                                        <button type="button" class="suggestion-pill ap-other" onclick="addAppearance(event, 'Có kèm túi chống sốc')">Kèm túi</button>
+                                        <button type="button" class="suggestion-pill ap-other" onclick="addAppearance(event, 'Có kèm chuột')">Kèm chuột</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="phanLoaiYeuCau" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Request category">Phân loại yêu cầu</label>
+                            <input id="phanLoaiYeuCau" name="phanLoaiYeuCau" value="@Nhap("phanLoaiYeuCau")" class="form-control" maxlength="100" />
+                        </div>
+                        <div class="col-md-6 mt-3 mt-md-0">
+                            <label for="mucDoUuTien" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);" data-ui-en="Technician-selected priority">Mức độ ưu tiên do KTV chọn</label>
+                            <select id="mucDoUuTien" name="mucDoUuTien" class="form-select">
+                                <option value="" data-ui-en="Not selected">Chưa chọn</option>
+                                @foreach (var muc in QuanLySuCoMayTinh.Services.YeuCauSuggester.MucDos)
+                                {
+                                    <option value="@muc" selected="@(uuTien == muc)" data-ui-en="@(muc switch { "Cao" => "High", "Trung bình" => "Medium", "Thấp" => "Low", _ => muc })">@muc</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <div class="mt-4 d-flex flex-wrap justify-content-end gap-2">
                 <button type="submit" name="submitAction" value="save" class="hd-btn hd-btn-outline px-4 py-2" style="font-size: 14px;">Lưu phiếu</button>
                 <button type="submit" name="submitAction" value="diagnose" class="hd-btn hd-btn-primary px-4 py-2" style="font-size: 14px;">
-                    <i class="bi bi-robot me-1"></i> Chẩn đoán
+                    <i class="bi bi-robot me-1"></i> <span data-ui-en="Save and diagnose">Lưu và chẩn đoán</span>
                 </button>
             </div>
         </form>
@@ -362,6 +370,46 @@
 </div>
 
 @section Scripts {
+    <script>
+        // Số điện thoại cũ: điền sẵn tên khách đã lưu, báo rõ khi tên đang gõ khác tên đã lưu.
+        (function () {
+            const sdt = document.getElementById('soDienThoai'), ten = document.getElementById('tenKhachHang'), bao = document.getElementById('khachCu');
+            const token = document.querySelector('input[name="__RequestVerificationToken"]');
+            let tenDaLuu = null, tuDien = null, hen, lan = 0;
+            const gon = s => s.trim().replace(/\s+/g, ' ');
+            function chu(vi, en) { const s = document.createElement('span'); s.dataset.uiEn = en; s.textContent = vi; return s; }
+            function hien() {
+                bao.hidden = !tenDaLuu;
+                if (!tenDaLuu) return;
+                const khac = gon(ten.value) !== gon(tenDaLuu);
+                bao.classList.toggle('khac-ten', khac);
+                const b = document.createElement('strong');
+                b.translate = false; b.textContent = tenDaLuu;
+                bao.replaceChildren(...(khac
+                    ? [chu('Số này đã lưu tên', 'This number is saved under'), ' ', b, '. ', chu('Phiếu sẽ dùng tên đã lưu.', 'The ticket will use the saved name.')]
+                    : [chu('Khách cũ, đã có trong hệ thống.', 'Returning customer, already on file.')]));
+            }
+            async function tra() {
+                const luot = ++lan;
+                let moi = null;
+                if (/^(\+84|0)[0-9]{8,10}$/.test(sdt.value.replace(/[\s.\-]/g, ''))) {
+                    try {
+                        const r = await fetch('@Url.Action("Ten", "TraCuuKhach")', { method: 'POST', headers: { Accept: 'application/json' },
+                            body: new URLSearchParams({ soDienThoai: sdt.value, __RequestVerificationToken: token.value }) });
+                        if (r.ok) moi = (await r.json()).ten;
+                    } catch (e) { /* không tra được thì người dùng tự gõ tên như bình thường */ }
+                }
+                if (luot !== lan) return; // số đã đổi trong lúc chờ
+                tenDaLuu = moi;
+                if (tenDaLuu && (!ten.value.trim() || ten.value === tuDien)) ten.value = tuDien = tenDaLuu;
+                else if (!tenDaLuu && tuDien !== null && ten.value === tuDien) { ten.value = ''; tuDien = null; }
+                hien();
+            }
+            sdt.addEventListener('input', () => { clearTimeout(hen); hen = setTimeout(tra, 350); });
+            ten.addEventListener('input', hien);
+            if (sdt.value) tra();
+        })();
+    </script>
     <script>
         (function () {
             const ta = document.querySelector('textarea[name="moTaSuCo"]');
@@ -391,7 +439,8 @@
             const textSpan = document.getElementById(panelId + 'Text');
             if (!panel) return;
             
-            panel.classList.toggle('show');
+            const mo = panel.classList.toggle('show');
+            e?.currentTarget.setAttribute('aria-expanded', mo);
             
             if (panel.classList.contains('show')) {
                 if (icon) {

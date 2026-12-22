@@ -166,6 +166,8 @@
     text-align: center; padding: 60px 24px;
     color:var(--text-light);
 }
+.lk-nhap { margin: auto; background: var(--surface-solid); color: var(--text); }
+.lk-nhap::backdrop { background: rgba(0,0,0,0.5); }
 .lk-empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
 </style>
 
@@ -234,7 +236,7 @@
         else
         {
             <div class="table-responsive">
-            <table class="lk-table" id="lkTable">
+            <table class="lk-table hd-cards" id="lkTable">
                 <thead>
                     <tr>
                         <th>#</th>
@@ -251,12 +253,12 @@
                     {
                         var qtyClass = lk.SoLuongTon <= 0 ? "low" : (lk.SoLuongTon <= 5 ? "mid" : "ok");
                         <tr data-name="@lk.TenLK.ToLower()" data-loai="@lk.LoaiLK" data-status="@(lk.CoTrangThai ? "active" : "inactive")">
-                            <td><span class="lk-id">LK-@lk.MaLK.ToString("D3")</span></td>
-                            <td>
+                            <td class="c-ma"><span class="lk-id">LK-@lk.MaLK.ToString("D3")</span></td>
+                            <td class="c-chinh">
                                 <div class="lk-name">@lk.TenLK</div>
                             </td>
-                            <td><span class="lk-loai-tag" data-ui-en="@QuanLySuCoMayTinh.Services.UiLanguage.PartCategoryEnglish(lk.LoaiLK)">@lk.LoaiLK</span></td>
-                            <td>
+                            <td class="c-an"><span class="lk-loai-tag" data-ui-en="@QuanLySuCoMayTinh.Services.UiLanguage.PartCategoryEnglish(lk.LoaiLK)">@lk.LoaiLK</span></td>
+                            <td class="c-phu">
                                 <span class="lk-qty @qtyClass">@lk.SoLuongTon</span>
                                 <small style="color:var(--text-muted); font-size:11px;" data-ui-en="units"> cái</small>
                                 @if (lk.SoLuongTon <= 5 && lk.SoLuongTon > 0)
@@ -268,8 +270,8 @@
                                     <span title="Hết hàng" style="color:var(--c-err); margin-left:4px; font-size:11px;">✗</span>
                                 }
                             </td>
-                            <td><span class="lk-price">@string.Format("{0:N0} đ", lk.DonGia)</span></td>
-                            <td>
+                            <td class="c-ngay"><span class="lk-price">@string.Format("{0:N0} đ", lk.DonGia)</span></td>
+                            <td class="c-tt">
                                 @if (lk.CoTrangThai)
                                 {
                                     <span class="lk-badge lk-badge-active">
@@ -285,8 +287,12 @@
                             </td>
                             @if (laAdmin)
                             {
-                            <td>
-                                <div style="display:flex; gap:6px; justify-content:flex-end;">
+                            <td class="c-nut c-rong">
+                                <div style="display:flex; gap:6px; justify-content:flex-end; align-items:center;">
+                                    <button type="button" class="hd-btn hd-btn-outline hd-btn-sm" style="white-space:nowrap"
+                                            data-id="@lk.MaLK" data-ten="@lk.TenLK" data-ton="@lk.SoLuongTon" onclick="moNhapKho(this)">
+                                        <i class="bi bi-plus-lg" aria-hidden="true"></i> <span data-ui-en="Add stock">Nhập thêm</span>
+                                    </button>
                                     <a asp-action="Edit" asp-route-id="@lk.MaLK" class="lk-btn-icon lk-btn-edit" title="Chỉnh sửa">
                                         <i class="bi bi-pencil"></i>
                                     </a>
@@ -305,6 +311,26 @@
         }
     </div>
 </div>
+
+@if (laAdmin)
+{
+<!-- NHẬP THÊM HÀNG: máy chủ tự cộng vào số tồn đang có -->
+<dialog id="nhapKho" class="hd-modal lk-nhap" aria-labelledby="nhapKhoTieuDe">
+    <form asp-action="NhapKho" method="post">
+        <h2 class="hd-modal-title" id="nhapKhoTieuDe" data-ui-en="Add stock">Nhập thêm hàng</h2>
+        <p class="mb-3"><strong id="nhapKhoTen" translate="no"></strong><br><span data-ui-en="Currently in stock:">Tồn hiện tại:</span> <strong id="nhapKhoTon"></strong></p>
+        <input type="hidden" name="id" id="nhapKhoId" />
+        <div class="hd-modal-field">
+            <label class="hd-modal-label" for="nhapKhoSo" data-ui-en="Quantity received">Số lượng nhập thêm</label>
+            <input class="hd-modal-input" type="number" id="nhapKhoSo" name="soLuongNhap" min="1" max="@QuanLySuCoMayTinh.Controllers.LinhKienController.NhapToiDa" step="1" inputmode="numeric" required />
+        </div>
+        <div class="hd-modal-footer">
+            <button type="button" class="hd-btn hd-btn-outline" onclick="this.closest('dialog').close()" data-ui-en="Cancel">Hủy</button>
+            <button type="submit" class="hd-btn hd-btn-primary" data-ui-en="Add to stock">Nhập kho</button>
+        </div>
+    </form>
+</dialog>
+}
 
 <!-- DELETE CONFIRM MODAL -->
 <div id="deleteModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.6); backdrop-filter:blur(4px); align-items:center; justify-content:center;">
@@ -354,6 +380,15 @@
     searchInput.addEventListener('input', applyFilters);
     filterLoai.addEventListener('change', applyFilters);
     filterStatus.addEventListener('change', applyFilters);
+
+    function moNhapKho(nut) {
+        document.getElementById('nhapKhoId').value = nut.dataset.id;
+        document.getElementById('nhapKhoTen').textContent = nut.dataset.ten;
+        document.getElementById('nhapKhoTon').textContent = nut.dataset.ton;
+        document.getElementById('nhapKhoSo').value = '';
+        document.getElementById('nhapKho').showModal();
+        document.getElementById('nhapKhoSo').focus();
+    }
 
     // Delete modal
     function confirmDelete(id, name) {
