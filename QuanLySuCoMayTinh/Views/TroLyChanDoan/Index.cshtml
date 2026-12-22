@@ -163,8 +163,8 @@
     .tc-search-input::placeholder { color: var(--text-light); }
 
     .ai-page .tc-search-box { border-radius: 12px; }
-    .tc-description-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    .tc-description-row input { flex: 1 1 240px; min-width: 0; }
+    .tc-description-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+    .tc-description-row textarea { flex: 1 1 240px; min-width: 0; }
     .tc-selected { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-bottom: 14px; }
     .tc-selected[hidden] { display: none; }
     .tc-selected .tc-search-pills-container { flex: 1 1 220px; min-width: 0; }
@@ -350,6 +350,17 @@
 
     <div class="cd-workspace" id="cdWorkspace" role="region" aria-label="Khu vực chẩn đoán AI">
     <partial name="_DiagnosisScan" model="null" />
+    @if (ViewBag.CanhBaoPhieu is string canhBao)
+    {
+        <div class="phieu-canh-bao mb-4" id="canhBaoPhieu" role="alert">
+            <p>@canhBao</p>
+            @if (ViewBag.CoPhieuDeXem == true)
+            {
+                <a asp-controller="PhieuTiepNhan" asp-action="Details" asp-route-id="@ViewBag.SelectedMaPhieu" data-ui-en="View ticket">Xem phiếu</a>
+            }
+        </div>
+    }
+    <form id="frmNhanCa" asp-controller="PhieuTiepNhan" asp-action="NhanCa" method="post"><input type="hidden" name="id" /></form>
     <form asp-action="XuLyChanDoan" method="post" id="frmChanDoan">
         @Html.AntiForgeryToken()
         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
@@ -365,25 +376,29 @@
                         <label for="cdTicketSelect" class="form-label-text"><span data-ui-en="Intake ticket">Phiếu tiếp nhận</span> <span class="text-danger">*</span></label>
                         <select id="cdTicketSelect" name="MaPhieu" class="ai-select mb-3" required>
                             <option value="" data-ui-en="-- Select an intake ticket --">-- Chọn phiếu tiếp nhận --</option>
-                            @foreach (var phieu in ViewBag.DanhSachPhieu)
+                            @foreach (var phieu in (List<QuanLySuCoMayTinh.Models.PhieuTiepNhan>)ViewBag.DanhSachPhieu)
                             {
-                                if (ViewBag.SelectedMaPhieu != null && (int)ViewBag.SelectedMaPhieu == (int)phieu.MaPhieu)
-                                {
-                                    <option value="@phieu.MaPhieu" selected="selected">
-                                        #HD-@(((int)phieu.MaPhieu).ToString("D4")) - @phieu.KhachHang?.HoTen (@phieu.ThietBi?.TenTB)
-                                    </option>
-                                }
-                                else
-                                {
-                                    <option value="@phieu.MaPhieu">
-                                        #HD-@(((int)phieu.MaPhieu).ToString("D4")) - @phieu.KhachHang?.HoTen (@phieu.ThietBi?.TenTB)
-                                    </option>
-                                }
+                                <option value="@phieu.MaPhieu" selected="@(ViewBag.SelectedMaPhieu != null && (int)ViewBag.SelectedMaPhieu == phieu.MaPhieu)"
+                                        data-mo-ta="@QuanLySuCoMayTinh.Controllers.TroLyChanDoanController.MoTaChoTroLy(phieu.MoTaSuCo)"
+                                        data-can-nhan="@(phieu.TrangThai == "Chờ khám" && !QuanLySuCoMayTinh.Controllers.PhieuQuyen.DuocSua(User, phieu) ? "1" : null)">
+                                    #HD-@phieu.MaPhieu.ToString("D4") - @phieu.KhachHang?.HoTen (@phieu.ThietBi?.TenTB)
+                                </option>
                             }
                         </select>
+                        <div class="phieu-canh-bao" id="canNhanCa" role="status" hidden>
+                            <p data-ui-en="Accept this ticket before diagnosing it.">Phiếu này chưa có người nhận. Hãy nhận ca trước khi chẩn đoán.</p>
+                            <button type="submit" form="frmNhanCa" class="hd-btn hd-btn-primary hd-btn-sm" data-ui-en="Accept ticket">Nhận ca kiểm tra</button>
+                        </div>
                         <div class="info-box">
                             <i class="bi bi-info-circle me-1"></i>
-                            <span data-ui-en="Shows tickets awaiting diagnosis or under inspection.">Hiển thị các phiếu ở trạng thái Chờ khám hoặc Đang kiểm tra.</span>
+                            @if (User.IsInRole("Admin KTV"))
+                            {
+                                <span data-ui-en="Shows tickets awaiting diagnosis or under inspection.">Hiển thị các phiếu ở trạng thái Chờ khám hoặc Đang kiểm tra.</span>
+                            }
+                            else
+                            {
+                                <span data-ui-en="Shows your tickets under inspection and tickets waiting to be accepted.">Hiển thị phiếu bạn đang kiểm tra và phiếu đang chờ nhận.</span>
+                            }
                         </div>
                         <label class="form-label fw-semibold mt-3" for="ghiChuChanDoan" data-ui-en="Diagnostic note">Ghi chú chẩn đoán</label>
                         <textarea class="form-control" name="ghiChuChanDoan" id="ghiChuChanDoan" rows="4"
@@ -412,8 +427,8 @@
                                 <i class="bi bi-chat-left-text me-1"></i><span data-ui-en="Describe the issue (Vietnamese or English)">Mô tả sự cố (tiếng Việt hoặc tiếng Anh)</span>
                             </label>
                             <div class="tc-description-row">
-                                <input type="text" id="moTaTuDo" name="moTaTuDo" value="@ViewBag.MoTaTuDo" class="form-control" maxlength="2000"
-                                       data-en-placeholder="For example: the computer shuts down and the fan is loud" placeholder="VD: máy tự tắt, quạt kêu to, rất nóng / laptop won't charge and drains fast">
+                                <textarea id="moTaTuDo" name="moTaTuDo" class="form-control" rows="3" maxlength="2000"
+                                          data-en-placeholder="For example: the computer shuts down and the fan is loud" placeholder="VD: máy tự tắt, quạt kêu to, rất nóng / laptop won't charge and drains fast">@ViewBag.MoTaTuDo</textarea>
                                 <button type="button" class="btn btn-outline-primary" style="white-space:nowrap" onclick="goiYTrieuChung()">
                                     <i class="bi bi-magic me-1"></i><span data-ui-en="Suggest">Gợi ý</span>
                                 </button>
@@ -627,7 +642,7 @@
             if (currentRequest === requestId) box.textContent = (document.documentElement.lang === 'en' ? 'Could not analyze this description.' : 'Không phân tích được mô tả này.');
         }
     }
-    document.getElementById('moTaTuDo').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); goiYTrieuChung(); } });
+    document.getElementById('moTaTuDo').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); goiYTrieuChung(); } });
 
     function clearAll() {
         document.querySelectorAll('input[name="selectedTrieuChungs"]').forEach(cb => cb.checked = false);

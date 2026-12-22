@@ -48,12 +48,36 @@ namespace QuanLySuCoMayTinh.Controllers
         // GET: Hiển thị giao diện Trợ lý chẩn đoán
         public async Task<IActionResult> Index(int? maPhieu)
         {
-            // 1. Lôi mấy cái Phiếu đang "Chờ khám" ra cho KTV chọn
-            ViewBag.DanhSachPhieu = await _context.PhieuTiepNhans
-                .Include(p => p.ThietBi).Include(p => p.KhachHang)
-                .Where(p => p.TrangThai == "Chờ khám" || p.TrangThai == "Đang kiểm tra")
+            // 1. Phiếu chọn được: phiếu "Chờ khám" (ai cũng nhận ca được) và phiếu "Đang kiểm tra" mình được sửa
+            var laAdmin = User.IsInRole("Admin KTV");
+            _ = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actor);
+            var danhSachPhieu = await _context.PhieuTiepNhans
+                .Include(p => p.ThietBi).Include(p => p.KhachHang).Include(p => p.User_KTV)
+                .Where(p => p.TrangThai == "Chờ khám" || (p.TrangThai == "Đang kiểm tra" && (laAdmin || p.MaUser_KTV == actor)))
                 .OrderBy(p => p.NgayNhan)
                 .ToListAsync();
+
+            // Phiếu mở bằng đường dẫn: nạp thêm nếu đang sửa chữa và được sửa (chẩn đoán lại), còn không thì báo ngay lý do.
+            if (maPhieu.HasValue && danhSachPhieu.All(p => p.MaPhieu != maPhieu))
+            {
+                var phieu = await _context.PhieuTiepNhans
+                    .Include(p => p.ThietBi).Include(p => p.KhachHang).Include(p => p.User_KTV)
+                    .FirstOrDefaultAsync(p => p.MaPhieu == maPhieu);
+                if (phieu != null && phieu.TrangThai == "Đang sửa chữa" && User.DuocSua(phieu)) danhSachPhieu.Insert(0, phieu);
+                else
+                {
+                    ViewBag.CanhBaoPhieu = phieu == null
+                        ? Services.UiLanguage.Text(Request, $"Không tìm thấy phiếu #HD-{maPhieu:D4}.", $"Ticket #HD-{maPhieu:D4} was not found.")
+                        : phieu.TrangThai == "Hoàn thành"
+                            ? Services.UiLanguage.Text(Request, $"Phiếu #HD-{maPhieu:D4} đã hoàn thành nên không chẩn đoán lại được.", $"Ticket #HD-{maPhieu:D4} is complete and cannot be diagnosed again.")
+                            : Services.UiLanguage.Text(Request, $"Phiếu #HD-{maPhieu:D4} do {phieu.User_KTV?.FullName} phụ trách. Bạn xem được phiếu nhưng không chẩn đoán được.", $"Ticket #HD-{maPhieu:D4} is assigned to {phieu.User_KTV?.FullName}. You can view it but not diagnose it.");
+                    ViewBag.CoPhieuDeXem = phieu != null;
+                }
+            }
+            ViewBag.DanhSachPhieu = danhSachPhieu;
+            // Mô tả của khách chỉ điền sẵn khi mở trang; lần gửi lại biểu mẫu giữ đúng chữ người dùng đã để.
+            if (HttpMethods.IsGet(Request.Method))
+                ViewBag.MoTaTuDo = MoTaChoTroLy(danhSachPhieu.FirstOrDefault(p => p.MaPhieu == maPhieu)?.MoTaSuCo);
 
             // 2. Lôi hết nguyên cái Từ điển Triệu chứng ra để làm mấy cái checkbox
             var danhSachTrieuChung = await _context.TrieuChungs.ToListAsync();
@@ -68,9 +92,18 @@ namespace QuanLySuCoMayTinh.Controllers
             return View("Index", danhSachTrieuChung);
         }
 
+        /// <summary>Mô tả sự cố của phiếu, cắt vừa ô mô tả của trợ lý (2.000 ký tự).</summary>
+        public static string MoTaChoTroLy(string? moTa)
+        {
+            var s = (moTa ?? "").ReplaceLineEndings("\n").Trim();
+            return s.Length <= 2000 ? s : s[..(char.IsHighSurrogate(s[1999]) ? 1999 : 2000)];
+        }
+
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> ChanDoanLai(int maPhieu, string? moTaTuDo, string? ghiChuChanDoan, int[] selectedTrieuChungs)
         {
+            // Trình duyệt gửi xuống dòng thành 2 ký tự trong khi ô nhập đếm 1, nên phải quy về 1 trước khi so giới hạn.
+            (moTaTuDo, ghiChuChanDoan) = (moTaTuDo?.ReplaceLineEndings("\n"), ghiChuChanDoan?.ReplaceLineEndings("\n"));
             if (moTaTuDo?.Length > 2000 || ghiChuChanDoan?.Length > 1000) return BadRequest();
             ViewBag.MoTaTuDo = moTaTuDo;
             ViewBag.GhiChuChanDoan = ghiChuChanDoan;
@@ -91,8 +124,17 @@ namespace QuanLySuCoMayTinh.Controllers
 
             if (phieu == null) return NotFound();
 
+            (moTaTuDo, ghiChuChanDoan) = (moTaTuDo?.ReplaceLineEndings("\n"), ghiChuChanDoan?.ReplaceLineEndings("\n"));
             ViewBag.MoTaTuDo = moTaTuDo;
             ViewBag.GhiChuChanDoan = ghiChuChanDoan;
+            // Không được sửa phiếu thì báo ngay, không để làm hết chẩn đoán rồi mới bị chặn khi chốt.
+            if (!User.DuocSua(phieu) || phieu.TrangThai == "Hoàn thành")
+            {
+                ViewBag.DaChon = (selectedTrieuChungs ?? []).ToHashSet();
+                if (phieu.TrangThai == "Chờ khám")
+                    ModelState.AddModelError(string.Empty, Services.UiLanguage.Text(Request, "Hãy nhận ca phiếu này trước khi chẩn đoán.", "Accept this ticket before diagnosing it."));
+                return await Index(maPhieu);
+            }
             if (moTaTuDo?.Length > 2000 || ghiChuChanDoan?.Length > 1000)
             {
                 ViewBag.DaChon = (selectedTrieuChungs ?? []).ToHashSet();
@@ -270,6 +312,12 @@ namespace QuanLySuCoMayTinh.Controllers
                  lienQuan.Where(id => id != dau.MaLoiID).All(id => mapDiem[id] < dau.Diem)))
                 goiYChon = dau.MaLoiID;
 
+            var daXacMinh = await _context.LichSuChanDoans
+                .Where(h => h.MaPhieu == maPhieu && h.TrangThaiXacMinh == "Đã xác minh" && h.MaLoiThucTe != null)
+                .Select(h => h.MaLoiThucTe!.Value).ToListAsync();
+            var loiTrenPhieu = await _context.ChiTietLois.AsNoTracking().Where(c => c.MaPhieu == maPhieu).OrderBy(c => c.MaLoi)
+                .Select(c => new Models.ViewModels.LoiTrenPhieu(c.MaLoi, c.MaLoiNavigation.TenLoi, c.MaGiaiPhap, daXacMinh.Contains(c.MaLoi))).ToListAsync();
+
             var thuTu = lienQuan.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
             var vm = new Models.ViewModels.KetQuaChanDoanViewModel
             {
@@ -282,6 +330,7 @@ namespace QuanLySuCoMayTinh.Controllers
                 MaLoiGoiY = goiYChon,
                 GhiChuChanDoan = ghiChuChanDoan?.Trim(),
                 NhomLoiAI = nhomLoiAI,
+                LoiTrenPhieu = loiTrenPhieu,
                 MoTaTuDo = string.IsNullOrWhiteSpace(moTaTuDo) ? null : moTaTuDo
             };
 
@@ -303,8 +352,9 @@ namespace QuanLySuCoMayTinh.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ChotDonSuaChua(int MaPhieu, int? MaLoi, string? TenLoi, int[]? TrieuChungIds, string[]? TrieuChungNames, bool tuDongAI = false, double? bienDiemAI = null, double? xacSuatDungAI = null, int[]? MaLoiIds = null, int[]? MaGiaiPhapIds = null, string? ghiChuChanDoan = null)
+        public async Task<IActionResult> ChotDonSuaChua(int MaPhieu, int? MaLoi, string? TenLoi, int[]? TrieuChungIds, string[]? TrieuChungNames, bool tuDongAI = false, double? bienDiemAI = null, double? xacSuatDungAI = null, int[]? MaLoiIds = null, int[]? MaGiaiPhapIds = null, string? ghiChuChanDoan = null, int[]? MaLoiGo = null)
         {
+            ghiChuChanDoan = ghiChuChanDoan?.ReplaceLineEndings("\n");
             if (ghiChuChanDoan?.Length > 1000) return BadRequest(Services.UiLanguage.Text(Request,
                 "Ghi chú tối đa 1.000 ký tự.", "Notes must be at most 1,000 characters."));
             if (tuDongAI) return BadRequest("Tự chốt AI đã bị vô hiệu hóa.");
@@ -320,6 +370,19 @@ namespace QuanLySuCoMayTinh.Controllers
             if (await _context.MaLois.CountAsync(x=>x.Status && MaLoiIds.Contains(x.MaLoiID)) != MaLoiIds.Length || await _context.GiaiPhaps.CountAsync(x=>x.Status && MaGiaiPhapIds.Contains(x.MaGP)) != MaGiaiPhapIds.Distinct().Count()) return BadRequest("Lỗi hoặc giải pháp không hợp lệ.");
             var symptoms = await _context.TrieuChungs.Where(x=>(TrieuChungIds ?? Array.Empty<int>()).Contains(x.MaTC)).OrderBy(x=>x.MaTC).ToListAsync();
             if (symptoms.Count != (TrieuChungIds ?? Array.Empty<int>()).Distinct().Count()) return BadRequest("Triệu chứng không hợp lệ.");
+
+            // Gỡ lỗi chọn sai: chỉ gỡ đúng những lỗi KTV đánh dấu; lỗi đang là nguyên nhân đã xác minh phải giữ lại (R30).
+            var maGo = (MaLoiGo ?? []).ToHashSet();
+            if (maGo.Overlaps(MaLoiIds)) return this.TrangLoi(400, "Một lỗi không thể vừa gỡ vừa chọn lại.", "A fault cannot be removed and selected at the same time.");
+            var daXacMinh = await _context.LichSuChanDoans
+                .Where(h => h.MaPhieu == MaPhieu && h.TrangThaiXacMinh == "Đã xác minh" && h.MaLoiThucTe != null && maGo.Contains(h.MaLoiThucTe.Value))
+                .Select(h => h.TenLoiThucTeLuuTru ?? "").FirstOrDefaultAsync();
+            if (daXacMinh != null)
+                return this.TrangLoi(409, $"Lỗi \"{daXacMinh}\" đã được xác minh là nguyên nhân thực tế nên không gỡ được. Muốn gỡ, hãy ghi lại kết quả kiểm tra để hủy xác minh trước.", $"\"{daXacMinh}\" is the verified cause and cannot be removed. Record a new retest result first to cancel the verification.");
+            var loiGo = phieu.ChiTietLois.Where(x => maGo.Contains(x.MaLoi)).ToList();
+            var tenLoiGo = await _context.MaLois.Where(x => loiGo.Select(g => g.MaLoi).Contains(x.MaLoiID)).Select(x => x.TenLoi).ToListAsync();
+            _context.ChiTietLois.RemoveRange(loiGo);
+
             TrieuChungIds = symptoms.Select(x=>x.MaTC).ToArray();
             TrieuChungNames = symptoms.Select(x=>x.TenTC).ToArray();
             {
@@ -406,9 +469,10 @@ namespace QuanLySuCoMayTinh.Controllers
                 }
 
                 await transaction.CommitAsync();
-                TempData["Success"] = tuDongAI
-                    ? $"AI đã tự chốt mã lỗi \"{TenLoi}\" cho Phiếu #HD-{MaPhieu:D4} (tin cậy Cao) và chuyển sang Đang sửa chữa. KTV có thể kiểm tra lại ở chi tiết phiếu."
-                    : $"Đã chốt đơn sửa chữa cho Phiếu #HD-{MaPhieu:D4} thành công!";
+                var daGo = string.Join(", ", tenLoiGo);
+                TempData["Success"] = Services.UiLanguage.Text(Request,
+                    $"Đã chốt đơn sửa chữa cho Phiếu #HD-{MaPhieu:D4} thành công!" + (daGo == "" ? "" : $" Đã gỡ lỗi: {daGo}."),
+                    $"Diagnosis confirmed for ticket #HD-{MaPhieu:D4}." + (daGo == "" ? "" : $" Removed: {daGo}."));
             }
 
             return RedirectToAction("Details", "PhieuTiepNhan", new { id = MaPhieu });

@@ -1,0 +1,152 @@
+@* Hộp thêm hạng mục: một lựa chọn 3 loại, chỉ hiện ô của loại đang chọn, lỗi hiện ngay trong hộp. *@
+@model QuanLySuCoMayTinh.Models.PhieuTiepNhan
+@{
+    var goiYIds = ViewBag.GoiYLinhKienIds as List<int> ?? new List<int>();
+    var khoLK = ViewBag.KhoLinhKien as List<QuanLySuCoMayTinh.Models.LinhKien> ?? new List<QuanLySuCoMayTinh.Models.LinhKien>();
+    var goiYParts = khoLK.Where(lk => goiYIds.Contains(lk.MaLK)).ToList();
+    var otherParts = khoLK.Where(lk => !goiYIds.Contains(lk.MaLK)).ToList();
+}
+<dialog id="partModal" class="hd-dialog" aria-labelledby="partModalTitle">
+    <form id="frmAddPart" asp-controller="SuDungLinhKien" asp-action="XuatKho" method="post" data-dich-vu="@Url.Action("ThemDichVu", "ChiTietSuaChua")">
+        <input type="hidden" name="MaPhieu" value="@Model.MaPhieu" />
+        <input type="hidden" name="hinhThuc" value="Thay thế" data-loai="thay sua" />
+        <div class="hd-dialog-dau">
+            <h2 id="partModalTitle" data-ui-en="Add part or service">Thêm linh kiện, dịch vụ</h2>
+            <button type="button" class="icon-btn" aria-label="Đóng" data-en-aria-label="Close" onclick="closePartModal()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <div class="hd-dialog-than">
+            <fieldset class="phieu-loai">
+                <legend class="form-label" data-ui-en="What did you do?">Bạn đã làm gì?</legend>
+                <label><input type="radio" name="loai" value="thay" checked autofocus /> <span data-ui-en="Replace part">Thay linh kiện</span></label>
+                <label><input type="radio" name="loai" value="sua" /> <span data-ui-en="Repair part">Sửa linh kiện</span></label>
+                <label><input type="radio" name="loai" value="dichvu" /> <span data-ui-en="Service">Dịch vụ</span></label>
+            </fieldset>
+
+            <div data-loai="thay sua">
+                @if (goiYParts.Any())
+                {
+                    <div class="mb-3">
+                        <div class="form-label"><span data-ui-en="Suggested for this fault:">Gợi ý theo lỗi:</span> <span translate="no">@Model.MaLoiNavigation?.TenLoi</span></div>
+                        <div class="phieu-goi-y">
+                            @foreach (var lk in goiYParts)
+                            {
+                                <button type="button" class="hd-btn hd-btn-tonal hd-btn-sm" data-chon="@lk.MaLK" aria-pressed="false">@lk.TenLK</button>
+                            }
+                        </div>
+                    </div>
+                }
+                <label for="selLinhKien" class="form-label" data-ui-en="Parts in stock">Linh kiện trong kho</label>
+                <input type="search" id="partSearchInput" class="form-control mb-2" aria-label="Tìm linh kiện" data-en-aria-label="Search parts" placeholder="Tìm theo tên hoặc loại" data-en-placeholder="Search by name or category" />
+                <select name="MaLK" id="selLinhKien" class="form-select mb-3" required>
+                    <option value="" data-ui-en="-- Select a part --">-- Chọn linh kiện --</option>
+                    @foreach (var lk in goiYParts.Concat(otherParts))
+                    {
+                        <option value="@lk.MaLK" data-price="@lk.DonGia.ToString("0")" data-stock="@lk.SoLuongTon" data-loai-lk="@lk.LoaiLK">@lk.TenLK (Tồn: @lk.SoLuongTon)</option>
+                    }
+                </select>
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label for="inputSoLuong" class="form-label" data-ui-en="Quantity">Số lượng</label>
+                        <input type="number" name="SoLuong" id="inputSoLuong" min="1" step="1" value="1" required class="form-control" />
+                    </div>
+                    <div class="col-6" data-loai="sua">
+                        <label for="pkDonGiaSua" class="form-label" data-ui-en="Repair price per unit (VND)">Đơn giá sửa (đ)</label>
+                        <input type="number" name="donGiaSua" id="pkDonGiaSua" min="0" step="1" required class="form-control" />
+                    </div>
+                </div>
+                <label for="pkChanDoan" class="form-label" data-ui-en="Part condition (optional)">Tình trạng linh kiện (tùy chọn)</label>
+                <input id="pkChanDoan" name="chanDoan" maxlength="1000" class="form-control mb-3" />
+                <label for="pkGhiChu" class="form-label" data-ui-en="Notes (optional)">Ghi chú (tùy chọn)</label>
+                <input id="pkGhiChu" name="GhiChu" maxlength="255" class="form-control mb-3" />
+                <p class="phieu-tong" id="priceHint" hidden><span data-ui-en="Subtotal">Thành tiền</span> <strong id="totalPrice" translate="no"></strong></p>
+            </div>
+
+            <div data-loai="dichvu" hidden>
+                <label for="txtTenHangMuc" class="form-label" data-ui-en="Service name">Tên dịch vụ</label>
+                <input id="txtTenHangMuc" name="TenHangMuc" maxlength="255" required class="form-control mb-3" placeholder="VD: Cài Windows, sửa bản lề" data-en-placeholder="Example: install Windows, fix the hinge" />
+                <label for="txtChiPhiDV" class="form-label" data-ui-en="Service fee (VND)">Phí dịch vụ (đ)</label>
+                <input type="number" id="txtChiPhiDV" name="ChiPhiDV" min="0" step="1" required class="form-control" />
+            </div>
+        </div>
+        <p class="hd-dialog-loi" id="partError" role="alert" hidden></p>
+        <div class="hd-dialog-chan">
+            <button type="button" class="hd-btn hd-btn-outline" onclick="closePartModal()" data-ui-en="Cancel">Hủy</button>
+            <button type="submit" class="hd-btn hd-btn-primary" data-ui-en="Add to ticket">Thêm vào phiếu</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    const hopHangMuc = document.getElementById('partModal');
+    function openPartModal() { hopHangMuc.showModal(); }
+    function closePartModal() { hopHangMuc.close(); }
+    (() => {
+        const form = document.getElementById('frmAddPart');
+        const chon = document.getElementById('selLinhKien');
+        const loiEl = document.getElementById('partError');
+        const nut = form.querySelector('[type="submit"]');
+        const duongXuatKho = form.action;
+        const tatCa = [...chon.options].slice(1);
+        const loai = () => form.elements.loai.value;
+        const chu = (vi, en) => document.documentElement.lang === 'en' ? en : vi;
+        const baoLoi = s => { loiEl.textContent = s; loiEl.hidden = !s; };
+
+        function tinhTien() {
+            const gia = loai() === 'sua' ? form.elements.donGiaSua.value : chon.selectedOptions[0]?.dataset.price;
+            const tien = Number(gia) * Number(form.elements.SoLuong.value);
+            const co = chon.value && gia !== '' && gia != null && tien >= 0;
+            document.getElementById('priceHint').hidden = !co;
+            if (co) document.getElementById('totalPrice').textContent = tien.toLocaleString('vi-VN') + ' đ';
+            form.querySelectorAll('[data-chon]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.chon === chon.value)));
+        }
+        // Ô của loại không chọn vừa ẩn vừa tắt nên không bị kiểm tra và không gửi đi, chữ đã gõ vẫn còn khi đổi lại.
+        function doiLoai() {
+            for (const khoi of form.querySelectorAll('[data-loai]')) {
+                const dung = khoi.dataset.loai.split(' ').includes(loai());
+                if (khoi.type !== 'hidden') khoi.hidden = !dung;
+            }
+            for (const o of form.querySelectorAll('.hd-dialog-than :is(input,select)'))
+                if (o.name !== 'loai') o.disabled = !!o.closest('[data-loai][hidden]');
+            form.elements.hinhThuc.disabled = loai() === 'dichvu';
+            form.elements.hinhThuc.value = loai() === 'sua' ? 'Sửa chữa' : 'Thay thế';
+            form.action = loai() === 'dichvu' ? form.dataset.dichVu : duongXuatKho;
+            baoLoi('');
+            tinhTien();
+        }
+        function locLinhKien() {
+            const boDau = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+            const q = boDau(document.getElementById('partSearchInput').value.trim());
+            const dangChon = chon.value;
+            const khop = tatCa.filter(o => boDau(window.uiOriginalText?.(o) ?? o.text).includes(q) || boDau(o.dataset.loaiLk ?? '').includes(q));
+            chon.replaceChildren(chon.options[0], ...khop);
+            chon.value = khop.some(o => o.value === dangChon) ? dangChon : '';
+            tinhTien();
+        }
+
+        form.addEventListener('change', e => { if (e.target.name === 'loai') doiLoai(); else tinhTien(); });
+        form.addEventListener('input', e => { if (e.target.id === 'partSearchInput') locLinhKien(); else tinhTien(); });
+        form.querySelectorAll('[data-chon]').forEach(b => b.addEventListener('click', () => {
+            document.getElementById('partSearchInput').value = '';
+            locLinhKien();
+            chon.value = b.dataset.chon;
+            tinhTien();
+        }));
+        document.getElementById('partSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            if (nut.disabled) return;
+            baoLoi('');
+            nut.disabled = true;
+            try {
+                const r = await fetch(form.action, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: new URLSearchParams(new FormData(form)) });
+                if (r.ok && !r.redirected) { location.reload(); return; }
+                const d = r.headers.get('content-type')?.includes('json') ? await r.json() : null;
+                baoLoi(d?.loi ?? chu('Bạn không còn quyền sửa phiếu này hoặc phiên đăng nhập đã hết. Hãy tải lại trang.', 'You can no longer edit this ticket, or your session has expired. Reload the page.'));
+            } catch {
+                baoLoi(chu('Không kết nối được máy chủ. Hãy thử lại.', 'Could not reach the server. Try again.'));
+            }
+            nut.disabled = false;
+        });
+        doiLoai();
+    })();
+</script>

@@ -259,6 +259,31 @@
                 <select name="MaGiaiPhapIds" class="form-select" required><option value="" data-ui-en="Select a solution">Chọn giải pháp</option>
                 @foreach(var solution in (IEnumerable<QuanLySuCoMayTinh.Models.GiaiPhap>)ViewBag.GiaiPhapLuaChon) { <option value="@solution.MaGP">#@solution.MaGP: @solution.NoiDungStepByStep</option> }
                 </select></label></div></div></div>
+                @if (Model.LoiTrenPhieu.Count > 0)
+                {
+                    <fieldset class="phieu-loi-cu" id="loiCu">
+                        <legend data-ui-en="Faults already on this ticket">Lỗi đang có trên phiếu</legend>
+                        <p class="phieu-phu" data-ui-en="These faults are kept unless you mark them for removal.">Các lỗi này được giữ lại, trừ khi bạn đánh dấu gỡ.</p>
+                        @foreach (var loi in Model.LoiTrenPhieu)
+                        {
+                            <label class="phieu-loi-go">
+                                <input type="checkbox" name="MaLoiGo" value="@loi.MaLoi" disabled="@loi.DaXacMinh" />
+                                <span>
+                                    <span class="phieu-loi-ten">#@loi.MaLoi <span data-kind="fault" data-diagnosis-id="@loi.MaLoi">@loi.TenLoi</span></span>
+                                    @if (loi.DaXacMinh)
+                                    {
+                                        <span class="phieu-khoa"><i class="bi bi-lock-fill" aria-hidden="true"></i> <span data-ui-en="Verified as the actual cause, so it cannot be removed.">Đã xác minh là nguyên nhân thực tế nên không gỡ được.</span></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="phieu-phu" data-ui-en="Remove this fault from the ticket">Gỡ lỗi này khỏi phiếu</span>
+                                    }
+                                </span>
+                            </label>
+                        }
+                        <p class="phieu-canh-bao" id="loiSeGo" role="status" translate="no" hidden></p>
+                    </fieldset>
+                }
                 <div class="ai-res-actions">
                 <button type="button" class="ai-btn-outline" id="addFaultRow" data-ui-en="Add fault">Thêm lỗi</button>
                 <button type="submit" class="ai-btn-success">

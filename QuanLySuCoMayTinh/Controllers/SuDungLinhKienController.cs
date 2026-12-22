@@ -33,13 +33,22 @@ namespace QuanLySuCoMayTinh.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> XuatKho(int maPhieu, int maLK, int soLuong, string? ghiChu, string hinhThuc = "Thay thế", string? chanDoan = null, decimal? donGiaSua = null)
         {
-            if (hinhThuc is not ("Thay thế" or "Sửa chữa") || (chanDoan?.Length ?? 0)>1000 || (hinhThuc=="Sửa chữa" && (donGiaSua==null || donGiaSua<0))) return BadRequest("Hình thức hoặc đơn giá sửa không hợp lệ.");
-            // ── Validate đầu vào cơ bản ──────────────────────────────────────────
-            if (soLuong <= 0)
+            // Hộp thêm hạng mục nhận lỗi dạng JSON và giữ nguyên dữ liệu đã nhập; biểu mẫu thường về chi tiết phiếu như trước.
+            IActionResult TuChoi(string vi, string en)
             {
-                TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Số lượng xuất phải ít nhất là 1.", "Issue at least one unit.");
+                var loi = Services.UiLanguage.Text(Request, vi, en);
+                if (Request.GuiTuHop()) return BadRequest(new { loi });
+                TempData["ErrorMsg"] = loi;
                 return RedirectToAction("Details", "PhieuTiepNhan", new { id = maPhieu });
             }
+
+            if (hinhThuc is not ("Thay thế" or "Sửa chữa") || (chanDoan?.Length ?? 0)>1000 || (hinhThuc=="Sửa chữa" && (donGiaSua==null || donGiaSua<0 || donGiaSua!=decimal.Truncate(donGiaSua.Value))))
+                return Request.GuiTuHop() ? TuChoi("Nhập đơn giá sửa là số nguyên từ 0 trở lên.", "Enter a repair price as a whole number of 0 or more.") : BadRequest("Hình thức hoặc đơn giá sửa không hợp lệ.");
+            // ── Validate đầu vào cơ bản ──────────────────────────────────────────
+            if (soLuong <= 0)
+                return TuChoi("Số lượng xuất phải ít nhất là 1.", "Issue at least one unit.");
+            if (ghiChu?.Trim().Length > 255)
+                return TuChoi("Ghi chú tối đa 255 ký tự.", "Notes are limited to 255 characters.");
 
             // ── Mở Transaction ────────────────────────────────────────────────────
             await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
@@ -47,12 +56,9 @@ namespace QuanLySuCoMayTinh.Controllers
             // Khóa cứng: Chặn xuất kho khi phiếu đã Hoàn thành (Bước 5)
             var phieuCheck = await _context.KhoaPhieuAsync(maPhieu);
             if(phieuCheck==null) return NotFound();
-            if(!User.IsInRole("Admin KTV") && phieuCheck.MaUser_KTV.ToString()!=User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value) return Forbid();
+            if(!User.DuocSua(phieuCheck)) return Forbid();
             if (phieuCheck.TrangThai == "Hoàn thành")
-            {
-                TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Phiếu đã thanh toán và khóa cứng. Không thể xuất thêm linh kiện.", "This ticket has been paid and locked. No additional parts can be issued.");
-                return RedirectToAction("Details", "PhieuTiepNhan", new { id = maPhieu });
-            }
+                return TuChoi("Phiếu đã thanh toán và khóa cứng. Không thể xuất thêm linh kiện.", "This ticket has been paid and locked. No additional parts can be issued.");
 
             try
             {
@@ -62,26 +68,14 @@ namespace QuanLySuCoMayTinh.Controllers
                     .FirstOrDefaultAsync();
 
                 if (linhKien is null)
-                {
-                    TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Linh kiện không tồn tại trong kho.", "This part was not found in inventory.");
-                    await transaction.RollbackAsync();
-                    return RedirectToAction("Details", "PhieuTiepNhan", new { id = maPhieu });
-                }
+                    return TuChoi("Linh kiện không tồn tại trong kho.", "This part was not found in inventory.");
 
                 if (!linhKien.CoTrangThai)
-                {
-                    TempData["ErrorMsg"] = $"Linh kiện \"{linhKien.TenLK}\" đã ngừng kinh doanh, không thể xuất kho.";
-                    await transaction.RollbackAsync();
-                    return RedirectToAction("Details", "PhieuTiepNhan", new { id = maPhieu });
-                }
+                    return TuChoi($"Linh kiện \"{linhKien.TenLK}\" đã ngừng kinh doanh, không thể xuất kho.", $"Part \"{linhKien.TenLK}\" is discontinued and cannot be issued.");
 
                 // STEP 2: Kiểm tra tồn kho đủ không
                 if (hinhThuc == "Thay thế" && linhKien.SoLuongTon < soLuong)
-                {
-                    TempData["ErrorMsg"] = $"Tồn kho không đủ! \"{linhKien.TenLK}\" chỉ còn {linhKien.SoLuongTon} cái trong kho.";
-                    await transaction.RollbackAsync();
-                    return RedirectToAction("Details", "PhieuTiepNhan", new { id = maPhieu });
-                }
+                    return TuChoi($"Tồn kho không đủ! \"{linhKien.TenLK}\" chỉ còn {linhKien.SoLuongTon} cái trong kho.", $"Not enough stock. \"{linhKien.TenLK}\" has {linhKien.SoLuongTon} left.");
 
                 // Chốt giá xuất tại thời điểm này (bất biến, không phụ thuộc giá kho tương lai)
                 var donGiaXuat = hinhThuc=="Thay thế" ? linhKien.DonGia : donGiaSua!.Value;
@@ -124,13 +118,16 @@ namespace QuanLySuCoMayTinh.Controllers
                 // STEP 6: Commit toàn bộ transaction
                 await transaction.CommitAsync();
 
-                TempData["SuccessMsg"] = $"Đã xuất {soLuong} cái \"{linhKien.TenLK}\" ({string.Format("{0:N0}", tongTien)} đ) vào phiếu. Tồn kho còn lại: {linhKien.SoLuongTon}.";
+                TempData["SuccessMsg"] = hinhThuc == "Thay thế"
+                    ? Services.UiLanguage.Text(Request, $"Đã xuất {soLuong} cái \"{linhKien.TenLK}\" ({tongTien:N0} đ) vào phiếu. Tồn kho còn lại: {linhKien.SoLuongTon}.", $"Issued {soLuong} × \"{linhKien.TenLK}\" ({tongTien:N0} VND) to this ticket. In stock: {linhKien.SoLuongTon}.")
+                    : Services.UiLanguage.Text(Request, $"Đã thêm công sửa {soLuong} cái \"{linhKien.TenLK}\" ({tongTien:N0} đ) vào phiếu.", $"Added the repair of {soLuong} × \"{linhKien.TenLK}\" ({tongTien:N0} VND) to this ticket.");
+                if (Request.GuiTuHop()) return Json(new { ok = true });
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
                 _logger.LogError(ex, "Xuất kho thất bại, phiếu {MaPhieu}", maPhieu);
-                TempData["ErrorMsg"] = "Không xuất được linh kiện do lỗi hệ thống. Hãy thử lại.";
+                return TuChoi("Không xuất được linh kiện do lỗi hệ thống. Hãy thử lại.", "The part could not be issued because of a system error. Try again.");
             }
 
             return RedirectToAction("Details", "PhieuTiepNhan", new { id = maPhieu });
@@ -174,12 +171,7 @@ namespace QuanLySuCoMayTinh.Controllers
 
                 await _context.SaveChangesAsync();
 
-                // R27: xác minh cũ mất hiệu lực nếu không còn hạng mục Đạt có bằng chứng sau lần chẩn đoán đó.
-                var conLai = await _context.ChiTietSuaChuas.Where(x => x.MaPhieu == maPhieu).ToListAsync();
-                foreach (var h in await _context.LichSuChanDoans.Where(x => x.MaPhieu == maPhieu && x.TrangThaiXacMinh == "Đã xác minh").ToListAsync())
-                    if (!conLai.Any(x => x.TrangThaiKiemTraLai == "Đạt" && !string.IsNullOrWhiteSpace(x.ThamChieuBangChungKiemTraLai) && x.ThoiGianKiemTraLai >= h.ThoiGian))
-                        h.HuyXacMinh();
-                await _context.SaveChangesAsync();
+                await _context.HuyXacMinhMatCanCuAsync(maPhieu);
                 await transaction.CommitAsync();
 
                 TempData["SuccessMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Đã hoàn trả linh kiện về kho thành công.", "The part was returned to inventory.");

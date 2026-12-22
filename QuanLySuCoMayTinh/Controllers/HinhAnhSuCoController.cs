@@ -124,6 +124,7 @@ namespace QuanLySuCoMayTinh.Controllers
         }
         // GET: /HinhAnhSuCo/CountPhotos/{maPhieu}
         // Trả về số lượng ảnh hiện tại — cho polling từ trang Details
+        [Route("HinhAnhSuCo/CountPhotos/{maPhieu:int}")]
         public async Task<IActionResult> CountPhotos(int maPhieu)
         {
             var count = await _context.HinhAnhSuCos

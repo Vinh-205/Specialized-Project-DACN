@@ -45,6 +45,20 @@ namespace QuanLySuCoMayTinh.Models
         public virtual MaLoi? LoiAITop3 { get; set; }
         public virtual MaLoi? LoiThucTe { get; set; }
 
+        /// <summary>Hạng mục Đạt, có bằng chứng và được kiểm tra sau lần chẩn đoán này (R27).</summary>
+        public bool CoCanCu(ChiTietSuaChua hangMuc) =>
+            hangMuc.TrangThaiKiemTraLai == "Đạt" && !string.IsNullOrWhiteSpace(hangMuc.ThamChieuBangChungKiemTraLai) && hangMuc.ThoiGianKiemTraLai >= ThoiGian;
+
+        /// <summary>Lý do chưa xác minh được nguyên nhân (R27), dùng chung cho nút trên giao diện và kiểm tra ở máy chủ; null khi đủ điều kiện.</summary>
+        public (string Vi, string En)? LyDoChuaXacMinhDuoc(IEnumerable<ChiTietSuaChua> hangMuc)
+        {
+            var ds = hangMuc.ToList();
+            if (ds.Count == 0) return ("Phiếu chưa có hạng mục sửa chữa để kiểm tra lại.", "This ticket has no repair item to retest.");
+            if (ds.Any(x => x.TrangThaiKiemTraLai == "Không đạt")) return ("Còn hạng mục kiểm tra lại không đạt.", "A repair item failed its retest.");
+            if (!ds.Any(CoCanCu)) return ("Cần ít nhất một hạng mục kiểm tra lại đạt, ghi sau lần chẩn đoán này.", "At least one item must pass a retest recorded after this diagnosis.");
+            return null;
+        }
+
         /// <summary>Đưa bản ghi về Chưa xác minh khi điều kiện kiểm tra lại (R27) không còn đúng.</summary>
         public void HuyXacMinh()
         {

@@ -219,10 +219,37 @@ if (typeof document !== 'undefined') (() => {
         open.open = false;
         open.querySelector('summary').focus();
     });
+    // Gỡ lỗi chọn sai khi chẩn đoán lại: nêu rõ lỗi nào sẽ bị gỡ và chặn vừa gỡ vừa chọn lại.
+    const oldFaults = document.getElementById('loiCu');
+    const removed = () => Array.from(oldFaults?.querySelectorAll('input:checked') ?? [], box => ({
+        id: box.value, name: box.closest('label').querySelector('.phieu-loi-ten').textContent.trim() }));
+    const conflicts = () => removed().filter(item => Array.from(selectors()).some(select => select.value === item.id));
+    function describeRemoval() {
+        if (!oldFaults) return;
+        const en = document.documentElement.lang === 'en';
+        const clash = conflicts(), list = clash.length ? clash : removed();
+        const note = document.getElementById('loiSeGo');
+        note.hidden = !list.length;
+        note.textContent = (clash.length ? (en ? 'Both selected and marked for removal: ' : 'Vừa chọn vừa đánh dấu gỡ: ')
+            : (en ? 'Will be removed: ' : 'Sẽ gỡ: ')) + list.map(item => item.name).join('; ');
+    }
+    oldFaults?.addEventListener('change', describeRemoval);
+    rows.addEventListener('change', describeRemoval, true);
+    rows.closest('[data-diagnosis]').addEventListener('diagnosislanguagechange', describeRemoval);
+
     rows.closest('form').addEventListener('submit', event => {
-        const warning = rows.querySelector('[data-outside]') ? (document.documentElement.lang === 'en'
+        if (conflicts().length) {
+            event.preventDefault();
+            describeRemoval();
+            oldFaults.scrollIntoView({ block: 'center' });
+            oldFaults.querySelector('input:checked').focus();
+            return;
+        }
+        const going = removed();
+        const warning = (rows.querySelector('[data-outside]') ? (document.documentElement.lang === 'en'
             ? 'A solution is outside the suggestions for the selected fault.\n'
-            : 'Có giải pháp nằm ngoài gợi ý cho mã lỗi đã chọn.\n') : '';
+            : 'Có giải pháp nằm ngoài gợi ý cho mã lỗi đã chọn.\n') : '')
+            + (going.length ? (document.documentElement.lang === 'en' ? 'Will be removed: ' : 'Sẽ gỡ: ') + going.map(item => item.name).join('; ') + '\n' : '');
         if (!confirm(warning + (document.documentElement.lang === 'en' ? 'Confirm diagnosis and send this device for repair?' : 'Xác nhận chốt đơn mang máy đi sửa chữa?')))
             event.preventDefault();
     });

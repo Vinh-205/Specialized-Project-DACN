@@ -17,6 +17,8 @@
     let showAll = false;
     let filtering = false;
     let previousTicket = ticket.value;
+    const ticketDescription = () => ticket.selectedOptions[0]?.dataset.moTa ?? '';
+    let previousDescription = ticketDescription();
     let timer;
 
     function refresh() {
@@ -77,13 +79,27 @@
     });
     ticket.addEventListener('change', () => {
         if (previousTicket && previousTicket !== ticket.value) {
-            noteInput.value = descriptionInput.value = search.value = '';
-            clearSuggestions();
+            noteInput.value = search.value = '';
             showAll = false;
             clearAll();
         }
+        // Chỉ thay mô tả lấy từ phiếu trước; chữ người dùng tự gõ thì giữ nguyên.
+        const typed = descriptionInput.value.trim();
+        if (!typed || typed === previousDescription) descriptionInput.value = ticketDescription();
+        previousDescription = ticketDescription();
+        clearSuggestions();
         previousTicket = ticket.value;
+        checkAccepted();
+        refresh();
     });
-    window.addEventListener('pageshow', updateCount);
+    // Phiếu chưa có người nhận: phải nhận ca trước, nút chẩn đoán tạm khóa.
+    function checkAccepted() {
+        const waiting = ticket.selectedOptions[0]?.dataset.canNhan === '1';
+        document.getElementById('canNhanCa').hidden = !waiting;
+        document.getElementById('frmNhanCa').elements.id.value = ticket.value;
+        form.querySelector('.btn-submit').disabled = waiting;
+    }
+    window.addEventListener('pageshow', () => { updateCount(); checkAccepted(); });
+    checkAccepted();
     refresh();
 })();

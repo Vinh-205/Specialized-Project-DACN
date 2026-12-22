@@ -51,24 +51,9 @@ public class HomeController : Controller
     public async Task<IActionResult> GlobalSearch(string q)
     {
         if (string.IsNullOrWhiteSpace(q)) return Json(new object[0]);
-        q = q.Trim().ToLower();
 
-        // Tìm trong PhieuTiepNhan: ID phiếu, Tên Thiết Bị, Tên Khách Hàng, Số điện thoại
-        var query = _context.PhieuTiepNhans
-            .Include(p => p.ThietBi).Include(p => p.KhachHang)
-            .Include(p => p.ChiTietLois).ThenInclude(c => c.MaLoiNavigation)
-            .AsQueryable();
-
-        bool isNumeric = int.TryParse(q.Replace("hd-", ""), out int maPhieu);
-
-        var results = await query
-            .Where(p => 
-                (isNumeric && p.MaPhieu == maPhieu) ||
-                (p.ThietBi != null && p.ThietBi.TenTB.ToLower().Contains(q)) ||
-                (p.ThietBi != null && p.KhachHang != null && (p.KhachHang.HoTen.ToLower().Contains(q) || p.KhachHang.SDT.Contains(q))) ||
-                p.ChiTietLois.Any(c=>c.MaLoiNavigation.TenLoi.ToLower().Contains(q))
-            )
-            .OrderByDescending(p => p.NgayNhan)
+        var results = await _context.PhieuTiepNhans
+            .TheoTuKhoa(q)
             .Take(5)
             .Select(p => new {
                 id = p.MaPhieu,

@@ -363,3 +363,59 @@ html body.helpdesk-workspace .hd-flash { font-size: 13.5px; border: 1px solid cu
 html body.helpdesk-workspace .hd-flash-ok { background: var(--ok-bg); color: var(--ok-x); }
 html body.helpdesk-workspace .hd-flash-err { background: var(--err-bg); color: var(--err-x); }
 html[data-theme="dark"] body.helpdesk-workspace .hd-flash .btn-close { filter: invert(1); }
+
+/* ── 15. Trang phiếu: tiến độ 4 bước, hộp thoại gốc, khối xác minh ── */
+.phieu-phu { color: var(--text-muted); font-size: 13px; }
+.phieu-khoa { display: block; margin: 0; color: var(--text-muted); font-size: 13px; }
+.phieu-muc { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+.phieu-canh-bao { padding: 12px 16px; border-radius: var(--r-ctl); background: var(--warn-bg); color: var(--warn-x); font-size: 13.5px; overflow-wrap: anywhere; }
+.phieu-canh-bao p { margin-bottom: 8px; }
+.phieu-canh-bao a { color: inherit; font-weight: 600; }
+html body.helpdesk-workspace .hd-btn:disabled { opacity: .55; cursor: not-allowed; }
+.phieu-tien-do { padding: 20px 24px; }
+.phieu-buoc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; list-style: none; margin: 0 0 16px; padding: 0; }
+.phieu-buoc li { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 3px solid var(--border); color: var(--text-muted); font-size: 13.5px; }
+.phieu-buoc li.xong { border-color: var(--ok-x); }
+.phieu-buoc li.nay { border-color: var(--primary); color: var(--text); font-weight: 700; }
+.phieu-buoc-so { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--surface2); font-size: 12px; font-weight: 700; }
+.phieu-buoc .xong .phieu-buoc-so { background: var(--ok-bg); color: var(--ok-x); }
+.phieu-buoc .nay .phieu-buoc-so { background: var(--primary); color: var(--on-primary); }
+.phieu-viec { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.phieu-viec p { flex: 1 1 260px; margin: 0; }
+.phieu-dong { padding: 14px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.phieu-dong summary { cursor: pointer; padding: 6px 0; color: var(--tint-x); font-size: 13.5px; }
+.phieu-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.phieu-form .form-select { flex: 1 1 200px; width: auto; min-width: 0; }
+.phieu-form .form-control { flex: 2 1 240px; width: auto; min-width: 0; }
+.phieu-form .phieu-khoa { flex: 1 0 100%; }
+.phieu-loi-cu { margin: 16px 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--r-ctl); }
+.phieu-loi-cu legend { float: none; width: auto; margin: 0; padding: 0 6px; font-size: 14px; font-weight: 700; }
+.phieu-loi-go { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; }
+.phieu-loi-go input { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.phieu-loi-ten, .phieu-loi-go .phieu-phu { display: block; overflow-wrap: anywhere; }
+.phieu-loi-go:has(:checked) .phieu-loi-ten { text-decoration: line-through; }
+
+.hd-dialog { margin: auto; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); color: var(--text); overflow: hidden; }
+.hd-dialog[open], .hd-dialog > form { display: flex; flex-direction: column; min-height: 0; }
+.hd-dialog > form { max-height: inherit; }
+.hd-dialog::backdrop { background: rgba(8, 25, 36, .6); }
+.hd-dialog-dau { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; border-bottom: 1px solid var(--border); }
+.hd-dialog-dau h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.hd-dialog-than { padding: 20px 22px; overflow-y: auto; min-height: 0; }
+.hd-dialog-loi { margin: 0; padding: 12px 22px; background: var(--err-bg); color: var(--err-x); font-size: 13.5px; }
+.hd-dialog-chan { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--border); }
+.phieu-loai { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.phieu-loai legend { float: none; }
+.phieu-loai label { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--field-bd); border-radius: var(--r-ctl); cursor: pointer; }
+.phieu-loai label:has(:checked) { border-color: var(--primary); background: var(--tint); color: var(--tint-x); font-weight: 600; }
+.phieu-goi-y { display: flex; flex-wrap: wrap; gap: 6px; }
+.phieu-goi-y [aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.phieu-tong { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.phieu-tong[hidden] { display: none; }
+.phieu-tong-lon { padding-top: 10px; border-top: 1px solid var(--border); font-size: 17px; }
+@media (max-width: 576px) {
+    .phieu-tien-do { padding: 16px; }
+    .phieu-buoc li { flex-direction: column; align-items: flex-start; gap: 4px; font-size: 12px; }
+    .phieu-viec > :is(form, a), .phieu-viec form .hd-btn { flex: 1 1 100%; width: 100%; justify-content: center; }
+    .hd-dialog-chan .hd-btn { flex: 1 1 auto; justify-content: center; }
+}

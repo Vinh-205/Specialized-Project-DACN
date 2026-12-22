@@ -1,62 +1,90 @@
 @model QuanLySuCoMayTinh.Models.PhieuTiepNhan
 
 @{
-    ViewData["Title"] = "Chỉnh sửa Phiếu Tiếp Nhận";
+    ViewData["Title"] = "Sửa thông tin phiếu";
+    // Điền lại dữ liệu đã nhập khi máy chủ trả lại biểu mẫu lỗi
+    bool guiLai = Context.Request.HasFormContentType && Context.Request.Form.ContainsKey("tenKhachHang");
+    string? Nhap(string ten, string? hienCo) => guiLai ? Context.Request.Form[ten].ToString() : hienCo;
+    int soPhieu = ViewBag.SoPhieuCuaKhach ?? 1;
+    var uuTien = Nhap("mucDoUuTien", Model.MucDoUuTien);
+    var mucDos = QuanLySuCoMayTinh.Services.YeuCauSuggester.MucDos;
 }
 
-<div class="helpdesk-breadcrumb">
-    <span>Quản lý</span><span class="sep">›</span>
-    <a href="@Url.Action("Index", "PhieuTiepNhan")" style="color:var(--text3);text-decoration:none" data-ui-en="Incident intake">Tiếp nhận sự cố</a>
-    <span class="sep">›</span><span class="cur" data-ui-en="Edit">Chỉnh sửa</span>
-</div>
-
 <div class="helpdesk-page-header">
-    <div>
-        <h1 class="page-title">Chỉnh sửa phiếu #HD-@Model.MaPhieu.ToString("D4")</h1>
-        <div class="page-subtitle">Cập nhật thông tin và trạng thái xử lý của phiếu</div>
-    </div>
-    <a asp-action="Index" class="hd-btn hd-btn-outline hd-btn-sm" style="text-decoration:none" data-ui-en="Back">
-        Quay lại
-    </a>
+    <h1 class="page-title" data-ui-en="Edit ticket #HD-@Model.MaPhieu.ToString("D4")">Sửa thông tin phiếu #HD-@Model.MaPhieu.ToString("D4")</h1>
+    <a asp-action="Details" asp-route-id="@Model.MaPhieu" class="hd-btn hd-btn-outline hd-btn-sm text-decoration-none" data-ui-en="Back">Quay lại</a>
 </div>
 
-<div class="hd-card" style="max-width: 600px;">
+<div class="hd-card" style="max-width: 720px;">
     <div class="card-body p-4">
-        <form asp-action="Edit" method="post">
+        <form asp-action="Edit" asp-route-id="@Model.MaPhieu" method="post">
             @if (!ViewData.ModelState.IsValid)
             {
                 <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
             }
-            <input type="hidden" asp-for="MaPhieu" />
-            <input type="hidden" asp-for="NgayNhan" />
-            <input type="hidden" asp-for="MaUser_KTV" />
-
-            <div class="mb-4">
-                <label asp-for="MaTB" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);">Thiết bị / Khách hàng <span class="text-danger">*</span></label>
-                <select asp-for="MaTB" class="form-select shadow-sm" asp-items="ViewBag.MaTB" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" required>
-                    <option value="">-- Vui lòng chọn thiết bị --</option>
-                </select>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="soDienThoai" class="form-label" data-ui-en="Customer phone">Số điện thoại khách</label>
+                    <input id="soDienThoai" class="form-control" value="@Model.SoDienThoai" readonly aria-describedby="giaiThichSdt" />
+                    <p class="phieu-phu mt-1 mb-0" id="giaiThichSdt" data-ui-en="The phone number identifies the customer and cannot be changed here. If it is wrong, create a new ticket.">Số điện thoại dùng để nhận ra khách nên không đổi ở đây. Nếu ghi sai số, hãy lập phiếu mới.</p>
+                </div>
+                <div class="col-md-6">
+                    <label for="tenKhachHang" class="form-label"><span data-ui-en="Customer name">Tên khách hàng</span> <span class="text-danger" aria-hidden="true">*</span></label>
+                    <input id="tenKhachHang" name="tenKhachHang" class="form-control" value="@Nhap("tenKhachHang", Model.KhachHang?.HoTen)" maxlength="100" required aria-describedby="@(soPhieu > 1 ? "ghiChuTen" : null)" />
+                    @if (soPhieu > 1)
+                    {
+                        <p class="phieu-phu mt-1 mb-0" id="ghiChuTen" data-ui-en="The new name applies to all @soPhieu tickets with this phone number.">Tên mới áp dụng cho cả @soPhieu phiếu của số điện thoại này.</p>
+                    }
+                </div>
+                <div class="col-12">
+                    <label for="tenThietBi" class="form-label"><span data-ui-en="Device name">Tên máy</span> <span class="text-danger" aria-hidden="true">*</span></label>
+                    <input id="tenThietBi" name="tenThietBi" class="form-control" value="@Nhap("tenThietBi", Model.ThietBi?.TenTB)" maxlength="100" required />
+                </div>
+                <div class="col-12">
+                    <label for="moTaSuCo" class="form-label" data-ui-en="Issue description">Mô tả sự cố</label>
+                    <textarea id="moTaSuCo" name="moTaSuCo" class="form-control" rows="4" maxlength="4000">@Nhap("moTaSuCo", Model.MoTaSuCo)</textarea>
+                </div>
+                <div class="col-md-6">
+                    <label for="phanLoaiYeuCau" class="form-label" data-ui-en="Request category">Phân loại yêu cầu</label>
+                    <input id="phanLoaiYeuCau" name="phanLoaiYeuCau" class="form-control" value="@Nhap("phanLoaiYeuCau", Model.PhanLoaiYeuCau)" maxlength="100" list="dsPhanLoai" />
+                    <datalist id="dsPhanLoai">
+                        @foreach (var loai in QuanLySuCoMayTinh.Services.YeuCauSuggester.PhanLoais)
+                        {
+                            <option value="@loai"></option>
+                        }
+                    </datalist>
+                </div>
+                <div class="col-md-6">
+                    <label for="mucDoUuTien" class="form-label" data-ui-en="Priority">Mức ưu tiên</label>
+                    <select id="mucDoUuTien" name="mucDoUuTien" class="form-select">
+                        <option value="" data-ui-en="Not selected">Chưa chọn</option>
+                        @foreach (var muc in mucDos)
+                        {
+                            <option value="@muc" selected="@(uuTien == muc)" data-ui-en="@(muc switch { "Cao" => "High", "Trung bình" => "Medium", "Thấp" => "Low", _ => muc })">@muc</option>
+                        }
+                        @if (!string.IsNullOrEmpty(uuTien) && !mucDos.Contains(uuTien))
+                        {
+                            <option value="@uuTien" selected>@uuTien</option>
+                        }
+                    </select>
+                </div>
             </div>
-
-            <div class="mb-4">
-                <label asp-for="TrangThai" class="form-label fw-bold" style="font-size: 13.5px; color: var(--text2);">Trạng thái xử lý <span class="text-danger">*</span></label>
-                <select asp-for="TrangThai" class="form-select shadow-sm" style="font-size: 14px; border-radius: 8px; padding: 10px 15px;" required>
-                    <option value="Chờ khám" data-ui-en="Awaiting diagnosis">Chờ khám</option>
-                    <option value="Đang kiểm tra" data-ui-en="Under inspection">Đang kiểm tra</option>
-                    <option value="Đang sửa chữa" data-ui-en="In repair">Đang sửa chữa</option>
-                </select>
-            </div>
-
-            <div class="alert alert-info mt-4" style="font-size: 13px; border-radius: 8px; border: 1px solid #BFDBFE; background-color: #EBF3FC; color: #1D4ED8;">
-                Trạng thái hiện tại: <strong>@Model.TrangThai</strong>.
-                <br>Kỹ thuật viên tiếp nhận: <strong>@Model.User_KTV?.FullName</strong>.
-            </div>
-
             <div class="mt-4 text-end">
-                <button type="submit" class="hd-btn hd-btn-info px-4 py-2" style="font-size: 14px; background-color: var(--accent); color: white;" data-ui-en="Save changes">
-                    Lưu thay đổi
-                </button>
+                <button type="submit" class="hd-btn hd-btn-primary" data-ui-en="Save changes">Lưu thay đổi</button>
             </div>
         </form>
     </div>
 </div>
+
+@if (Model.TrangThai == "Đang sửa chữa")
+{
+    <div class="hd-card mt-4" style="max-width: 720px;">
+        <div class="card-body p-4">
+            <h2 class="phieu-muc" data-ui-en="Need to inspect the device again?">Cần kiểm tra lại máy?</h2>
+            <p class="phieu-phu" data-ui-en="The ticket returns to inspection. Recorded faults, parts and charges are kept.">Phiếu trở về bước kiểm tra. Lỗi, linh kiện và chi phí đã ghi vẫn được giữ.</p>
+            <form asp-action="DuaVeKiemTra" asp-route-id="@Model.MaPhieu" method="post">
+                <button type="submit" class="hd-btn hd-btn-outline" data-ui-en="Return to inspection">Đưa về kiểm tra</button>
+            </form>
+        </div>
+    </div>
+}
