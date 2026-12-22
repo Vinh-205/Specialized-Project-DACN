@@ -4,7 +4,7 @@ node_modules/
 
 # Mô hình, dữ liệu, môi trường Python và bản sao lưu (quá lớn / không thuộc mã nguồn)
 Datasets*/
-Backup_truoc_dong_bo_*/
+LuuTru/
 MoHinh-*/
 KiemThu-HTTP/models/
 Xuat-CSV/
@@ -12,7 +12,7 @@ venv/
 hf_cache/
 __pycache__/
 QuanLySuCoMayTinh/Data/MLModels/
-QuanLySuCoMayTinh/HoSo_AI_TrinhBay/
+HoSo_AI_TrinhBay/
 QuanLySuCoMayTinh/publish/
 *.zip
 *.pt
@@ -24,5 +24,17 @@ QuanLySuCoMayTinh/appsettings.Development.json
 appsettings.Local.json
 .env
 
-# Tệp bàn giao giữa các agent (không đưa lên git)
-QuanLySuCoMayTinh/CODEX_BAN_GIAO_TU_CLAUDE.md
+# Tệp hướng dẫn và công cụ của agent (chỉ dùng trên máy)
+QuanLySuCoMayTinh/AGENTS.md
+QuanLySuCoMayTinh/.agents/
+QuanLySuCoMayTinh/.claude/
+QuanLySuCoMayTinh/skills-lock.json
+
+# Nhạc nền 87 MB, chưa rõ giấy phép phát hành
+QuanLySuCoMayTinh/wwwroot/audio/
+
+# Bản sao lưu cơ sở dữ liệu
+*.bak
+
+# Ảnh sự cố do người dùng tải lên
+QuanLySuCoMayTinh/wwwroot/uploads/
