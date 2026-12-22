@@ -461,6 +461,8 @@
         </div>
 
         <div style="display:flex; justify-content: space-between; align-items: flex-end;">
+            @if (Model.DanhGiaDichVu == null)
+            {
             <!-- QR Code Đánh giá dịch vụ -->
             <div style="display:flex; align-items:center; gap:15px; border: 1px solid #d4e0e6; border-radius: 8px; padding: 14px; width: 350px; max-width: 100%; background: #f1f6f8; break-inside: avoid;">
                 <div id="qrReview" style="flex-shrink:0; padding:8px; background:#fff;"></div>
@@ -471,8 +473,9 @@
                     </div>
                 </div>
             </div>
+            }
 
-            <table class="signature" style="width: 400px; margin-top: 0;">
+            <table class="signature" style="width: 400px; margin-top: 0; margin-left: auto;">
                 <tr>
                     <td>
                         <div class="sig-title">KHÁCH HÀNG KÝ NHẬN</div>
@@ -494,19 +497,11 @@
         document.addEventListener('DOMContentLoaded', function() {
             var qrEl = document.getElementById('qrReview');
             if (qrEl && window.QRCode) {
-                // Sử dụng IP LAN để điện thoại quét QR có thể truy cập được (thay vì localhost)
-                var host = '@(ViewBag.LocalIp != "localhost" ? ViewBag.LocalIp : "")';
-                var port = '@(ViewBag.Port)';
-                var scheme = '@(ViewBag.Scheme)';
-                
-                var reviewUrl = window.location.origin;
-                if (host && host !== '') {
-                    reviewUrl = scheme + '://' + host + (port ? ':' + port : '');
-                }
-                reviewUrl += '/PhieuTiepNhan/DanhGiaPublic/@Model.MaPhieu';
-                
+                // Khi chạy thử ở localhost, máy chủ đưa IP nội bộ để điện thoại mở được; web chạy bằng tên miền thì giữ nguyên địa chỉ.
+                var ip = '@(ViewBag.LocalIp)';
+                var goc = ip ? location.protocol + '//' + ip + (location.port ? ':' + location.port : '') : location.origin;
                 new QRCode(qrEl, {
-                    text: reviewUrl,
+                    text: goc + '/PhieuTiepNhan/DanhGiaPublic/@Model.MaPhieu',
                     width: 100,
                     height: 100,
                     colorDark: '#000000',

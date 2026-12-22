@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using QuanLySuCoMayTinh.Data;
 using QuanLySuCoMayTinh.Models;
@@ -35,26 +34,12 @@ namespace QuanLySuCoMayTinh.Controllers
             var query = _context.PhieuTiepNhans
                 .Include(p => p.ThietBi).Include(p => p.KhachHang)
                 .Include(p => p.User_KTV)
-                .AsQueryable();
-
-            // Lọc theo từ khóa (Tìm Mã phiếu, Tên thiết bị hoặc Tên khách hàng)
-            if (!string.IsNullOrEmpty(searchString))
-            {
-                query = query.Where(p => p.MaPhieu.ToString().Contains(searchString) ||
-                                         (p.ThietBi != null && p.ThietBi.TenTB.Contains(searchString)) ||
-                                         (p.ThietBi != null && p.KhachHang != null && p.KhachHang.HoTen.Contains(searchString)));
-            }
-
-            // Lọc theo trạng thái thả xuống
-            if (!string.IsNullOrEmpty(trangThai) && trangThai != "Tất cả trạng thái")
-            {
-                query = query.Where(p => p.TrangThai == trangThai);
-            }
+                .LocDanhSach(searchString, trangThai);
 
             ViewData["CurrentSearch"] = searchString;
             ViewData["CurrentFilter"] = string.IsNullOrEmpty(trangThai) ? "Tất cả trạng thái" : trangThai;
 
-            var danhSachPhieu = await query.OrderByDescending(p => p.NgayNhan).ToListAsync();
+            var danhSachPhieu = await query.ToListAsync();
             return View(danhSachPhieu);
         }
 
@@ -171,6 +156,7 @@ namespace QuanLySuCoMayTinh.Controllers
                     .ThenInclude(ct => ct.SuDungLinhKiens)
                         .ThenInclude(s => s.LinhKien)
                 .Include(p => p.HinhAnhSuCos)        // ← Ảnh chứng cứ sự cố
+                .Include(p => p.DanhGiaDichVu)
                 .FirstOrDefaultAsync(p => p.MaPhieu == id);
 
             if (phieu == null) return NotFound();
@@ -178,7 +164,6 @@ namespace QuanLySuCoMayTinh.Controllers
             ViewBag.DuocSua = User.DuocSua(phieu);
             ViewBag.MaTaiAnh = User.DuocSua(phieu) && phieu.TrangThai != "Hoàn thành" ? _maTaiAnh.Tao(phieu.MaPhieu) : null;
             ViewBag.KhaNangSua = _ketQuaSua.DuDoan(phieu.MoTaSuCo);   // gợi ý học máy, không lưu vào database
-            ViewBag.MaLoiXacMinh = await _context.MaLois.Where(x => x.Status).OrderBy(x => x.TenLoi).ToListAsync();
             ViewBag.LichSuChanDoan = await _context.LichSuChanDoans.Where(x => x.MaPhieu == id).OrderByDescending(x => x.ThoiGian).ToListAsync();
             ViewBag.KhoLinhKien = await _context.LinhKiens
                 .Where(lk => lk.CoTrangThai && lk.SoLuongTon > 0)
@@ -247,29 +232,21 @@ namespace QuanLySuCoMayTinh.Controllers
             }
             ViewBag.GoiYLinhKienIds = goiYIds;
 
-            // Load lịch sử chuyển trạng thái để hiển thị timeline
-
-
-            // Lấy IP LAN của máy chủ để điện thoại quét QR có thể kết nối được
-            string localIp = "localhost";
-            try
-            {
-                var host = System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName());
-                foreach (var ip in host.AddressList)
-                {
-                    if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !System.Net.IPAddress.IsLoopback(ip))
-                    {
-                        localIp = ip.ToString();
-                        break;
-                    }
-                }
-            }
-            catch { }
-            ViewBag.LocalIp = localIp;
-            ViewBag.Port = Request.Host.Port;
-            ViewBag.Scheme = Request.Scheme;
+            ViewBag.LocalIp = IpNoiBo();
 
             return View(phieu);
+        }
+
+        /// <summary>IP nội bộ để điện thoại cùng mạng quét QR khi trang đang mở ở localhost; null khi web chạy bằng tên miền.</summary>
+        private string? IpNoiBo()
+        {
+            if (Request.Host.Host is not ("localhost" or "127.0.0.1" or "[::1]")) return null;
+            try
+            {
+                return System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName()).AddressList
+                    .FirstOrDefault(ip => ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !System.Net.IPAddress.IsLoopback(ip))?.ToString();
+            }
+            catch (System.Net.Sockets.SocketException) { return null; }
         }
 
         // POST: PhieuTiepNhan/UpdateGhiChuNoiBo
@@ -303,27 +280,12 @@ namespace QuanLySuCoMayTinh.Controllers
                     .ThenInclude(ct => ct.SuDungLinhKiens)
                         .ThenInclude(s => s.LinhKien)
                 .Include(p => p.HinhAnhSuCos)
+                .Include(p => p.DanhGiaDichVu)
                 .FirstOrDefaultAsync(p => p.MaPhieu == id);
 
             if (phieu == null) return NotFound();
 
-            string localIp = "localhost";
-            try
-            {
-                var host = System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName());
-                foreach (var ip in host.AddressList)
-                {
-                    if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !System.Net.IPAddress.IsLoopback(ip))
-                    {
-                        localIp = ip.ToString();
-                        break;
-                    }
-                }
-            }
-            catch { }
-            ViewBag.LocalIp = localIp;
-            ViewBag.Port = Request.Host.Port;
-            ViewBag.Scheme = Request.Scheme;
+            ViewBag.LocalIp = IpNoiBo();
 
             ViewBag.PrintType = type;
             return View(phieu);
@@ -334,10 +296,7 @@ namespace QuanLySuCoMayTinh.Controllers
         {
             if (id == null) return NotFound();
 
-            var phieu = await _context.PhieuTiepNhans
-                .Include(p => p.User_KTV)
-                .FirstOrDefaultAsync(p => p.MaPhieu == id);
-                
+            var phieu = await NapFormSua(id.Value);
             if (phieu == null) return NotFound();
             if (!User.DuocSua(phieu)) return Forbid();
 
@@ -348,19 +307,100 @@ namespace QuanLySuCoMayTinh.Controllers
                 return RedirectToAction("Details", new { id });
             }
 
-            var thietBiList = _context.ThietBis
-                
-                .Select(t => new { MaTB = t.MaTB, HienThi = t.TenTB }).ToList();
-
-            ViewData["MaTB"] = new SelectList(thietBiList, "MaTB", "HienThi", phieu.MaTB);
             return View(phieu);
         }
 
-        // POST: Cập nhật thông tin phiếu
+        /// <summary>Nạp phiếu cho trang sửa kèm số phiếu dùng chung hồ sơ khách.</summary>
+        private async Task<PhieuTiepNhan?> NapFormSua(int id)
+        {
+            var phieu = await _context.PhieuTiepNhans.AsNoTracking()
+                .Include(p => p.User_KTV).Include(p => p.KhachHang).Include(p => p.ThietBi)
+                .FirstOrDefaultAsync(p => p.MaPhieu == id);
+            if (phieu != null) ViewBag.SoPhieuCuaKhach = await _context.PhieuTiepNhans.CountAsync(p => p.SoDienThoai == phieu.SoDienThoai);
+            return phieu;
+        }
+
+        /// <summary>Sửa thông tin tiếp nhận. Số điện thoại là khóa của khách nên không đổi ở đây.</summary>
+        private async Task<IActionResult> SuaThongTin(int id, string? tenKhachHang, string? tenThietBi, string? moTaSuCo, string? phanLoaiYeuCau, string? mucDoUuTien)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var phieu = await _context.KhoaPhieuAsync(id);
+            if (phieu == null) return NotFound();
+            if (!User.DuocSua(phieu)) return Forbid();
+            if (phieu.TrangThai == "Hoàn thành")
+            {
+                TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Phiếu đã hoàn thành, không thể chỉnh sửa.", "Completed tickets cannot be edited.");
+                return RedirectToAction("Details", new { id });
+            }
+
+            static string? Gon(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+            (tenKhachHang, tenThietBi, moTaSuCo, phanLoaiYeuCau, mucDoUuTien) = (Gon(tenKhachHang), Gon(tenThietBi), Gon(moTaSuCo), Gon(phanLoaiYeuCau), Gon(mucDoUuTien));
+            var loi = tenKhachHang == null || tenThietBi == null ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Vui lòng nhập tên khách hàng và tên máy.", "Enter the customer name and device name.")
+                : tenKhachHang.Length > 100 || tenThietBi.Length > 100 ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Tên khách hàng và tên máy tối đa 100 ký tự.", "Customer and device names are limited to 100 characters.")
+                : moTaSuCo?.Length > 4000 || phanLoaiYeuCau?.Length > 100 || mucDoUuTien?.Length > 30 ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Thông tin sự cố vượt giới hạn cho phép.", "The issue details exceed the allowed length.")
+                : null;
+            if (loi != null)
+            {
+                await transaction.RollbackAsync();
+                ModelState.Clear();
+                ModelState.AddModelError(string.Empty, loi);
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+                return View("Edit", await NapFormSua(id));
+            }
+
+            (await _context.KhachHangs.FirstAsync(k => k.SDT == phieu.SoDienThoai)).HoTen = tenKhachHang!;
+
+            var thietBi = await _context.ThietBis.FirstAsync(t => t.MaTB == phieu.MaTB);
+            if (thietBi.TenTB != tenThietBi)
+            {
+                // Dữ liệu cũ có thể gắn chung một máy cho hai khách: tách máy riêng để không đổi tên trên phiếu của khách kia.
+                if (await _context.PhieuTiepNhans.AnyAsync(p => p.MaTB == phieu.MaTB && p.SoDienThoai != phieu.SoDienThoai))
+                    phieu.ThietBi = new ThietBi { TenTB = tenThietBi!, CauHinh = thietBi.CauHinh, NgoaiQuan = thietBi.NgoaiQuan };
+                else thietBi.TenTB = tenThietBi!;
+            }
+
+            if (phieu.MoTaSuCo?.ReplaceLineEndings() != moTaSuCo?.ReplaceLineEndings())
+            {
+                phieu.MoTaSuCo = moTaSuCo;
+                phieu.MucDoUuTienDeXuat = moTaSuCo == null ? null : GoiYYeuCauKetHop(moTaSuCo).MucDoUuTien;
+            }
+            phieu.PhanLoaiYeuCau = phanLoaiYeuCau;
+            phieu.MucDoUuTien = mucDoUuTien;
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            TempData["Success"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, $"Đã lưu thông tin phiếu #HD-{id:D4}.", $"Ticket #HD-{id:D4} saved.");
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        /// <summary>Đưa phiếu đang sửa chữa về bước kiểm tra; lỗi, linh kiện và chi phí đã ghi được giữ nguyên.</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("MaPhieu,MaTB,NgayNhan,TrangThai,MaUser_KTV")] PhieuTiepNhan phieu)
+        public async Task<IActionResult> DuaVeKiemTra(int id)
         {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var phieu = await _context.KhoaPhieuAsync(id);
+            if (phieu == null) return NotFound();
+            if (!User.DuocSua(phieu)) return Forbid();
+            if (phieu.TrangThai != "Đang sửa chữa")
+                TempData["ErrorMsg"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Chỉ đưa về kiểm tra được khi phiếu đang sửa chữa.", "Only a ticket in repair can return to inspection.");
+            else
+            {
+                phieu.TrangThai = "Đang kiểm tra";
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                TempData["Success"] = QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, $"Đã đưa phiếu #HD-{id:D4} về bước kiểm tra.", $"Ticket #HD-{id:D4} returned to inspection.");
+            }
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // POST: Cập nhật phiếu. Biểu mẫu hiện nay gửi tenKhachHang...; lời gọi kiểu cũ (thiết bị, ngày nhận, trạng thái, người phụ trách) vẫn được nhận.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, [Bind("MaPhieu,MaTB,NgayNhan,TrangThai,MaUser_KTV")] PhieuTiepNhan phieu,
+            string? tenKhachHang = null, string? tenThietBi = null, string? moTaSuCo = null, string? phanLoaiYeuCau = null, string? mucDoUuTien = null)
+        {
+            if (Request.Form.ContainsKey(nameof(tenKhachHang)))
+                return await SuaThongTin(id, tenKhachHang, tenThietBi, moTaSuCo, phanLoaiYeuCau, mucDoUuTien);
             if (id != phieu.MaPhieu) return NotFound();
 
             // Bỏ qua kiểm tra các property liên kết (navigation properties)
@@ -427,9 +467,8 @@ namespace QuanLySuCoMayTinh.Controllers
                 }
             }
 
-            var thietBiList = _context.ThietBis.Select(t => new { MaTB = t.MaTB, HienThi = t.TenTB }).ToList();
-            ViewData["MaTB"] = new SelectList(thietBiList, "MaTB", "HienThi", phieu.MaTB);
-            return View(phieu);
+            var hienTai = await NapFormSua(id);
+            return hienTai == null ? NotFound() : View(hienTai);
         }
 
         // POST: Xoá phiếu tiếp nhận (chặn nếu đã Hoàn thành hoặc còn linh kiện đã xuất)
@@ -522,7 +561,8 @@ namespace QuanLySuCoMayTinh.Controllers
 
             tenCongViec = string.IsNullOrWhiteSpace(tenCongViec) ? null : tenCongViec.Trim();
             var loi = phieu.TrangThai != "Đang sửa chữa" ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Chỉ chốt phí được khi phiếu đang sửa chữa.", "Charges can only be finalized while the ticket is in repair.")
-                : !ModelState.IsValid || tienCong < 0 ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Tiền công phải là số từ 0 trở lên.", "Labor cost must be 0 or more.")
+                : !ModelState.IsValid || tienCong < 0 || tienCong > 999_999_999_999m || tienCong != decimal.Truncate(tienCong)
+                    ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Tiền công phải là số nguyên từ 0 trở lên.", "Labor cost must be a whole number of 0 or more.")
                 : tenCongViec?.Length > 255 ? QuanLySuCoMayTinh.Services.UiLanguage.Text(Request, "Tên công việc tối đa 255 ký tự.", "The labor description is limited to 255 characters.")
                 : null;
             if (loi != null) return await TraLaiFormChotPhi(id, tenCongViec, tienCong, loi);
@@ -560,22 +600,9 @@ namespace QuanLySuCoMayTinh.Controllers
             var query = _context.PhieuTiepNhans
                 .Include(p => p.ThietBi).Include(p => p.KhachHang)
                 .Include(p => p.User_KTV)
-                .AsQueryable();
+                .LocDanhSach(searchString, trangThai); // cùng bộ lọc với màn hình danh sách
 
-            // Lọc dữ liệu y hệt như trên màn hình Index để xuất ra Excel cho chính xác
-            if (!string.IsNullOrEmpty(searchString))
-            {
-                query = query.Where(p => p.MaPhieu.ToString().Contains(searchString) ||
-                                         (p.ThietBi != null && p.ThietBi.TenTB.Contains(searchString)) ||
-                                         (p.ThietBi != null && p.KhachHang != null && p.KhachHang.HoTen.Contains(searchString)));
-            }
-
-            if (!string.IsNullOrEmpty(trangThai) && trangThai != "Tất cả trạng thái")
-            {
-                query = query.Where(p => p.TrangThai == trangThai);
-            }
-
-            var danhSachPhieu = await query.OrderByDescending(p => p.NgayNhan).ToListAsync();
+            var danhSachPhieu = await query.ToListAsync();
 
             var builder = new System.Text.StringBuilder();
             builder.AppendLine("Mã phiếu,Khách hàng,Số điện thoại,Thiết bị,KTV Tiếp nhận,Ngày nhận,Trạng thái");

@@ -263,7 +263,7 @@
                 <div>
                     <label class="cp-label" for="tienCong">Tiền công (VNĐ) <span style="color:var(--text-light);" data-ui-en="— leave blank if free">— để trống nếu không tính</span></label>
                     <input type="number" id="tienCong" name="tienCong" class="cp-input money"
-                           placeholder="0" min="0" step="10000" value="@(string.IsNullOrEmpty(tienCong) ? "0" : tienCong)"
+                           placeholder="0" min="0" step="1" value="@(string.IsNullOrEmpty(tienCong) ? "0" : tienCong)"
                            oninput="updateLiveTotal(this.value)" />
                 </div>
             </div>
@@ -293,10 +293,25 @@
     </form>
 </div>
 
+<dialog id="hopChotPhi" class="hd-dialog" aria-labelledby="tieuDeChotPhi">
+    <div class="hd-dialog-dau"><h2 id="tieuDeChotPhi" data-ui-en="Finalize charges for this ticket?">Chốt phí phiếu này?</h2></div>
+    <div class="hd-dialog-than">
+        <p class="phieu-tong"><span data-ui-en="Parts and services">Linh kiện và dịch vụ</span> <span id="xnLinhKien" translate="no"></span></p>
+        <p class="phieu-tong"><span data-ui-en="Labor">Tiền công</span> <span id="xnTienCong" translate="no"></span></p>
+        <p class="phieu-tong phieu-tong-lon"><span data-ui-en="Total to collect">Tổng thu của khách</span> <strong id="xnTong" translate="no"></strong></p>
+        <p class="phieu-canh-bao" id="xnKhongCong" role="alert" hidden data-ui-en="Labor is 0 VND. Continue only if you are not charging for labor.">Tiền công đang là 0 đ. Chỉ tiếp tục nếu bạn không thu tiền công.</p>
+        <p class="phieu-phu mb-0" data-ui-en="The ticket will be locked after this. Items and charges can no longer be changed.">Sau khi chốt, phiếu bị khóa và không sửa được chi phí nữa.</p>
+    </div>
+    <div class="hd-dialog-chan">
+        <button type="button" class="hd-btn hd-btn-outline" id="xnQuayLai" data-ui-en="Go back">Xem lại</button>
+        <button type="button" class="hd-btn hd-btn-primary" id="xnDongY"></button>
+    </div>
+</dialog>
+
 @section Scripts {
 <script>
     // Tổng linh kiện từ server (bất biến)
-    const tongLK = @tongLinhKien;
+    const tongLK = @tongLinhKien.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     function updateLiveTotal(val) {
         const cong   = parseFloat(val) || 0;
@@ -311,11 +326,27 @@
     // Khi load, sync lần đầu
     updateLiveTotal(document.getElementById('tienCong').value);
 
-    // Prevent double submit
-    document.getElementById('chotPhiForm').addEventListener('submit', function() {
-        const btn = document.getElementById('submitBtn');
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>' + (document.documentElement.lang === 'en' ? 'Processing…' : 'Đang xử lý...');
+    // Hỏi lại kèm tổng tiền trước khi khóa phiếu; bấm hai lần chỉ gửi một lần.
+    const formChot = document.getElementById('chotPhiForm');
+    const hopChot = document.getElementById('hopChotPhi');
+    const nutDongY = document.getElementById('xnDongY');
+    formChot.addEventListener('submit', e => {
+        e.preventDefault();
+        const cong = Number(document.getElementById('tienCong').value) || 0;
+        const tong = formatVND(tongLK + cong);
+        document.getElementById('xnLinhKien').textContent = formatVND(tongLK);
+        document.getElementById('xnTienCong').textContent = formatVND(cong);
+        document.getElementById('xnTong').textContent = tong;
+        document.getElementById('xnKhongCong').hidden = cong !== 0;
+        nutDongY.textContent = (document.documentElement.lang === 'en' ? 'Finalize ' : 'Chốt phí ') + tong;
+        hopChot.showModal();
     });
+    document.getElementById('xnQuayLai').addEventListener('click', () => hopChot.close());
+    nutDongY.addEventListener('click', () => {
+        nutDongY.disabled = true;
+        nutDongY.textContent = document.documentElement.lang === 'en' ? 'Processing…' : 'Đang xử lý...';
+        formChot.submit();
+    });
+    window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 </script>
 }
