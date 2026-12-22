@@ -36,6 +36,15 @@
         frag.appendChild(wrap);
         if (m[3]) frag.appendChild(document.createTextNode(m[3]));
         node.parentNode.replaceChild(frag, node);
+        // Phông chữ không có số đều bề rộng: thu cột về đúng bề rộng chữ số của nó để "12" không bị hở.
+        if (document.fonts) document.fonts.ready.then(function () {
+            strips.forEach(function (s) {
+                var r = document.createRange();
+                r.selectNodeContents(s.children[+s.style.getPropertyValue('--d')]);
+                var w = r.getBoundingClientRect().width / parseFloat(getComputedStyle(s).fontSize);
+                if (w > 0) s.parentNode.style.width = w.toFixed(3) + 'em';
+            });
+        });
         if (reduce) { strips.forEach(function (s) { s.classList.add('on'); }); return; }
         void wrap.offsetWidth; // ép tính kiểu ban đầu (cột đang ở số 0) trước khi cuộn
         strips.forEach(function (s, idx) { setTimeout(function () { s.classList.add('on'); }, 80 + idx * 70); });

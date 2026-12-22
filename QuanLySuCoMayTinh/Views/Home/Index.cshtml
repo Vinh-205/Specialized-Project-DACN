@@ -64,6 +64,50 @@
     </header>
 
     <div class="dh-grid">
+        @* ── Thẻ nổi bật: tổng phiếu và tỉ lệ từng giai đoạn ── *@
+        <section class="dh-card dh-hero" aria-labelledby="hero-title">
+            <div class="dh-card-top"><div><h2 id="hero-title" data-ui-en="Total tickets">Tổng phiếu</h2><p data-ui-en="All tickets">Toàn bộ hệ thống</p></div><a class="dh-icon-btn" asp-controller="PhieuTiepNhan" asp-action="Index" aria-label="Xem tất cả phiếu"><i class="bi bi-arrow-up-right"></i></a></div>
+            <div class="dh-hero-main">
+                <div class="dh-hero-num">@tongPhieu.ToString("N0", vi)</div>
+                <div class="dh-hero-meta"><span class="dh-chip dh-chip-light"><span data-ui-en="@tyLeHoanThanh% completed">Hoàn thành @tyLeHoanThanh%</span></span><span data-ui-en="@phieu30 new @(phieu30 == 1 ? "ticket" : "tickets") in the last 30 days">@phieu30 phiếu mới trong 30 ngày</span></div>
+            </div>
+            @* Độ dài mỗi đoạn theo số phiếu; số liệu đọc được nằm ở ba liên kết bên dưới. *@
+            <div class="dh-flow" aria-hidden="true">
+                @foreach (var (loai, so) in new[] { ("wait", phieuChoKham), ("work", phieuDangSua), ("done", phieuDaGiaiQuyet) })
+                {
+                    if (so > 0) { <i class="dh-flow-@loai" style="flex-grow:@so"></i> }
+                }
+            </div>
+            <div class="dh-status-row">
+                <a class="dh-flow-wait" asp-controller="PhieuTiepNhan" asp-action="Index" asp-route-trangThai="Chờ khám"><strong>@phieuChoKham</strong><span data-ui-en="Awaiting diagnosis">Chờ khám</span></a>
+                <a class="dh-flow-work" asp-controller="PhieuTiepNhan" asp-action="Index"><strong>@phieuDangSua</strong><span data-ui-en="In progress">Đang xử lý</span></a>
+                <a class="dh-flow-done" asp-controller="PhieuTiepNhan" asp-action="Index" asp-route-trangThai="Hoàn thành"><strong>@phieuDaGiaiQuyet</strong><span data-ui-en="Completed">Hoàn thành</span></a>
+            </div>
+            <a class="dh-link" asp-controller="Admin" asp-action="Reports"><span data-ui-en="View reports">Xem báo cáo</span> <i class="bi bi-arrow-right"></i></a>
+        </section>
+
+        <aside class="dh-side" aria-label="Tổng quan" data-en-aria-label="Overview">
+            @* ── Đánh giá khách hàng ── *@
+            <section class="dh-card dh-stat dh-rating" aria-label="Đánh giá khách hàng">
+                <p class="dh-stat-label" data-ui-en="Customer ratings">Đánh giá khách hàng</p>
+                <div class="dh-stat-row">
+                    @if (soDanhGia > 0) { <strong><span data-ui-en="@sao.ToString("0.0", CultureInfo.InvariantCulture)">@sao.ToString("0.0", vi)</span> <small>/ 5</small></strong><span class="dh-chip dh-chip-muted"><span data-ui-en="@soDanhGia @(soDanhGia == 1 ? "rating" : "ratings")">@soDanhGia lượt</span></span> }
+                    else { <strong>—</strong><span class="dh-chip dh-chip-muted" data-ui-en="No ratings yet">Chưa có đánh giá</span> }
+                </div>
+                @if (soDanhGia > 0) { <div class="dh-stars" aria-hidden="true" style="--sao:@((sao * 20).ToString("0.#", CultureInfo.InvariantCulture))%">★★★★★</div> }
+                <p class="dh-stat-sub" data-ui-en="Customers rate completed tickets using their public link">Khách đánh giá qua liên kết công khai của phiếu đã hoàn thành</p>
+            </section>
+
+            @* ── Đội ngũ ── *@
+            <section class="dh-card dh-team" aria-label="Đội ngũ kỹ thuật viên">
+                <div class="dh-card-top"><div><h2 data-ui-en="Team">Đội ngũ</h2><p><span data-ui-en="@ktvTong active @(ktvTong == 1 ? "account" : "accounts")">@ktvTong tài khoản đang hoạt động</span></p></div></div>
+                <div class="dh-avatars">
+                    @foreach (var n in ktvs.Take(4)) { <span class="dh-avatar" translate="no" title="@n">@Initials(n)</span> }
+                    @if (ktvTong > 4) { <span class="dh-avatar dh-avatar-more" title="@(ktvTong - 4) người khác">+@(ktvTong - 4)</span> }
+                </div>
+            </section>
+        </aside>
+
         @* ── Phiếu cần xử lý ── *@
         <section class="dh-card dh-table" aria-labelledby="tickets-title">
             <div class="dh-card-top"><div><h2 id="tickets-title"><span data-ui-en="Tickets to handle">Phiếu cần xử lý</span> <span class="dh-chip dh-chip-muted">@soCanXuLy</span></h2><p data-ui-en="High priority first, then longest waiting">Ưu tiên cao trước, rồi đến phiếu chờ lâu nhất</p></div><a class="dh-icon-btn" asp-controller="PhieuTiepNhan" asp-action="Index" aria-label="Xem tất cả phiếu"><i class="bi bi-arrow-up-right"></i></a></div>
@@ -104,40 +148,6 @@
                 <div class="dh-empty"><i class="bi bi-check2-circle"></i><span data-ui-en="All tickets are done">Đã xử lý hết phiếu</span></div>
             }
         </section>
-
-        <aside class="dh-side" aria-label="Tổng quan" data-en-aria-label="Overview">
-            @* ── Thẻ nổi bật: tổng phiếu ── *@
-            <section class="dh-card dh-hero" aria-labelledby="hero-title">
-                <div class="dh-card-top"><div><h2 id="hero-title" data-ui-en="Total tickets">Tổng phiếu</h2><p data-ui-en="All tickets">Toàn bộ hệ thống</p></div><a class="dh-icon-btn" asp-controller="PhieuTiepNhan" asp-action="Index" aria-label="Xem tất cả phiếu"><i class="bi bi-arrow-up-right"></i></a></div>
-                <div class="dh-hero-num">@tongPhieu.ToString("N0", vi)</div>
-                <div class="dh-hero-meta"><span><span data-ui-en="@phieu30 new @(phieu30 == 1 ? "ticket" : "tickets") in the last 30 days">@phieu30 phiếu mới trong 30 ngày</span></span><span class="dh-chip dh-chip-light"><span data-ui-en="@tyLeHoanThanh% completed">Hoàn thành @tyLeHoanThanh%</span></span></div>
-                <div class="dh-status-row">
-                    <a asp-controller="PhieuTiepNhan" asp-action="Index" asp-route-trangThai="Chờ khám"><strong>@phieuChoKham</strong><span data-ui-en="Awaiting diagnosis">Chờ khám</span></a>
-                    <a asp-controller="PhieuTiepNhan" asp-action="Index"><strong>@phieuDangSua</strong><span data-ui-en="In progress">Đang xử lý</span></a>
-                    <a asp-controller="PhieuTiepNhan" asp-action="Index" asp-route-trangThai="Hoàn thành"><strong>@phieuDaGiaiQuyet</strong><span data-ui-en="Completed">Hoàn thành</span></a>
-                </div>
-                <a class="dh-link" asp-controller="Admin" asp-action="Reports"><span data-ui-en="View reports">Xem báo cáo</span> <i class="bi bi-arrow-right"></i></a>
-            </section>
-
-            @* ── Đánh giá khách hàng ── *@
-            <section class="dh-card dh-stat dh-rating" aria-label="Đánh giá khách hàng">
-                <p class="dh-stat-label" data-ui-en="Customer ratings">Đánh giá khách hàng</p>
-                <div class="dh-stat-row">
-                    @if (soDanhGia > 0) { <strong><span data-ui-en="@sao.ToString("0.0", CultureInfo.InvariantCulture)">@sao.ToString("0.0", vi)</span> <small>/ 5 ★</small></strong><span class="dh-chip dh-chip-muted"><span data-ui-en="@soDanhGia @(soDanhGia == 1 ? "rating" : "ratings")">@soDanhGia lượt</span></span> }
-                    else { <strong>—</strong><span class="dh-chip dh-chip-muted" data-ui-en="No ratings yet">Chưa có đánh giá</span> }
-                </div>
-                <p class="dh-stat-sub" data-ui-en="Customers rate completed tickets using their public link">Khách đánh giá qua liên kết công khai của phiếu đã hoàn thành</p>
-            </section>
-
-            @* ── Đội ngũ ── *@
-            <section class="dh-card dh-team" aria-label="Đội ngũ kỹ thuật viên">
-                <div class="dh-card-top"><div><h2 data-ui-en="Team">Đội ngũ</h2><p><span data-ui-en="@ktvTong active @(ktvTong == 1 ? "account" : "accounts")">@ktvTong tài khoản đang hoạt động</span></p></div></div>
-                <div class="dh-avatars">
-                    @foreach (var n in ktvs.Take(4)) { <span class="dh-avatar" translate="no" title="@n">@Initials(n)</span> }
-                    @if (ktvTong > 4) { <span class="dh-avatar dh-avatar-more" title="@(ktvTong - 4) người khác">+@(ktvTong - 4)</span> }
-                </div>
-            </section>
-        </aside>
     </div>
 </div>
 
