@@ -189,7 +189,7 @@ html body.helpdesk-workspace :is(.hd-btn-outline, .main-content-area .btn-outlin
 html body.helpdesk-workspace :is(.main-content-area .btn-outline-primary, .hd-btn-tonal) {
     background: var(--tint); color: var(--tint-x); border: 1px solid transparent;
 }
-html body.helpdesk-workspace :is(.main-content-area .btn-outline-primary, .hd-btn-tonal):hover { background: var(--primary); color: var(--on-primary); }
+html body.helpdesk-workspace :is(.main-content-area .btn-outline-primary, .hd-btn-tonal):is(:hover, [aria-pressed="true"]) { background: var(--primary); color: var(--on-primary); }
 html body.helpdesk-workspace :is(.hd-btn-success, .main-content-area .btn-success) { background: var(--ok-bg); color: var(--ok-x); border: 1px solid transparent; }
 html body.helpdesk-workspace :is(.hd-btn-success, .main-content-area .btn-success):hover { background: var(--ok-x); color: var(--surface); }
 html body.helpdesk-workspace :is(.hd-btn-danger, .main-content-area .btn-danger, .main-content-area .btn-outline-danger) { background: var(--err-bg); color: var(--err-x); border: 1px solid transparent; }
