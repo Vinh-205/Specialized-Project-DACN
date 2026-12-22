@@ -12,7 +12,7 @@ public partial class ChiTietSuaChuaController
     [HttpPost,ValidateAntiForgeryToken,Authorize(Roles="Admin KTV,KTV")]
     public async Task<IActionResult> CapNhatKiemTraLai(int maCT,string trangThai,string? bangChung)
     {
-        if (trangThai is not ("Đạt" or "Không đạt") || string.IsNullOrWhiteSpace(bangChung) || bangChung.Length>1000) return BadRequest("Cần kết quả và tham chiếu bằng chứng kiểm tra lại.");
+        if (trangThai is not ("Đạt" or "Không đạt") || string.IsNullOrWhiteSpace(bangChung) || bangChung.Length>1000) return this.TrangLoi(400,"Cần kết quả và tham chiếu bằng chứng kiểm tra lại.","A result and evidence reference are required.");
         var ct=await _context.ChiTietSuaChuas.Include(x=>x.PhieuTiepNhan).FirstOrDefaultAsync(x=>x.MaCT==maCT);
         if(ct==null)return NotFound();
         if(!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier),out var actor))return Forbid();
@@ -36,12 +36,12 @@ public partial class TroLyChanDoanController
         if(!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier),out var actor))return Forbid();
         if(!User.IsInRole("Admin KTV")&&h.PhieuTiepNhan?.MaUser_KTV!=actor)return Forbid();
         if(!await _context.Users.AnyAsync(x=>x.USERID==actor&&x.Status))return Forbid();
-        if(!await _context.MaLois.AnyAsync(x=>x.MaLoiID==maLoiThucTe&&x.Status))return BadRequest("Mã lỗi không hợp lệ.");
+        if(!await _context.MaLois.AnyAsync(x=>x.MaLoiID==maLoiThucTe&&x.Status))return this.TrangLoi(400,"Lỗi này không có hoặc đã ngừng dùng trong danh mục.","This fault is missing from the catalog or no longer in use.");
         await using var tx=await _context.Database.BeginTransactionAsync();
         await _context.KhoaPhieuAsync(h.MaPhieu);
-        if(!await _context.ChiTietLois.AnyAsync(x=>x.MaPhieu==h.MaPhieu&&x.MaLoi==maLoiThucTe))return BadRequest("Nguyên nhân phải thuộc lỗi KTV đã chọn trên phiếu.");
+        if(!await _context.ChiTietLois.AnyAsync(x=>x.MaPhieu==h.MaPhieu&&x.MaLoi==maLoiThucTe))return this.TrangLoi(400,"Nguyên nhân phải thuộc lỗi KTV đã chọn trên phiếu.","The cause must be one of the faults on this ticket.");
         var checks=await _context.ChiTietSuaChuas.Where(x=>x.MaPhieu==h.MaPhieu).ToListAsync();
-        if(checks.Any(x=>x.TrangThaiKiemTraLai=="Không đạt")||!checks.Any(x=>x.TrangThaiKiemTraLai=="Đạt"&&!string.IsNullOrWhiteSpace(x.ThamChieuBangChungKiemTraLai)&&x.ThoiGianKiemTraLai>=h.ThoiGian))return BadRequest("Chưa có kiểm tra lại đạt với bằng chứng phù hợp.");
+        if(h.LyDoChuaXacMinhDuoc(checks) is { } lyDo)return this.TrangLoi(400,lyDo.Vi,lyDo.En);
         h.MaLoiThucTe=maLoiThucTe;h.TrangThaiXacMinh="Đã xác minh";h.NgayXacMinh=DateTime.Now;h.MaNguoiDungXacMinh=actor;h.NguonDuLieu=TrainingDataSource.RealRepair;
         h.TenLoiThucTeLuuTru=await _context.MaLois.Where(x=>x.MaLoiID==maLoiThucTe).Select(x=>x.TenLoi).SingleAsync();
         
