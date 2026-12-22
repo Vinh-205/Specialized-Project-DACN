@@ -53,4 +53,4 @@ node scripts/test-diagnosis-solutions.cjs
 
 Sao lưu cơ sở dữ liệu và thử khôi phục: `pwsh scripts/sao-luu-csdl.ps1`.
 
-Nhạc nền của trang chào mừng không có trong kho mã. Có thể chọn tệp nhạc riêng ngay trên trang.
+Nhạc nền của trang chào mừng nằm ở `QuanLySuCoMayTinh/wwwroot/audio/` (AAC, khoảng 29 MB) và đi kèm mọi cách triển khai. Muốn đổi nhạc thì thay tệp này và sửa `data-track` trong `Views/Home/Welcome.cshtml`; người xem cũng có thể chọn tệp nhạc riêng ngay trên trang.

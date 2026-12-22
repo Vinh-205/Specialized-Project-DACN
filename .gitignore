@@ -30,9 +30,6 @@ QuanLySuCoMayTinh/.agents/
 QuanLySuCoMayTinh/.claude/
 QuanLySuCoMayTinh/skills-lock.json
 
-# Nhạc nền 87 MB, chưa rõ giấy phép phát hành
-QuanLySuCoMayTinh/wwwroot/audio/
-
 # Bản sao lưu cơ sở dữ liệu
 *.bak
 
