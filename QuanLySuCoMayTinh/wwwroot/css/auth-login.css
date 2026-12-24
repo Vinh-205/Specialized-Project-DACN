@@ -47,6 +47,12 @@ main { width:min(91%,1370px); min-height:calc(100svh - var(--nav)); padding:12px
 .chip { bottom:22%; right:1%; width:13% }
 .bot { z-index:1; pointer-events:none }
 .gear,.code { z-index:2 }
+/* --turn, --scan, --done do auth-deskai.js đặt theo động tác. GSAP giữ transform nên ở đây dùng translate/scale/rotate. */
+.tile,.halo { transition:rotate 1.05s ease-in-out,translate .5s ease-out,scale .5s ease-out,opacity .5s }
+.gear { rotate:calc(-13deg + var(--turn,0)*360deg) }
+.code { scale:calc(1 - var(--scan,0)*.12); opacity:calc(1 - var(--scan,0)*.45) }
+.chip { translate:calc(var(--scan,0)*-46%) calc(var(--scan,0)*-4%); scale:calc(1 + var(--scan,0)*.34) }
+.halo { scale:calc(1 + var(--done,0)*.1) }
 .caption { margin-top:clamp(8px,2svh,28px); text-shadow:0 2px 18px #0051be88 }
 .caption strong { display:block; font-size:clamp(40px,min(4.6vw,7.45svh),75px); font-weight:900; line-height:1.15; letter-spacing:-.065em }
 .caption p { margin:.26em 0 0; font-size:clamp(15px,1.42vw,23px); font-weight:700; letter-spacing:-.03em }
