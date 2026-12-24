@@ -16,13 +16,10 @@
     <script defer src="~/lib/lottie/lottie_light.min.js" asp-append-version="true"></script>
     <partial name="_SystemIcons" />
     <link rel="stylesheet" href="~/css/auth-login.css" asp-append-version="true">
-    <link id="deskaiModel" rel="preload" as="fetch" type="model/gltf-binary" crossorigin="anonymous" href="~/models/robot-deskai.glb" asp-append-version="true">
     <script defer src="~/js/ui-en.js" asp-append-version="true"></script>
     <script defer src="~/js/site-language.js" asp-append-version="true"></script>
     <script defer src="~/lib/gsap/gsap.min.js" asp-append-version="true"></script>
     <script defer src="~/js/auth-login.js" asp-append-version="true"></script>
-    <script defer src="~/lib/three/three.min.js" asp-append-version="true"></script>
-    <script defer src="~/js/desk-renderer.js" asp-append-version="true"></script>
     <script defer src="~/js/auth-deskai.js" asp-append-version="true"></script>
 </head>
 <body>
@@ -58,7 +55,7 @@
                 <div class="orbit"></div>
                 <div class="halo"></div>
                 <div class="bot">
-                    <div class="fallback"><span>◡</span></div>
+                    <canvas width="96" height="100" data-src="@Url.Content("~/images/robot-pixel.png")"></canvas>
                 </div>
                 <div class="tile gear"><svg viewBox="0 0 24 24"><path d="m10 2-.5 2.6-2.2 1.2L5 5l-2 3.5L5 10v4l-2 1.5L5 19l2.3-.8 2.2 1.2L10 22h4l.5-2.6 2.2-1.2 2.3.8 2-3.5-2-1.5v-4l2-1.5L19 5l-2.3.8-2.2-1.2L14 2Z"/><circle cx="12" cy="12" r="3.4"/></svg></div>
                 <div class="tile code"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg></div>

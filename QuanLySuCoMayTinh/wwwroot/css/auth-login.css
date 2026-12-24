@@ -31,12 +31,8 @@ nav>*:hover { background:#d7f3ff38; transform:translateY(-2px) }
 main { width:min(91%,1370px); min-height:calc(100svh - var(--nav)); padding:12px 0 max(22px,4.5svh); margin:auto; display:grid; align-items:center; justify-content:center; grid-template-columns:minmax(0,1.13fr) minmax(415px,1fr); gap:clamp(30px,5vw,90px) }
 .guide { text-align:center; min-width:0; width:100%; max-width:84svh; margin:auto; position:relative }
 .stage { width:100%; aspect-ratio:1.33; position:relative }
-.bot { width:94%; height:116%; position:absolute; top:-11%; left:3%; display:grid; place-items:center }
-.bot canvas { width:100%; height:100%; display:block; position:absolute; inset:0 }
-.fallback { width:54%; aspect-ratio:1.42; background:linear-gradient(155deg,#153867,#001033); border:clamp(8px,1.7vw,26px) solid #e6f4ff; border-radius:40%; box-shadow:0 0 0 4px #4387ff,0 15px 40px #08218e88; transform:rotate(-9deg); color:#50fcff; font-size:clamp(18px,4.7vw,72px); position:relative }
-.fallback:before,.fallback:after { content:""; position:absolute; width:9%; height:27%; left:25%; top:30%; background:currentColor; box-shadow:0 0 18px #16dbff; border-radius:50px }
-.fallback:after { left:66% }
-.fallback span { position:absolute; top:35%; left:50%; transform:translateX(-50%) }
+.bot { width:94%; height:112%; position:absolute; bottom:-2%; left:3%; display:grid; place-items:end center }
+.bot canvas { display:block; image-rendering:pixelated }
 .orbit,.halo,.halo:before,.halo:after { position:absolute; border-radius:50%; pointer-events:none }
 .orbit { width:105%; height:48%; top:21%; left:-3%; transform:rotate(-17deg); border:1.5px solid #76deff88; border-width:1px 2px 0; box-shadow:0 -2px 12px #1ccfff66,inset 0 1px 10px #33afff66 }
 .orbit:before { content:""; position:absolute; right:8%; top:20%; width:6px; height:6px; border-radius:50%; background:white; box-shadow:0 0 14px 5px cyan }
@@ -49,13 +45,8 @@ main { width:min(91%,1370px); min-height:calc(100svh - var(--nav)); padding:12px
 .gear { top:20%; left:0; rotate:-13deg }
 .code { top:3%; right:4% }
 .chip { bottom:22%; right:1%; width:13% }
-/* Robot tự diễn; --turn, --scan, --done do auth-deskai.js đặt. GSAP giữ transform nên ở đây dùng translate/scale/rotate. */
 .bot { z-index:1; pointer-events:none }
 .gear,.code { z-index:2 }
-.gear { rotate:calc(-13deg + var(--turn,0)*360deg) }
-.code { scale:calc(1 - var(--scan,0)*.12); opacity:calc(1 - var(--scan,0)*.45) }
-.chip { translate:calc(var(--scan,0)*-46%) calc(var(--scan,0)*-4%); scale:calc(1 + var(--scan,0)*.34) }
-.halo { scale:calc(1 + var(--done,0)*.1) }
 .caption { margin-top:clamp(8px,2svh,28px); text-shadow:0 2px 18px #0051be88 }
 .caption strong { display:block; font-size:clamp(40px,min(4.6vw,7.45svh),75px); font-weight:900; line-height:1.15; letter-spacing:-.065em }
 .caption p { margin:.26em 0 0; font-size:clamp(15px,1.42vw,23px); font-weight:700; letter-spacing:-.03em }
@@ -135,7 +126,7 @@ input::placeholder { color:#61728b }
 @media(max-width:760px) and (max-height:560px) { .guide { display:none } }
 @media(prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important } }
 @media (prefers-reduced-motion:no-preference) {
-    /* Start both columns on the first paint, even while WebGL is initializing. */
+    /* Start both columns on the first paint, even while the robot is loading. */
     html:not(.reduce-motion) :is(.guide,.panel,.brand,header nav) {
         --start-x: min(46vw,700px);
         animation: auth-enter .94s cubic-bezier(.18,.78,.18,1) backwards;

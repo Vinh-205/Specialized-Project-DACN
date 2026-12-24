@@ -132,7 +132,6 @@
             if (scene) await scene.wait(2200);
             state = 'success';
             render();
-            window.dispatchEvent(new Event('deskai:success'));
             if (scene) {
                 scene.morph();
                 await new Promise(resolve => setTimeout(resolve, 800));
