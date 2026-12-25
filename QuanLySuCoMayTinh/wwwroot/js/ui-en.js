@@ -148,6 +148,7 @@
         "Cảm ơn bạn đã sử dụng dịch vụ của chúng tôi!": "Thank you for using our service!",
         "Bạn hài lòng với dịch vụ sửa chữa không?": "How satisfied are you with the repair?",
         "Tuyệt vời!": "Excellent!",
+        "Chạm vào sao để chọn": "Tap a star to rate",
         "Tệ": "Poor",
         "Chưa tốt": "Fair",
         "Tốt": "Good",

@@ -7,3 +7,5 @@ python Tools/robot-pixel/ve-robot.py Tools/robot-pixel/robot-pixel.gif wwwroot/i
 ```
 
 Cần `numpy` và `Pillow`. Script in ra vị trí từng động tác (`MUC`) và độ cao đầu ở 80 khung đầu (`DINH`); khi đổi hình thì cập nhật `AT` và `TOPS` trong `wwwroot/js/auth-deskai.js`.
+
+`ve-danh-gia.py` dựng `robot-danh-gia.png` (5 nét mặt cho trang đánh giá) từ `robot-pixel.png`; chạy lại mỗi khi đổi tấm ảnh gốc.

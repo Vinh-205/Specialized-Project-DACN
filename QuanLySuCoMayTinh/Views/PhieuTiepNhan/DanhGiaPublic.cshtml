@@ -7,7 +7,9 @@
     // Phiếu hoàn thành mà nhập sai thì báo lỗi nhưng vẫn giữ form và dữ liệu đã nhập
     var chuaXong = Model.TrangThai != "Hoàn thành" && !daDanhGia;
     var form = Context.Request.HasFormContentType ? Context.Request.Form : null;
-    var soSao = int.TryParse(form?["soSao"], out var saoDaChon) && saoDaChon is >= 1 and <= 5 ? saoDaChon : 5;
+    var tenMuc = new[] { "Tệ", "Chưa tốt", "Bình thường", "Tốt", "Tuyệt vời!" };
+    var tenMucEn = new[] { "Poor", "Fair", "Normal", "Good", "Excellent" };
+    var soSao = int.TryParse(form?["soSao"], out var saoDaChon) && saoDaChon is >= 1 and <= 5 ? saoDaChon : 0;   // 0: khách chưa chọn
 }
 
 <!DOCTYPE html>
@@ -27,23 +29,23 @@
     <link rel="stylesheet" href="~/css/ui-consistency.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/customer-pages.css" asp-append-version="true">
     <style>
-        /* Thanh trượt mặt cười (lấy ý tưởng từ mẫu "Face-changing satisfaction slider") */
-        .mood { --mc: #74aa95; text-align: center; margin-bottom: 24px; }
-        .mood[data-val="1"] { --mc: #d68a86; } .mood[data-val="2"] { --mc: #d29d78; } .mood[data-val="3"] { --mc: #d3b366; } .mood[data-val="4"] { --mc: #a0ad80; }
-        .mood-face { width: 112px; height: 112px; display: block; margin: 16px auto 6px; }
-        .mood-bg { fill: var(--mc); transition: fill .3s ease; }
-        .mood-eye { fill: #1c1917; }
-        .mood-mouth { fill: none; stroke: #1c1917; stroke-width: 6; stroke-linecap: round; }
-        .mood-label { font-size: 18px; font-weight: 700; color: var(--hd-ink); margin-bottom: 14px; min-height: 28px; }
-        .mood-range { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 999px; outline: none; cursor: pointer;
-            background: var(--hd-brand); }
-        .mood-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 4px solid var(--mc); box-shadow: 0 2px 8px rgb(23 59 80 / 25%); transition: border-color .3s ease, transform .15s ease; }
-        .mood-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 4px solid var(--mc); }
-        .mood-range:active::-webkit-slider-thumb { transform: scale(1.12); }
-        .mood-range:focus-visible { outline: 3px solid var(--hd-focus); outline-offset: 6px; }
-        .mood-ticks { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--hd-muted); }
-        .mood-ticks span { cursor: pointer; flex: 1; }
-        .mood-ticks span:first-child { text-align: left; } .mood-ticks span:last-child { text-align: right; }
+        /* Robot DeskAI đổi nét mặt theo số sao. Ảnh có 5 khung 96x100 xếp ngang, từ 1 đến 5 sao; --k giữ điểm ảnh vuông trên từng loại màn hình. */
+        .cham { --k: 1.3333; margin: 0 0 24px; padding: 0; border: 0; text-align: center; }
+        @@media (resolution: 2dppx) { .cham { --k: 1.5; } }
+        @@media (resolution: 1dppx) { .cham { --k: 2; } }
+        .cham legend { padding: 0; text-align: left; }
+        .robot { width: calc(96px * var(--k)); height: calc(92px * var(--k)); margin: 12px auto 0; image-rendering: pixelated;
+            background: url("@Url.Content("~/images/robot-danh-gia.png")") calc(var(--khung) * -96px * var(--k)) calc(-2px * var(--k)) / calc(480px * var(--k)) auto no-repeat; }
+        .robot.nhun { animation: nhun .28s ease-out; }
+        @@keyframes nhun { 40% { transform: translateY(-8px); } }
+        .sao { display: flex; justify-content: center; margin-top: 8px; }
+        .sao label { position: relative; padding: 8px; cursor: pointer; }
+        .sao input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+        .sao svg { display: block; width: 36px; height: 36px; fill: none; stroke: #96702f; stroke-width: 1.6; stroke-linejoin: round; }
+        .sao .day svg { fill: #96702f; }
+        .sao input:focus-visible + svg { outline: 3px solid var(--hd-focus); outline-offset: 2px; border-radius: 8px; }
+        .muc { min-height: 28px; margin: 4px 0 0; font-size: 18px; font-weight: 700; color: var(--hd-ink); }
+        .muc.cho { font-size: 15px; font-weight: 400; color: var(--hd-muted); }
     </style>
 </head>
 <body class="kh">
@@ -115,19 +117,20 @@
             <form method="post" asp-action="DanhGiaPublic" asp-controller="PhieuTiepNhan">
                 <input type="hidden" name="id" value="@Model.MaPhieu" />
                 @Html.AntiForgeryToken()
-                <label class="kh-nhan" for="moodRange" data-ui-en="How satisfied are you with the repair service?">Bạn hài lòng với dịch vụ sửa chữa không?</label>
-                <div class="mood" id="mood" data-val="5">
-                    <svg class="mood-face" viewBox="0 0 120 120" aria-hidden="true">
-                        <circle class="mood-bg" cx="60" cy="60" r="54"></circle>
-                        <ellipse class="mood-eye" cx="43" cy="50" rx="5" ry="7"></ellipse>
-                        <ellipse class="mood-eye" cx="77" cy="50" rx="5" ry="7"></ellipse>
-                        <path class="mood-mouth" id="moodMouth" d="M38 72 Q60 102 82 72"></path>
-                    </svg>
-                    <div class="mood-label" id="starLabel" aria-live="polite">Tuyệt vời!</div>
-                    <input type="range" class="mood-range" id="moodRange" min="1" max="5" step="1" value="5" aria-label="Mức hài lòng từ 1 đến 5">
-                    <div class="mood-ticks" aria-hidden="true"><span data-val="1">Tệ</span><span data-val="2">Chưa tốt</span><span data-val="3">Bình thường</span><span data-val="4">Tốt</span><span data-val="5">Tuyệt vời</span></div>
-                </div>
-                <input type="hidden" name="soSao" id="soSaoInput" value="@soSao" />
+                <fieldset class="cham" id="cham">
+                    <legend class="kh-nhan" data-ui-en="How satisfied are you with the repair service?">Bạn hài lòng với dịch vụ sửa chữa không?</legend>
+                    <div class="robot" id="robot" style="--khung:@(soSao == 0 ? 3 : soSao - 1)" aria-hidden="true"></div>
+                    <div class="sao">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            <label class="@(i <= soSao ? "day" : null)">
+                                <input type="radio" name="soSao" value="@i" required checked="@(i == soSao)" aria-label="@i sao, @tenMuc[i - 1]" data-en-aria-label="@i out of 5, @tenMucEn[i - 1]">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3L2.8 9.5l6.4-.9z"/></svg>
+                            </label>
+                        }
+                    </div>
+                    <p class="muc@(soSao == 0 ? " cho" : "")" id="muc" aria-live="polite">@(soSao == 0 ? "Chạm vào sao để chọn" : tenMuc[soSao - 1])</p>
+                </fieldset>
 
                 <label class="kh-nhan" for="binhLuan" data-ui-en="Your comments (optional)">Nhận xét của bạn (tùy chọn)</label>
                 <textarea name="binhLuan" id="binhLuan" class="kh-o" maxlength="1000" placeholder="VD: Kỹ thuật viên tư vấn kỹ, sửa nhanh" data-en-placeholder="Example: Clear advice and a quick repair">@(form?["binhLuan"])</textarea>
@@ -135,40 +138,16 @@
             </form>
 
             <script>
-                const labels = { 1: 'Tệ', 2: 'Chưa tốt', 3: 'Bình thường', 4: 'Tốt', 5: 'Tuyệt vời!' };
-                const mouth = { 1: [88, 60], 2: [84, 70], 3: [80, 80], 4: [76, 92], 5: [72, 102] };   // [y hai đầu miệng, y điểm điều khiển]
-                const range = document.getElementById('moodRange');
-                const input = document.getElementById('soSaoInput');
-                const label = document.getElementById('starLabel');
-                const mood = document.getElementById('mood');
-                const path = document.getElementById('moodMouth');
-                const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                let cur = mouth[5].slice(), raf = 0;
-
-                function draw(a) { path.setAttribute('d', 'M38 ' + a[0].toFixed(1) + ' Q60 ' + a[1].toFixed(1) + ' 82 ' + a[0].toFixed(1)); }
-                function morph(to) {
-                    cancelAnimationFrame(raf);
-                    if (reduce) { cur = to.slice(); draw(cur); return; }
-                    const from = cur.slice(), t0 = performance.now();
-                    (function step(t) {
-                        const k = Math.min((t - t0) / 260, 1), e = 1 - Math.pow(1 - k, 3);
-                        cur = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e];
-                        draw(cur);
-                        if (k < 1) raf = requestAnimationFrame(step);
-                    })(t0);
-                }
-                function setVal(v) {
-                    v = parseInt(v, 10);
-                    input.value = v;              // giá trị gửi lên server vẫn là soSao 1–5 như trước
-                    range.value = v;
-                    label.textContent = labels[v];
-                    mood.dataset.val = v;
-                    range.setAttribute('aria-valuetext', labels[v]);
-                    morph(mouth[v]);
-                }
-                range.addEventListener('input', () => setVal(range.value));
-                document.querySelectorAll('.mood-ticks span').forEach(t => t.addEventListener('click', () => setVal(t.getAttribute('data-val'))));
-                setVal(@soSao);
+                const tenMuc = ['Tệ', 'Chưa tốt', 'Bình thường', 'Tốt', 'Tuyệt vời!'];
+                const robot = document.getElementById('robot'), muc = document.getElementById('muc'), sao = document.querySelectorAll('.sao label');
+                document.getElementById('cham').addEventListener('change', e => {
+                    const v = +e.target.value;
+                    sao.forEach((l, i) => l.classList.toggle('day', i < v));
+                    robot.style.setProperty('--khung', v - 1);
+                    muc.textContent = tenMuc[v - 1];
+                    muc.classList.remove('cho');
+                    robot.classList.remove('nhun'); void robot.offsetWidth; robot.classList.add('nhun');
+                });
             </script>
         }
     </main>
