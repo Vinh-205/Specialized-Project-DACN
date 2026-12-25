@@ -22,13 +22,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đánh giá dịch vụ - Phiếu #HD-@Model.MaPhieu.ToString("D4")</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Chỉ dùng phông và biểu tượng có sẵn trong web: tệp ngoài tải chậm sẽ làm điện thoại của khách trắng trang. -->
+    <link rel="stylesheet" href="~/lib/welcome-fonts/fonts.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/ui-consistency.css" asp-append-version="true">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Be Vietnam Pro', system-ui, sans-serif;
             min-height: 100vh;
             background: var(--hd-paper);
             color: var(--hd-ink);
@@ -165,7 +165,7 @@
             border-radius: 10px;
             color: var(--hd-ink);
             font-size: 14px;
-            font-family: 'Inter', sans-serif;
+            font-family: 'Be Vietnam Pro', system-ui, sans-serif;
             resize: vertical;
             min-height: 80px;
             outline: none;

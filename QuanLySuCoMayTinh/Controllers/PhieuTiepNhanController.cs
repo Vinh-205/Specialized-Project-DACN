@@ -243,10 +243,16 @@ namespace QuanLySuCoMayTinh.Controllers
             if (Request.Host.Host is not ("localhost" or "127.0.0.1" or "[::1]")) return null;
             try
             {
-                return System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName()).AddressList
+                // Lấy card mạng có cổng ra Internet (Wi-Fi, dây), bỏ qua card ảo của Docker, WSL vì điện thoại không tới được.
+                return System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                    .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up)
+                    .Select(n => n.GetIPProperties())
+                    .Where(n => n.GatewayAddresses.Any(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !g.Address.Equals(System.Net.IPAddress.Any)))
+                    .SelectMany(n => n.UnicastAddresses)
+                    .Select(a => a.Address)
                     .FirstOrDefault(ip => ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !System.Net.IPAddress.IsLoopback(ip))?.ToString();
             }
-            catch (System.Net.Sockets.SocketException) { return null; }
+            catch (System.Net.NetworkInformation.NetworkInformationException) { return null; }
         }
 
         // POST: PhieuTiepNhan/UpdateGhiChuNoiBo
