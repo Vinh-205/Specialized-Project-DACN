@@ -85,7 +85,7 @@ html[data-theme="light"] .helpdesk-workspace {
     --c-warn: #a95a0d;
     --c-err: #ba424e;
     --c-info: #00648c;
-    --c-purple: #6b3fb8;
+    --c-purple: #41627a;
     background: var(--bg);
 }
 html[data-theme="dark"] .helpdesk-workspace {
@@ -110,7 +110,7 @@ html[data-theme="dark"] .helpdesk-workspace {
     --c-warn: #cfad75;
     --c-err: #d59b99;
     --c-info: #91b7cb;
-    --c-purple: #a78bfa;
+    --c-purple: #a9c4d6;
     background: var(--bg);
 }
 /* Tương phản ở giao diện tối cho thành phần dùng chung */

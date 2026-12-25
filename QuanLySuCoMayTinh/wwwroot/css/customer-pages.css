@@ -1,0 +1,67 @@
+/* Trang khách mở trên điện thoại: đánh giá dịch vụ, tải ảnh sự cố. Màu và phông lấy từ ui-consistency.css. */
+* { box-sizing: border-box; }
+body.kh {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 16px 16px max(24px, env(safe-area-inset-bottom));
+    background: var(--hd-paper);
+    color: var(--hd-ink);
+    font: 400 15px/1.55 var(--hd-font);
+    -webkit-text-size-adjust: 100%;
+}
+.kh-khung { width: 100%; max-width: 480px; margin: 0 auto; }
+.kh-dau { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.kh-dau-hieu {
+    flex: 0 0 40px; height: 40px; display: grid; place-items: center;
+    border-radius: 50%; background: var(--hd-brand); color: #fff; font-size: 18px;
+}
+.kh-dau-ten { flex: 1; min-width: 0; line-height: 1.35; }
+.kh-dau-ten strong { display: block; font-size: 16px; }
+.kh-dau-ten span { display: block; font-size: 13px; color: var(--hd-muted); }
+
+.kh-the { padding: 24px 20px; border: 1px solid var(--hd-line); border-radius: var(--hd-radius-card); background: #fff; }
+.kh h1 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.kh-mo-ta { margin: 4px 0 0; color: var(--hd-muted); }
+.kh-phieu { margin: 16px 0 24px; padding: 0; border-top: 1px solid var(--hd-line); }
+.kh-phieu > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--hd-line); font-size: 14px; }
+.kh-phieu dt { flex: none; color: var(--hd-muted); }
+.kh-phieu dd { margin: 0; text-align: right; font-weight: 700; overflow-wrap: anywhere; }
+
+.kh-nut {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; min-height: 50px; padding: 12px 20px;
+    border: 1px solid var(--hd-brand); border-radius: 999px;
+    background: var(--hd-brand); color: #fff;
+    font: 700 16px/1.3 var(--hd-font); cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.kh-nut:hover { background: var(--hd-brand-hover); border-color: var(--hd-brand-hover); }
+.kh-nut:active { transform: translateY(1px); }
+.kh-nut:disabled { opacity: .55; cursor: not-allowed; }
+.kh-nut-phu { background: #fff; color: var(--hd-brand); border-color: var(--hd-line); }
+.kh-nut-phu:hover { background: var(--hd-paper); border-color: var(--hd-brand); }
+
+.kh-nhan { display: block; margin-bottom: 6px; font-weight: 700; font-size: 14px; }
+.kh-o {
+    display: block; width: 100%; padding: 12px 14px;
+    border: 1px solid #7f9dac; border-radius: var(--hd-radius-field);
+    background: #fff; color: var(--hd-ink); font: 400 16px/1.5 var(--hd-font); /* 16px: iPhone không tự phóng to khi chạm vào ô */
+    -webkit-appearance: none; appearance: none;
+}
+textarea.kh-o { min-height: 96px; resize: vertical; }
+.kh-o::placeholder { color: var(--hd-muted); opacity: 1; }
+.kh-o:focus { border-color: var(--hd-focus); }
+.kh :is(a, button, input, textarea, .kh-chon):focus-visible { outline: 2px solid var(--hd-focus); outline-offset: 3px; }
+
+.kh-loi { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #d9a9ad; border-radius: var(--hd-radius-field); background: #fdf4f4; color: #983e46; }
+.kh-ket-qua { padding: 8px 0 4px; text-align: center; }
+.kh-ket-qua > .bi { font-size: 44px; line-height: 1; color: var(--hd-brand); }
+.kh-ket-qua h2 { margin: 12px 0 4px; font-size: 20px; line-height: 1.35; }
+.kh-ket-qua p { margin: 8px 0 0; color: var(--hd-muted); }
+.kh-ket-qua .kh-trich { color: var(--hd-ink); overflow-wrap: anywhere; }
+.kh-sao { display: flex; justify-content: center; gap: 6px; margin: 12px 0; font-size: 26px; line-height: 1; color: #96702f; }
+@media (min-width: 560px) {
+    body.kh { padding-top: 40px; }
+    .kh-the { padding: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .kh * { animation: none !important; transition: none !important; } }

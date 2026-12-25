@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuanLySuCoMayTinh.Models;
@@ -95,8 +94,5 @@ public class HomeController : Controller
     public IActionResult TrangThai(int ma = 404) => View(ma);
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
-    {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-    }
+    public IActionResult Error() => View(nameof(TrangThai), StatusCodes.Status500InternalServerError);
 }

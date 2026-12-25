@@ -27,8 +27,8 @@
     content: '';
     position: absolute; inset: 0;
     background-image:
-        linear-gradient(rgba(139,92,246,0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(139,92,246,0.04) 1px, transparent 1px);
+        linear-gradient(rgba(0,110,155,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,110,155,0.04) 1px, transparent 1px);
     background-size: 40px 40px;
     pointer-events: none;
 }
@@ -179,7 +179,7 @@
     font-size: 11.5px; font-weight: 600;
 }
 
-.role-admin { background: var(--surface2); color: var(--lav); border: 1px solid rgba(91,91,214,0.35); }
+.role-admin { background: var(--surface2); color: var(--lav); border: 1px solid rgba(0,110,155,0.35); }
 .role-ktv   { background: rgba(58, 184, 201, 0.12); color: var(--cyan); border: 1px solid rgba(58,184,201,0.25); }
 
 /* Status toggle */
@@ -278,7 +278,7 @@
     transition: border .15s;
 }
 
-.admin-form-input:focus, .admin-form-select:focus { border-color: rgba(124,58,237,0.6); background: rgba(124,58,237,0.06); }
+.admin-form-input:focus, .admin-form-select:focus { border-color: rgba(0,110,155,0.6); background: rgba(0,110,155,0.06); }
 .admin-form-input::placeholder { color:var(--text-light); }
 
 select.admin-form-select option { background: var(--surface-solid); color: var(--text); }
@@ -373,11 +373,11 @@ select.admin-form-select option { background: var(--surface-solid); color: var(-
             <i class="bi bi-person-x-fill admin-stat-bg-icon" style="color:var(--c-err); filter:drop-shadow(0 0 10px rgba(239,68,68,0.5));"></i>
         </div>
         <div class="admin-stat">
-            <div class="admin-stat-accent" style="background:#a78bfa"></div>
+            <div class="admin-stat-accent" style="background:var(--c-purple)"></div>
             <div class="admin-stat-label">Admin KTV</div>
             <div class="admin-stat-value" style="color:var(--c-purple)">@adminCount</div>
             <div class="admin-stat-sub"><span data-ui-en="Administrators">Quản trị viên</span></div>
-            <i class="bi bi-shield-lock-fill admin-stat-bg-icon" style="color:var(--c-purple); filter:drop-shadow(0 0 10px rgba(167,139,250,0.5));"></i>
+            <i class="bi bi-shield-lock-fill admin-stat-bg-icon" style="color:var(--c-purple); filter:drop-shadow(0 0 10px rgba(65,98,122,0.4));"></i>
         </div>
     </div>
 
